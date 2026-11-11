@@ -1,6 +1,6 @@
 {
   "competition_name": "Primera División",
-  "generated_at": "2026-11-04T01:49:28Z",
+  "generated_at": "2026-11-11T23:16:51Z",
   "league_complete": false,
   "matchdays_scheduled": 38,
   "profile": {
@@ -203,35 +203,35 @@
         "metrics": {
           "aerial_win_rate": {
             "p": 100,
-            "v": 63.9
+            "v": 63.4
           },
           "aerials_won": {
-            "p": 40,
-            "v": 9.8
+            "p": 45,
+            "v": 9.7
           },
           "crosses": {
-            "p": 10,
-            "v": 11.8
+            "p": 5,
+            "v": 11.6
           },
           "field_tilt": {
             "p": 100,
-            "v": 76.6
+            "v": 76.0
           },
           "fouls_committed": {
             "p": 85,
-            "v": 10.5
+            "v": 10.8
           },
           "npxg_for": {
             "p": 100,
-            "v": 2.75
+            "v": 2.63
           },
           "pass_share_att_third": {
-            "p": 70,
+            "p": 60,
             "v": 22.7
           },
           "pass_share_def_third": {
             "p": 5,
-            "v": 18.9
+            "v": 19.0
           },
           "pass_share_mid_third": {
             "p": 100,
@@ -239,63 +239,63 @@
           },
           "possession_pct": {
             "p": 100,
-            "v": 63.8
+            "v": 63.5
           },
           "ppda": {
             "p": 100,
-            "v": 9.6
+            "v": 9.8
           },
           "progressive_carries": {
             "p": 100,
-            "v": 26.7
+            "v": 26.8
           },
           "progressive_passes": {
-            "p": 20,
-            "v": 82.5
+            "p": 15,
+            "v": 79.4
           },
           "progressive_passes_completed": {
-            "p": 85,
-            "v": 46.4
+            "p": 75,
+            "v": 43.9
           },
           "shot_accuracy": {
-            "p": 100,
-            "v": 40.1
+            "p": 95,
+            "v": 38.6
           },
           "tackle_success_rate": {
-            "p": 15,
-            "v": 56.4
+            "p": 30,
+            "v": 58.8
           },
           "tackles_won": {
             "p": 30,
-            "v": 9.2
+            "v": 9.5
           },
           "take_on_success_rate": {
             "p": 95,
-            "v": 51.1
+            "v": 50.7
           },
           "take_ons": {
             "p": 100,
-            "v": 25.6
+            "v": 25.5
           },
           "touches_in_box": {
-            "p": 95,
-            "v": 46.1
+            "p": 90,
+            "v": 44.6
           },
           "xg_fast_break": {
             "p": 100,
-            "v": 0.43
+            "v": 0.4
           },
           "xg_open_play": {
             "p": 100,
-            "v": 1.73
+            "v": 1.69
           },
           "xg_per_shot": {
             "p": 100,
-            "v": 0.154
+            "v": 0.147
           },
           "xg_set_piece": {
             "p": 100,
-            "v": 0.59
+            "v": 0.55
           }
         },
         "team_id": 4
@@ -303,201 +303,100 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 75,
-            "v": 54.2
-          },
-          "aerials_won": {
-            "p": 60,
-            "v": 10.5
-          },
-          "crosses": {
-            "p": 25,
-            "v": 14.5
-          },
-          "field_tilt": {
             "p": 90,
-            "v": 61.4
-          },
-          "fouls_committed": {
-            "p": 75,
-            "v": 11.6
-          },
-          "npxg_for": {
-            "p": 80,
-            "v": 1.49
-          },
-          "pass_share_att_third": {
-            "p": 90,
-            "v": 24.7
-          },
-          "pass_share_def_third": {
-            "p": 25,
-            "v": 25.2
-          },
-          "pass_share_mid_third": {
-            "p": 75,
-            "v": 50.1
-          },
-          "possession_pct": {
-            "p": 90,
-            "v": 55.4
-          },
-          "ppda": {
-            "p": 85,
-            "v": 13.2
-          },
-          "progressive_carries": {
-            "p": 80,
-            "v": 16.7
-          },
-          "progressive_passes": {
-            "p": 80,
-            "v": 93.3
-          },
-          "progressive_passes_completed": {
-            "p": 95,
-            "v": 49.9
-          },
-          "shot_accuracy": {
-            "p": 55,
-            "v": 34.2
-          },
-          "tackle_success_rate": {
-            "p": 100,
-            "v": 67.6
-          },
-          "tackles_won": {
-            "p": 80,
-            "v": 11.0
-          },
-          "take_on_success_rate": {
-            "p": 80,
-            "v": 47.1
-          },
-          "take_ons": {
-            "p": 65,
-            "v": 20.1
-          },
-          "touches_in_box": {
-            "p": 85,
-            "v": 35.5
-          },
-          "xg_fast_break": {
-            "p": 60,
-            "v": 0.13
-          },
-          "xg_open_play": {
-            "p": 85,
-            "v": 1.04
-          },
-          "xg_per_shot": {
-            "p": 60,
-            "v": 0.095
-          },
-          "xg_set_piece": {
-            "p": 70,
-            "v": 0.32
-          }
-        },
-        "team_id": 3
-      },
-      {
-        "metrics": {
-          "aerial_win_rate": {
-            "p": 85,
             "v": 55.3
           },
           "aerials_won": {
             "p": 5,
-            "v": 6.2
+            "v": 6.5
           },
           "crosses": {
             "p": 30,
-            "v": 15.0
+            "v": 14.8
           },
           "field_tilt": {
             "p": 75,
-            "v": 50.7
+            "v": 52.9
           },
           "fouls_committed": {
             "p": 100,
-            "v": 8.7
+            "v": 8.5
           },
           "npxg_for": {
             "p": 95,
-            "v": 1.89
+            "v": 1.96
           },
           "pass_share_att_third": {
-            "p": 60,
-            "v": 22.3
+            "p": 65,
+            "v": 22.8
           },
           "pass_share_def_third": {
-            "p": 60,
-            "v": 29.6
+            "p": 50,
+            "v": 28.6
           },
           "pass_share_mid_third": {
-            "p": 45,
-            "v": 48.1
+            "p": 50,
+            "v": 48.6
           },
           "possession_pct": {
-            "p": 85,
-            "v": 54.4
+            "p": 90,
+            "v": 55.7
           },
           "ppda": {
-            "p": 20,
-            "v": 16.7
+            "p": 45,
+            "v": 15.9
           },
           "progressive_carries": {
             "p": 95,
-            "v": 22.7
+            "v": 23.2
           },
           "progressive_passes": {
             "p": 50,
-            "v": 87.3
+            "v": 87.2
           },
           "progressive_passes_completed": {
-            "p": 90,
-            "v": 49.2
+            "p": 95,
+            "v": 50.1
           },
           "shot_accuracy": {
-            "p": 90,
-            "v": 38.4
+            "p": 100,
+            "v": 40.2
           },
           "tackle_success_rate": {
-            "p": 50,
-            "v": 59.9
+            "p": 55,
+            "v": 60.8
           },
           "tackles_won": {
-            "p": 50,
-            "v": 9.9
+            "p": 45,
+            "v": 9.8
           },
           "take_on_success_rate": {
             "p": 100,
-            "v": 52.3
+            "v": 52.2
           },
           "take_ons": {
             "p": 90,
-            "v": 25.2
+            "v": 24.8
           },
           "touches_in_box": {
-            "p": 90,
-            "v": 46.0
+            "p": 95,
+            "v": 45.6
           },
           "xg_fast_break": {
             "p": 95,
-            "v": 0.39
+            "v": 0.37
           },
           "xg_open_play": {
             "p": 90,
-            "v": 1.14
+            "v": 1.24
           },
           "xg_per_shot": {
-            "p": 90,
-            "v": 0.126
+            "p": 95,
+            "v": 0.128
           },
           "xg_set_piece": {
-            "p": 95,
-            "v": 0.35
+            "p": 90,
+            "v": 0.34
           }
         },
         "team_id": 16
@@ -505,8 +404,109 @@
       {
         "metrics": {
           "aerial_win_rate": {
+            "p": 75,
+            "v": 53.5
+          },
+          "aerials_won": {
+            "p": 60,
+            "v": 10.2
+          },
+          "crosses": {
+            "p": 25,
+            "v": 13.8
+          },
+          "field_tilt": {
+            "p": 90,
+            "v": 58.8
+          },
+          "fouls_committed": {
+            "p": 65,
+            "v": 11.8
+          },
+          "npxg_for": {
+            "p": 80,
+            "v": 1.47
+          },
+          "pass_share_att_third": {
+            "p": 90,
+            "v": 24.3
+          },
+          "pass_share_def_third": {
+            "p": 25,
+            "v": 26.3
+          },
+          "pass_share_mid_third": {
+            "p": 65,
+            "v": 49.4
+          },
+          "possession_pct": {
+            "p": 85,
+            "v": 54.1
+          },
+          "ppda": {
+            "p": 70,
+            "v": 13.9
+          },
+          "progressive_carries": {
+            "p": 65,
+            "v": 16.2
+          },
+          "progressive_passes": {
+            "p": 70,
+            "v": 92.9
+          },
+          "progressive_passes_completed": {
+            "p": 90,
+            "v": 49.5
+          },
+          "shot_accuracy": {
+            "p": 60,
+            "v": 34.7
+          },
+          "tackle_success_rate": {
             "p": 95,
-            "v": 55.5
+            "v": 65.6
+          },
+          "tackles_won": {
+            "p": 85,
+            "v": 11.4
+          },
+          "take_on_success_rate": {
+            "p": 90,
+            "v": 48.1
+          },
+          "take_ons": {
+            "p": 55,
+            "v": 19.4
+          },
+          "touches_in_box": {
+            "p": 85,
+            "v": 35.2
+          },
+          "xg_fast_break": {
+            "p": 55,
+            "v": 0.13
+          },
+          "xg_open_play": {
+            "p": 85,
+            "v": 1.04
+          },
+          "xg_per_shot": {
+            "p": 65,
+            "v": 0.096
+          },
+          "xg_set_piece": {
+            "p": 65,
+            "v": 0.29
+          }
+        },
+        "team_id": 3
+      },
+      {
+        "metrics": {
+          "aerial_win_rate": {
+            "p": 95,
+            "v": 56.2
           },
           "aerials_won": {
             "p": 65,
@@ -514,91 +514,91 @@
           },
           "crosses": {
             "p": 55,
-            "v": 16.0
+            "v": 16.8
           },
           "field_tilt": {
             "p": 80,
-            "v": 55.4
+            "v": 55.0
           },
           "fouls_committed": {
             "p": 95,
-            "v": 10.1
+            "v": 9.8
           },
           "npxg_for": {
             "p": 85,
-            "v": 1.52
+            "v": 1.55
           },
           "pass_share_att_third": {
             "p": 85,
-            "v": 24.1
+            "v": 23.9
           },
           "pass_share_def_third": {
-            "p": 25,
-            "v": 25.2
+            "p": 15,
+            "v": 25.1
           },
           "pass_share_mid_third": {
             "p": 85,
-            "v": 50.7
+            "v": 51.0
           },
           "possession_pct": {
             "p": 80,
-            "v": 52.9
+            "v": 52.7
           },
           "ppda": {
-            "p": 35,
+            "p": 45,
             "v": 15.9
           },
           "progressive_carries": {
             "p": 75,
-            "v": 16.5
+            "v": 16.7
           },
           "progressive_passes": {
-            "p": 30,
-            "v": 83.7
+            "p": 35,
+            "v": 85.3
           },
           "progressive_passes_completed": {
             "p": 70,
-            "v": 41.8
+            "v": 42.8
           },
           "shot_accuracy": {
-            "p": 40,
-            "v": 33.2
+            "p": 55,
+            "v": 34.6
           },
           "tackle_success_rate": {
             "p": 25,
-            "v": 58.0
+            "v": 58.6
           },
           "tackles_won": {
-            "p": 75,
-            "v": 10.9
+            "p": 65,
+            "v": 10.5
           },
           "take_on_success_rate": {
-            "p": 90,
-            "v": 48.1
+            "p": 85,
+            "v": 47.8
           },
           "take_ons": {
-            "p": 25,
+            "p": 30,
             "v": 16.8
           },
           "touches_in_box": {
             "p": 80,
-            "v": 31.9
+            "v": 32.3
           },
           "xg_fast_break": {
             "p": 90,
-            "v": 0.3
+            "v": 0.27
           },
           "xg_open_play": {
-            "p": 70,
-            "v": 0.88
+            "p": 80,
+            "v": 0.94
           },
           "xg_per_shot": {
-            "p": 50,
-            "v": 0.094
+            "p": 55,
+            "v": 0.095
           },
           "xg_set_piece": {
-            "p": 95,
-            "v": 0.35
+            "p": 90,
+            "v": 0.34
           }
         },
         "team_id": 5
@@ -606,100 +606,100 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 55,
-            "v": 51.6
+            "p": 70,
+            "v": 52.4
           },
           "aerials_won": {
             "p": 50,
             "v": 10.0
           },
           "crosses": {
-            "p": 45,
-            "v": 15.8
+            "p": 40,
+            "v": 15.9
           },
           "field_tilt": {
             "p": 50,
-            "v": 47.2
+            "v": 48.0
           },
           "fouls_committed": {
-            "p": 45,
-            "v": 12.5
+            "p": 50,
+            "v": 12.3
           },
           "npxg_for": {
             "p": 70,
-            "v": 1.31
+            "v": 1.29
           },
           "pass_share_att_third": {
             "p": 30,
-            "v": 20.5
+            "v": 20.7
           },
           "pass_share_def_third": {
-            "p": 40,
-            "v": 27.8
+            "p": 45,
+            "v": 27.9
           },
           "pass_share_mid_third": {
             "p": 90,
-            "v": 51.6
+            "v": 51.4
           },
           "possession_pct": {
-            "p": 65,
-            "v": 50.5
+            "p": 60,
+            "v": 50.2
           },
           "ppda": {
-            "p": 80,
-            "v": 13.6
+            "p": 85,
+            "v": 13.7
           },
           "progressive_carries": {
-            "p": 45,
+            "p": 40,
             "v": 13.5
           },
           "progressive_passes": {
-            "p": 45,
-            "v": 85.5
+            "p": 40,
+            "v": 86.3
           },
           "progressive_passes_completed": {
-            "p": 45,
-            "v": 39.4
+            "p": 60,
+            "v": 41.3
           },
           "shot_accuracy": {
-            "p": 60,
-            "v": 35.0
+            "p": 50,
+            "v": 33.3
           },
           "tackle_success_rate": {
-            "p": 30,
-            "v": 58.9
+            "p": 35,
+            "v": 59.5
           },
           "tackles_won": {
-            "p": 65,
-            "v": 10.5
+            "p": 75,
+            "v": 10.9
           },
           "take_on_success_rate": {
-            "p": 30,
-            "v": 39.2
+            "p": 45,
+            "v": 40.7
           },
           "take_ons": {
-            "p": 10,
-            "v": 15.5
+            "p": 15,
+            "v": 16.2
           },
           "touches_in_box": {
             "p": 60,
-            "v": 23.7
+            "v": 24.8
           },
           "xg_fast_break": {
-            "p": 85,
-            "v": 0.25
+            "p": 90,
+            "v": 0.27
           },
           "xg_open_play": {
-            "p": 55,
-            "v": 0.81
+            "p": 60,
+            "v": 0.77
           },
           "xg_per_shot": {
-            "p": 60,
-            "v": 0.095
+            "p": 40,
+            "v": 0.092
           },
           "xg_set_piece": {
-            "p": 35,
-            "v": 0.24
+            "p": 40,
+            "v": 0.25
           }
         },
         "team_id": 17
@@ -707,20 +707,20 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 30,
-            "v": 46.9
+            "p": 35,
+            "v": 46.6
           },
           "aerials_won": {
             "p": 100,
-            "v": 14.6
+            "v": 14.9
           },
           "crosses": {
-            "p": 40,
-            "v": 15.4
+            "p": 50,
+            "v": 16.0
           },
           "field_tilt": {
             "p": 70,
-            "v": 50.5
+            "v": 51.9
           },
           "fouls_committed": {
             "p": 10,
@@ -728,79 +728,79 @@
           },
           "npxg_for": {
             "p": 30,
-            "v": 0.96
+            "v": 0.98
           },
           "pass_share_att_third": {
             "p": 95,
-            "v": 25.1
+            "v": 25.0
           },
           "pass_share_def_third": {
-            "p": 35,
-            "v": 26.3
+            "p": 30,
+            "v": 26.4
           },
           "pass_share_mid_third": {
-            "p": 50,
-            "v": 48.7
+            "p": 45,
+            "v": 48.5
           },
           "possession_pct": {
-            "p": 20,
-            "v": 45.8
+            "p": 25,
+            "v": 46.6
           },
           "ppda": {
-            "p": 65,
-            "v": 14.5
+            "p": 85,
+            "v": 13.7
           },
           "progressive_carries": {
-            "p": 25,
-            "v": 12.0
+            "p": 35,
+            "v": 12.5
           },
           "progressive_passes": {
             "p": 100,
-            "v": 102.0
+            "v": 102.8
           },
           "progressive_passes_completed": {
-            "p": 75,
-            "v": 44.2
+            "p": 80,
+            "v": 44.3
           },
           "shot_accuracy": {
-            "p": 80,
-            "v": 37.0
+            "p": 70,
+            "v": 35.1
           },
           "tackle_success_rate": {
-            "p": 75,
-            "v": 63.4
+            "p": 70,
+            "v": 63.0
           },
           "tackles_won": {
             "p": 100,
             "v": 12.9
           },
           "take_on_success_rate": {
-            "p": 40,
+            "p": 35,
             "v": 39.7
           },
           "take_ons": {
             "p": 80,
-            "v": 21.7
+            "v": 21.4
           },
           "touches_in_box": {
-            "p": 65,
-            "v": 24.4
+            "p": 70,
+            "v": 26.1
           },
           "xg_fast_break": {
-            "p": 65,
-            "v": 0.15
+            "p": 60,
+            "v": 0.14
           },
           "xg_open_play": {
-            "p": 30,
-            "v": 0.55
+            "p": 35,
+            "v": 0.59
           },
           "xg_per_shot": {
-            "p": 30,
-            "v": 0.09
+            "p": 55,
+            "v": 0.095
           },
           "xg_set_piece": {
-            "p": 25,
-            "v": 0.2
+            "p": 30,
+            "v": 0.21
           }
         },
         "team_id": 18
@@ -808,100 +808,100 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 90,
-            "v": 55.4
+            "p": 85,
+            "v": 54.2
           },
           "aerials_won": {
             "p": 85,
-            "v": 12.3
+            "v": 12.9
           },
           "crosses": {
             "p": 100,
-            "v": 20.8
+            "v": 20.2
           },
           "field_tilt": {
             "p": 85,
-            "v": 57.2
+            "v": 56.7
           },
           "fouls_committed": {
             "p": 75,
-            "v": 11.6
+            "v": 11.5
           },
           "npxg_for": {
             "p": 75,
-            "v": 1.34
+            "v": 1.42
           },
           "pass_share_att_third": {
             "p": 55,
-            "v": 21.8
+            "v": 21.4
           },
           "pass_share_def_third": {
-            "p": 25,
-            "v": 25.2
+            "p": 20,
+            "v": 25.7
           },
           "pass_share_mid_third": {
             "p": 95,
-            "v": 53.0
+            "v": 52.9
           },
           "possession_pct": {
-            "p": 75,
-            "v": 52.0
+            "p": 80,
+            "v": 52.7
           },
           "ppda": {
-            "p": 70,
-            "v": 14.1
+            "p": 65,
+            "v": 14.0
           },
           "progressive_carries": {
             "p": 85,
-            "v": 19.5
+            "v": 19.3
           },
           "progressive_passes": {
             "p": 95,
-            "v": 97.9
+            "v": 97.2
           },
           "progressive_passes_completed": {
-            "p": 80,
-            "v": 45.3
+            "p": 85,
+            "v": 45.6
           },
           "shot_accuracy": {
             "p": 10,
-            "v": 25.9
+            "v": 25.8
           },
           "tackle_success_rate": {
-            "p": 45,
-            "v": 59.7
+            "p": 50,
+            "v": 60.3
           },
           "tackles_won": {
-            "p": 15,
-            "v": 8.6
+            "p": 10,
+            "v": 8.5
           },
           "take_on_success_rate": {
-            "p": 15,
-            "v": 37.2
+            "p": 10,
+            "v": 35.7
           },
           "take_ons": {
-            "p": 60,
-            "v": 19.9
+            "p": 65,
+            "v": 20.1
           },
           "touches_in_box": {
             "p": 75,
             "v": 30.7
           },
           "xg_fast_break": {
-            "p": 45,
-            "v": 0.11
+            "p": 75,
+            "v": 0.2
           },
           "xg_open_play": {
             "p": 75,
-            "v": 0.89
+            "v": 0.87
           },
           "xg_per_shot": {
             "p": 80,
-            "v": 0.107
+            "v": 0.11
           },
           "xg_set_piece": {
-            "p": 70,
-            "v": 0.32
+            "p": 80,
+            "v": 0.33
           }
         },
         "team_id": 2
@@ -909,189 +909,88 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 65,
-            "v": 52.0
+            "p": 55,
+            "v": 51.2
           },
           "aerials_won": {
-            "p": 70,
-            "v": 11.5
+            "p": 30,
+            "v": 9.2
           },
           "crosses": {
             "p": 75,
             "v": 17.7
           },
           "field_tilt": {
-            "p": 40,
-            "v": 46.4
+            "p": 95,
+            "v": 67.2
           },
           "fouls_committed": {
-            "p": 75,
-            "v": 11.6
-          },
-          "npxg_for": {
-            "p": 50,
-            "v": 1.16
-          },
-          "pass_share_att_third": {
-            "p": 40,
-            "v": 20.9
-          },
-          "pass_share_def_third": {
-            "p": 75,
-            "v": 31.5
-          },
-          "pass_share_mid_third": {
-            "p": 30,
-            "v": 47.6
-          },
-          "possession_pct": {
-            "p": 50,
-            "v": 49.0
-          },
-          "ppda": {
-            "p": 25,
-            "v": 16.6
-          },
-          "progressive_carries": {
-            "p": 30,
-            "v": 12.4
-          },
-          "progressive_passes": {
-            "p": 10,
-            "v": 79.6
-          },
-          "progressive_passes_completed": {
-            "p": 10,
-            "v": 34.0
-          },
-          "shot_accuracy": {
             "p": 85,
-            "v": 37.4
-          },
-          "tackle_success_rate": {
-            "p": 20,
-            "v": 56.5
-          },
-          "tackles_won": {
-            "p": 20,
-            "v": 9.1
-          },
-          "take_on_success_rate": {
-            "p": 65,
-            "v": 42.9
-          },
-          "take_ons": {
-            "p": 75,
-            "v": 20.4
-          },
-          "touches_in_box": {
-            "p": 40,
-            "v": 21.4
-          },
-          "xg_fast_break": {
-            "p": 10,
-            "v": 0.04
-          },
-          "xg_open_play": {
-            "p": 60,
-            "v": 0.82
-          },
-          "xg_per_shot": {
-            "p": 65,
-            "v": 0.097
-          },
-          "xg_set_piece": {
-            "p": 60,
-            "v": 0.29
-          }
-        },
-        "team_id": 76
-      },
-      {
-        "metrics": {
-          "aerial_win_rate": {
-            "p": 70,
-            "v": 52.2
-          },
-          "aerials_won": {
-            "p": 20,
-            "v": 8.7
-          },
-          "crosses": {
-            "p": 65,
-            "v": 16.9
-          },
-          "field_tilt": {
-            "p": 95,
-            "v": 66.6
-          },
-          "fouls_committed": {
-            "p": 80,
-            "v": 11.3
+            "v": 10.8
           },
           "npxg_for": {
             "p": 90,
-            "v": 1.7
+            "v": 1.76
           },
           "pass_share_att_third": {
             "p": 100,
-            "v": 26.9
+            "v": 26.8
           },
           "pass_share_def_third": {
             "p": 10,
-            "v": 24.1
+            "v": 23.5
           },
           "pass_share_mid_third": {
-            "p": 55,
-            "v": 49.0
+            "p": 75,
+            "v": 49.7
           },
           "possession_pct": {
             "p": 95,
-            "v": 55.8
+            "v": 56.3
           },
           "ppda": {
             "p": 95,
-            "v": 12.1
+            "v": 11.7
           },
           "progressive_carries": {
             "p": 90,
-            "v": 20.2
+            "v": 20.1
           },
           "progressive_passes": {
-            "p": 60,
-            "v": 92.2
+            "p": 85,
+            "v": 94.8
           },
           "progressive_passes_completed": {
             "p": 100,
-            "v": 51.4
+            "v": 51.5
           },
           "shot_accuracy": {
             "p": 45,
-            "v": 33.3
+            "v": 33.2
           },
           "tackle_success_rate": {
             "p": 65,
-            "v": 62.8
+            "v": 62.9
           },
           "tackles_won": {
-            "p": 35,
-            "v": 9.4
+            "p": 45,
+            "v": 9.8
           },
           "take_on_success_rate": {
-            "p": 45,
-            "v": 40.5
+            "p": 30,
+            "v": 39.5
           },
           "take_ons": {
             "p": 95,
-            "v": 25.4
+            "v": 24.9
           },
           "touches_in_box": {
             "p": 100,
-            "v": 46.4
+            "v": 46.2
           },
           "xg_fast_break": {
-            "p": 20,
-            "v": 0.05
+            "p": 40,
+            "v": 0.11
           },
           "xg_open_play": {
             "p": 95,
@@ -1099,7 +998,7 @@
           },
           "xg_per_shot": {
             "p": 85,
-            "v": 0.117
+            "v": 0.116
           },
           "xg_set_piece": {
             "p": 95,
@@ -1111,96 +1010,298 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 5,
-            "v": 40.0
+            "p": 70,
+            "v": 52.4
           },
           "aerials_won": {
-            "p": 10,
-            "v": 7.1
+            "p": 70,
+            "v": 11.9
           },
           "crosses": {
-            "p": 5,
-            "v": 11.7
+            "p": 80,
+            "v": 18.0
           },
           "field_tilt": {
-            "p": 60,
-            "v": 49.2
+            "p": 40,
+            "v": 45.7
           },
           "fouls_committed": {
-            "p": 50,
-            "v": 12.3
+            "p": 75,
+            "v": 11.5
           },
           "npxg_for": {
-            "p": 10,
-            "v": 0.77
+            "p": 40,
+            "v": 1.08
           },
           "pass_share_att_third": {
-            "p": 65,
-            "v": 22.5
+            "p": 45,
+            "v": 21.1
           },
           "pass_share_def_third": {
-            "p": 55,
-            "v": 29.4
+            "p": 70,
+            "v": 31.5
           },
           "pass_share_mid_third": {
-            "p": 45,
-            "v": 48.1
+            "p": 30,
+            "v": 47.4
           },
           "possession_pct": {
-            "p": 55,
+            "p": 50,
             "v": 49.1
           },
           "ppda": {
-            "p": 30,
-            "v": 16.3
+            "p": 20,
+            "v": 16.6
           },
           "progressive_carries": {
+            "p": 25,
+            "v": 12.0
+          },
+          "progressive_passes": {
+            "p": 10,
+            "v": 79.1
+          },
+          "progressive_passes_completed": {
+            "p": 10,
+            "v": 33.7
+          },
+          "shot_accuracy": {
+            "p": 90,
+            "v": 36.8
+          },
+          "tackle_success_rate": {
+            "p": 10,
+            "v": 55.8
+          },
+          "tackles_won": {
+            "p": 25,
+            "v": 9.2
+          },
+          "take_on_success_rate": {
             "p": 65,
-            "v": 16.2
+            "v": 41.8
+          },
+          "take_ons": {
+            "p": 70,
+            "v": 20.3
+          },
+          "touches_in_box": {
+            "p": 20,
+            "v": 20.2
+          },
+          "xg_fast_break": {
+            "p": 5,
+            "v": 0.04
+          },
+          "xg_open_play": {
+            "p": 60,
+            "v": 0.77
+          },
+          "xg_per_shot": {
+            "p": 65,
+            "v": 0.096
+          },
+          "xg_set_piece": {
+            "p": 50,
+            "v": 0.26
+          }
+        },
+        "team_id": 76
+      },
+      {
+        "metrics": {
+          "aerial_win_rate": {
+            "p": 50,
+            "v": 50.7
+          },
+          "aerials_won": {
+            "p": 45,
+            "v": 9.7
+          },
+          "crosses": {
+            "p": 20,
+            "v": 13.1
+          },
+          "field_tilt": {
+            "p": 55,
+            "v": 48.1
+          },
+          "fouls_committed": {
+            "p": 45,
+            "v": 12.4
+          },
+          "npxg_for": {
+            "p": 60,
+            "v": 1.19
+          },
+          "pass_share_att_third": {
+            "p": 80,
+            "v": 23.0
+          },
+          "pass_share_def_third": {
+            "p": 40,
+            "v": 27.4
+          },
+          "pass_share_mid_third": {
+            "p": 70,
+            "v": 49.6
+          },
+          "possession_pct": {
+            "p": 40,
+            "v": 47.6
+          },
+          "ppda": {
+            "p": 75,
+            "v": 13.8
+          },
+          "progressive_carries": {
+            "p": 45,
+            "v": 13.8
+          },
+          "progressive_passes": {
+            "p": 35,
+            "v": 85.3
+          },
+          "progressive_passes_completed": {
+            "p": 45,
+            "v": 39.2
+          },
+          "shot_accuracy": {
+            "p": 80,
+            "v": 35.9
+          },
+          "tackle_success_rate": {
+            "p": 15,
+            "v": 56.6
+          },
+          "tackles_won": {
+            "p": 60,
+            "v": 10.3
+          },
+          "take_on_success_rate": {
+            "p": 70,
+            "v": 44.3
+          },
+          "take_ons": {
+            "p": 60,
+            "v": 19.8
+          },
+          "touches_in_box": {
+            "p": 70,
+            "v": 26.1
+          },
+          "xg_fast_break": {
+            "p": 50,
+            "v": 0.12
+          },
+          "xg_open_play": {
+            "p": 50,
+            "v": 0.71
+          },
+          "xg_per_shot": {
+            "p": 70,
+            "v": 0.102
+          },
+          "xg_set_piece": {
+            "p": 80,
+            "v": 0.33
+          }
+        },
+        "team_id": 78
+      },
+      {
+        "metrics": {
+          "aerial_win_rate": {
+            "p": 5,
+            "v": 41.7
+          },
+          "aerials_won": {
+            "p": 15,
+            "v": 7.6
+          },
+          "crosses": {
+            "p": 10,
+            "v": 12.6
+          },
+          "field_tilt": {
+            "p": 65,
+            "v": 51.7
+          },
+          "fouls_committed": {
+            "p": 55,
+            "v": 11.9
+          },
+          "npxg_for": {
+            "p": 20,
+            "v": 0.91
+          },
+          "pass_share_att_third": {
+            "p": 70,
+            "v": 22.9
+          },
+          "pass_share_def_third": {
+            "p": 55,
+            "v": 28.7
+          },
+          "pass_share_mid_third": {
+            "p": 40,
+            "v": 48.4
+          },
+          "possession_pct": {
+            "p": 55,
+            "v": 50.0
+          },
+          "ppda": {
+            "p": 30,
+            "v": 16.4
+          },
+          "progressive_carries": {
+            "p": 80,
+            "v": 17.4
           },
           "progressive_passes": {
             "p": 25,
-            "v": 82.8
+            "v": 83.9
           },
           "progressive_passes_completed": {
-            "p": 60,
-            "v": 39.5
+            "p": 50,
+            "v": 40.2
           },
           "shot_accuracy": {
-            "p": 30,
-            "v": 30.6
+            "p": 25,
+            "v": 31.3
           },
           "tackle_success_rate": {
-            "p": 55,
-            "v": 60.4
+            "p": 45,
+            "v": 60.0
           },
           "tackles_won": {
-            "p": 10,
-            "v": 8.2
+            "p": 5,
+            "v": 8.0
           },
           "take_on_success_rate": {
-            "p": 10,
-            "v": 35.0
+            "p": 15,
+            "v": 36.2
           },
           "take_ons": {
             "p": 5,
             "v": 14.8
           },
           "touches_in_box": {
-            "p": 15,
-            "v": 18.6
+            "p": 35,
+            "v": 21.2
           },
           "xg_fast_break": {
-            "p": 40,
+            "p": 30,
             "v": 0.1
           },
           "xg_open_play": {
-            "p": 25,
-            "v": 0.52
+            "p": 40,
+            "v": 0.66
           },
           "xg_per_shot": {
-            "p": 15,
-            "v": 0.086
+            "p": 25,
+            "v": 0.089
           },
           "xg_set_piece": {
             "p": 10,
@@ -1213,99 +1314,99 @@
         "metrics": {
           "aerial_win_rate": {
             "p": 45,
-            "v": 48.9
+            "v": 49.8
           },
           "aerials_won": {
-            "p": 75,
-            "v": 11.8
+            "p": 80,
+            "v": 12.8
           },
           "crosses": {
             "p": 90,
-            "v": 19.4
+            "v": 19.0
           },
           "field_tilt": {
-            "p": 25,
-            "v": 42.4
+            "p": 20,
+            "v": 41.6
           },
           "fouls_committed": {
             "p": 25,
-            "v": 13.5
+            "v": 13.9
           },
           "npxg_for": {
             "p": 35,
-            "v": 1.05
+            "v": 1.01
           },
           "pass_share_att_third": {
-            "p": 50,
-            "v": 21.5
+            "p": 45,
+            "v": 21.1
           },
           "pass_share_def_third": {
-            "p": 55,
-            "v": 29.4
+            "p": 60,
+            "v": 29.7
           },
           "pass_share_mid_third": {
-            "p": 70,
-            "v": 49.1
+            "p": 60,
+            "v": 49.2
           },
           "possession_pct": {
-            "p": 25,
-            "v": 46.5
+            "p": 20,
+            "v": 46.4
           },
           "ppda": {
-            "p": 45,
-            "v": 15.6
+            "p": 50,
+            "v": 15.4
           },
           "progressive_carries": {
             "p": 20,
-            "v": 11.7
+            "v": 11.1
           },
           "progressive_passes": {
-            "p": 40,
-            "v": 85.2
+            "p": 45,
+            "v": 86.6
           },
           "progressive_passes_completed": {
             "p": 25,
-            "v": 37.1
+            "v": 37.4
           },
           "shot_accuracy": {
             "p": 65,
-            "v": 35.7
+            "v": 34.9
           },
           "tackle_success_rate": {
-            "p": 70,
-            "v": 62.9
+            "p": 75,
+            "v": 63.1
           },
           "tackles_won": {
             "p": 90,
-            "v": 11.5
+            "v": 11.7
           },
           "take_on_success_rate": {
             "p": 5,
-            "v": 34.8
+            "v": 34.3
           },
           "take_ons": {
             "p": 75,
             "v": 20.4
           },
           "touches_in_box": {
-            "p": 30,
-            "v": 21.0
+            "p": 25,
+            "v": 20.3
           },
           "xg_fast_break": {
-            "p": 60,
-            "v": 0.13
+            "p": 50,
+            "v": 0.12
           },
           "xg_open_play": {
-            "p": 40,
-            "v": 0.61
+            "p": 20,
+            "v": 0.56
           },
           "xg_per_shot": {
-            "p": 20,
-            "v": 0.088
+            "p": 15,
+            "v": 0.087
           },
           "xg_set_piece": {
-            "p": 40,
-            "v": 0.25
+            "p": 50,
+            "v": 0.26
           }
         },
         "team_id": 1
@@ -1313,100 +1414,201 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 20,
-            "v": 46.1
+            "p": 40,
+            "v": 48.3
           },
           "aerials_won": {
-            "p": 50,
-            "v": 10.0
+            "p": 90,
+            "v": 13.1
           },
           "crosses": {
-            "p": 95,
-            "v": 19.6
+            "p": 60,
+            "v": 17.2
           },
           "field_tilt": {
-            "p": 55,
-            "v": 48.0
+            "p": 35,
+            "v": 43.2
           },
           "fouls_committed": {
-            "p": 35,
-            "v": 12.9
+            "p": 5,
+            "v": 16.0
           },
           "npxg_for": {
-            "p": 65,
-            "v": 1.28
+            "p": 50,
+            "v": 1.12
           },
           "pass_share_att_third": {
-            "p": 35,
-            "v": 20.8
+            "p": 30,
+            "v": 20.7
           },
           "pass_share_def_third": {
-            "p": 70,
-            "v": 31.4
+            "p": 85,
+            "v": 33.7
           },
           "pass_share_mid_third": {
-            "p": 35,
-            "v": 47.8
+            "p": 5,
+            "v": 45.7
           },
           "possession_pct": {
-            "p": 65,
-            "v": 50.5
+            "p": 35,
+            "v": 47.2
           },
           "ppda": {
-            "p": 90,
-            "v": 12.8
+            "p": 60,
+            "v": 14.5
           },
           "progressive_carries": {
-            "p": 50,
-            "v": 14.8
+            "p": 60,
+            "v": 15.6
           },
           "progressive_passes": {
-            "p": 70,
-            "v": 93.2
+            "p": 90,
+            "v": 96.4
           },
           "progressive_passes_completed": {
-            "p": 35,
-            "v": 38.2
+            "p": 55,
+            "v": 41.1
           },
           "shot_accuracy": {
-            "p": 35,
-            "v": 33.1
+            "p": 15,
+            "v": 27.7
           },
           "tackle_success_rate": {
-            "p": 35,
-            "v": 59.0
+            "p": 80,
+            "v": 64.5
           },
           "tackles_won": {
-            "p": 40,
-            "v": 9.5
+            "p": 70,
+            "v": 10.8
           },
           "take_on_success_rate": {
             "p": 55,
-            "v": 42.0
+            "v": 41.1
           },
           "take_ons": {
-            "p": 40,
-            "v": 17.4
+            "p": 20,
+            "v": 16.4
           },
           "touches_in_box": {
-            "p": 30,
-            "v": 21.0
+            "p": 50,
+            "v": 22.7
           },
           "xg_fast_break": {
-            "p": 70,
-            "v": 0.16
+            "p": 80,
+            "v": 0.21
+          },
+          "xg_open_play": {
+            "p": 45,
+            "v": 0.7
+          },
+          "xg_per_shot": {
+            "p": 55,
+            "v": 0.095
+          },
+          "xg_set_piece": {
+            "p": 20,
+            "v": 0.19
+          }
+        },
+        "team_id": 8
+      },
+      {
+        "metrics": {
+          "aerial_win_rate": {
+            "p": 20,
+            "v": 45.5
+          },
+          "aerials_won": {
+            "p": 35,
+            "v": 9.6
+          },
+          "crosses": {
+            "p": 95,
+            "v": 19.7
+          },
+          "field_tilt": {
+            "p": 45,
+            "v": 47.6
+          },
+          "fouls_committed": {
+            "p": 40,
+            "v": 12.5
+          },
+          "npxg_for": {
+            "p": 65,
+            "v": 1.25
+          },
+          "pass_share_att_third": {
+            "p": 35,
+            "v": 20.9
+          },
+          "pass_share_def_third": {
+            "p": 75,
+            "v": 31.6
+          },
+          "pass_share_mid_third": {
+            "p": 35,
+            "v": 47.5
+          },
+          "possession_pct": {
+            "p": 65,
+            "v": 50.7
+          },
+          "ppda": {
+            "p": 90,
+            "v": 12.7
+          },
+          "progressive_carries": {
+            "p": 50,
+            "v": 15.1
+          },
+          "progressive_passes": {
+            "p": 65,
+            "v": 92.2
+          },
+          "progressive_passes_completed": {
+            "p": 30,
+            "v": 38.5
+          },
+          "shot_accuracy": {
+            "p": 40,
+            "v": 32.7
+          },
+          "tackle_success_rate": {
+            "p": 20,
+            "v": 58.1
+          },
+          "tackles_won": {
+            "p": 45,
+            "v": 9.8
+          },
+          "take_on_success_rate": {
+            "p": 40,
+            "v": 40.4
+          },
+          "take_ons": {
+            "p": 50,
+            "v": 18.5
+          },
+          "touches_in_box": {
+            "p": 35,
+            "v": 21.2
+          },
+          "xg_fast_break": {
+            "p": 65,
+            "v": 0.15
           },
           "xg_open_play": {
             "p": 65,
-            "v": 0.83
+            "v": 0.79
           },
           "xg_per_shot": {
-            "p": 35,
+            "p": 40,
             "v": 0.092
           },
           "xg_set_piece": {
-            "p": 50,
-            "v": 0.26
+            "p": 60,
+            "v": 0.27
           }
         },
         "team_id": 15
@@ -1415,91 +1617,91 @@
         "metrics": {
           "aerial_win_rate": {
             "p": 60,
-            "v": 51.9
+            "v": 52.2
           },
           "aerials_won": {
-            "p": 85,
-            "v": 12.3
+            "p": 75,
+            "v": 12.7
           },
           "crosses": {
-            "p": 85,
-            "v": 18.5
+            "p": 70,
+            "v": 17.5
           },
           "field_tilt": {
             "p": 10,
-            "v": 40.2
+            "v": 38.8
           },
           "fouls_committed": {
-            "p": 15,
-            "v": 14.5
+            "p": 20,
+            "v": 14.3
           },
           "npxg_for": {
-            "p": 15,
-            "v": 0.78
+            "p": 5,
+            "v": 0.77
           },
           "pass_share_att_third": {
             "p": 80,
-            "v": 23.3
+            "v": 23.0
           },
           "pass_share_def_third": {
             "p": 35,
-            "v": 26.3
+            "v": 27.1
           },
           "pass_share_mid_third": {
             "p": 80,
-            "v": 50.4
+            "v": 49.9
           },
           "possession_pct": {
             "p": 5,
-            "v": 42.5
+            "v": 42.1
           },
           "ppda": {
-            "p": 40,
-            "v": 15.7
+            "p": 25,
+            "v": 16.5
           },
           "progressive_carries": {
             "p": 5,
-            "v": 8.7
+            "v": 8.2
           },
           "progressive_passes": {
-            "p": 85,
-            "v": 93.5
+            "p": 75,
+            "v": 94.3
           },
           "progressive_passes_completed": {
             "p": 40,
-            "v": 38.4
+            "v": 39.0
           },
           "shot_accuracy": {
-            "p": 10,
-            "v": 25.9
+            "p": 5,
+            "v": 24.8
           },
           "tackle_success_rate": {
-            "p": 45,
-            "v": 59.7
+            "p": 60,
+            "v": 61.5
           },
           "tackles_won": {
-            "p": 5,
-            "v": 8.1
+            "p": 15,
+            "v": 8.7
           },
           "take_on_success_rate": {
-            "p": 25,
-            "v": 37.9
+            "p": 20,
+            "v": 38.0
           },
           "take_ons": {
-            "p": 50,
+            "p": 45,
             "v": 18.0
           },
           "touches_in_box": {
             "p": 5,
-            "v": 14.2
+            "v": 14.1
           },
           "xg_fast_break": {
-            "p": 50,
-            "v": 0.12
+            "p": 40,
+            "v": 0.11
           },
           "xg_open_play": {
             "p": 5,
-            "v": 0.47
+            "v": 0.45
           },
           "xg_per_shot": {
             "p": 5,
@@ -1515,188 +1717,87 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 40,
-            "v": 48.6
-          },
-          "aerials_won": {
-            "p": 90,
-            "v": 13.1
-          },
-          "crosses": {
-            "p": 60,
-            "v": 16.4
-          },
-          "field_tilt": {
-            "p": 15,
-            "v": 41.4
-          },
-          "fouls_committed": {
-            "p": 5,
-            "v": 15.9
-          },
-          "npxg_for": {
-            "p": 40,
-            "v": 1.1
-          },
-          "pass_share_att_third": {
-            "p": 25,
-            "v": 20.2
-          },
-          "pass_share_def_third": {
-            "p": 90,
-            "v": 34.0
-          },
-          "pass_share_mid_third": {
-            "p": 5,
-            "v": 45.8
-          },
-          "possession_pct": {
-            "p": 30,
-            "v": 47.1
-          },
-          "ppda": {
-            "p": 55,
-            "v": 15.0
-          },
-          "progressive_carries": {
-            "p": 60,
-            "v": 15.6
-          },
-          "progressive_passes": {
-            "p": 90,
-            "v": 94.3
-          },
-          "progressive_passes_completed": {
-            "p": 60,
-            "v": 39.5
-          },
-          "shot_accuracy": {
-            "p": 15,
-            "v": 26.9
-          },
-          "tackle_success_rate": {
             "p": 80,
-            "v": 64.2
-          },
-          "tackles_won": {
-            "p": 75,
-            "v": 10.9
-          },
-          "take_on_success_rate": {
-            "p": 60,
-            "v": 42.2
-          },
-          "take_ons": {
-            "p": 20,
-            "v": 16.4
-          },
-          "touches_in_box": {
-            "p": 45,
-            "v": 21.7
-          },
-          "xg_fast_break": {
-            "p": 75,
-            "v": 0.18
-          },
-          "xg_open_play": {
-            "p": 45,
-            "v": 0.69
-          },
-          "xg_per_shot": {
-            "p": 40,
-            "v": 0.093
-          },
-          "xg_set_piece": {
-            "p": 25,
-            "v": 0.2
-          }
-        },
-        "team_id": 8
-      },
-      {
-        "metrics": {
-          "aerial_win_rate": {
-            "p": 80,
-            "v": 54.4
+            "v": 54.1
           },
           "aerials_won": {
             "p": 95,
-            "v": 14.2
+            "v": 14.8
           },
           "crosses": {
-            "p": 70,
-            "v": 17.6
+            "p": 85,
+            "v": 18.6
           },
           "field_tilt": {
             "p": 30,
-            "v": 42.5
+            "v": 43.0
           },
           "fouls_committed": {
             "p": 20,
-            "v": 13.9
+            "v": 14.3
           },
           "npxg_for": {
             "p": 45,
-            "v": 1.12
+            "v": 1.09
           },
           "pass_share_att_third": {
             "p": 20,
-            "v": 19.7
+            "v": 20.2
           },
           "pass_share_def_third": {
             "p": 65,
-            "v": 31.2
+            "v": 30.9
           },
           "pass_share_mid_third": {
-            "p": 70,
-            "v": 49.1
+            "p": 55,
+            "v": 48.9
           },
           "possession_pct": {
-            "p": 40,
-            "v": 47.7
+            "p": 30,
+            "v": 47.0
           },
           "ppda": {
-            "p": 60,
-            "v": 14.9
+            "p": 55,
+            "v": 14.8
           },
           "progressive_carries": {
             "p": 10,
-            "v": 10.1
+            "v": 10.3
           },
           "progressive_passes": {
-            "p": 80,
-            "v": 93.3
+            "p": 85,
+            "v": 94.8
           },
           "progressive_passes_completed": {
             "p": 65,
-            "v": 41.0
+            "v": 41.5
           },
           "shot_accuracy": {
-            "p": 70,
-            "v": 36.1
+            "p": 75,
+            "v": 35.3
           },
           "tackle_success_rate": {
-            "p": 60,
-            "v": 61.0
+            "p": 40,
+            "v": 59.9
           },
           "tackles_won": {
-            "p": 55,
+            "p": 50,
             "v": 10.1
           },
           "take_on_success_rate": {
-            "p": 20,
-            "v": 37.5
+            "p": 25,
+            "v": 39.3
           },
           "take_ons": {
-            "p": 45,
-            "v": 17.5
+            "p": 40,
+            "v": 17.8
           },
           "touches_in_box": {
-            "p": 10,
-            "v": 18.3
+            "p": 15,
+            "v": 18.9
           },
           "xg_fast_break": {
-            "p": 35,
+            "p": 25,
             "v": 0.08
           },
           "xg_open_play": {
@@ -1704,11 +1805,11 @@
             "v": 0.48
           },
           "xg_per_shot": {
-            "p": 95,
-            "v": 0.13
+            "p": 90,
+            "v": 0.12
           },
           "xg_set_piece": {
-            "p": 75,
+            "p": 80,
             "v": 0.33
           }
         },
@@ -1717,302 +1818,100 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 50,
-            "v": 50.2
+            "p": 10,
+            "v": 42.0
           },
           "aerials_won": {
-            "p": 35,
-            "v": 9.6
-          },
-          "crosses": {
-            "p": 20,
-            "v": 13.8
-          },
-          "field_tilt": {
-            "p": 45,
-            "v": 46.9
-          },
-          "fouls_committed": {
-            "p": 30,
-            "v": 13.1
-          },
-          "npxg_for": {
-            "p": 55,
-            "v": 1.17
-          },
-          "pass_share_att_third": {
-            "p": 75,
-            "v": 22.8
-          },
-          "pass_share_def_third": {
-            "p": 45,
-            "v": 28.1
-          },
-          "pass_share_mid_third": {
-            "p": 70,
-            "v": 49.1
-          },
-          "possession_pct": {
-            "p": 35,
-            "v": 47.2
-          },
-          "ppda": {
-            "p": 75,
-            "v": 13.8
-          },
-          "progressive_carries": {
-            "p": 40,
-            "v": 13.3
-          },
-          "progressive_passes": {
-            "p": 35,
-            "v": 84.0
-          },
-          "progressive_passes_completed": {
-            "p": 30,
-            "v": 37.5
-          },
-          "shot_accuracy": {
-            "p": 75,
-            "v": 36.3
-          },
-          "tackle_success_rate": {
-            "p": 5,
-            "v": 55.1
-          },
-          "tackles_won": {
-            "p": 45,
-            "v": 9.8
-          },
-          "take_on_success_rate": {
-            "p": 70,
-            "v": 44.2
-          },
-          "take_ons": {
-            "p": 55,
-            "v": 18.7
-          },
-          "touches_in_box": {
-            "p": 70,
-            "v": 25.7
-          },
-          "xg_fast_break": {
-            "p": 25,
-            "v": 0.06
-          },
-          "xg_open_play": {
-            "p": 50,
-            "v": 0.74
-          },
-          "xg_per_shot": {
-            "p": 80,
-            "v": 0.107
-          },
-          "xg_set_piece": {
-            "p": 95,
-            "v": 0.35
-          }
-        },
-        "team_id": 78
-      },
-      {
-        "metrics": {
-          "aerial_win_rate": {
-            "p": 35,
-            "v": 47.1
-          },
-          "aerials_won": {
-            "p": 25,
-            "v": 9.0
-          },
-          "crosses": {
-            "p": 35,
-            "v": 15.3
-          },
-          "field_tilt": {
-            "p": 65,
-            "v": 49.6
-          },
-          "fouls_committed": {
-            "p": 40,
-            "v": 12.8
-          },
-          "npxg_for": {
-            "p": 25,
-            "v": 0.93
-          },
-          "pass_share_att_third": {
-            "p": 45,
-            "v": 21.1
-          },
-          "pass_share_def_third": {
-            "p": 80,
-            "v": 31.6
-          },
-          "pass_share_mid_third": {
-            "p": 25,
-            "v": 47.4
-          },
-          "possession_pct": {
-            "p": 70,
-            "v": 51.4
-          },
-          "ppda": {
-            "p": 50,
-            "v": 15.5
-          },
-          "progressive_carries": {
-            "p": 55,
-            "v": 15.0
-          },
-          "progressive_passes": {
-            "p": 15,
-            "v": 82.1
-          },
-          "progressive_passes_completed": {
-            "p": 15,
-            "v": 36.1
-          },
-          "shot_accuracy": {
-            "p": 95,
-            "v": 39.6
-          },
-          "tackle_success_rate": {
-            "p": 95,
-            "v": 67.5
-          },
-          "tackles_won": {
             "p": 60,
             "v": 10.2
           },
-          "take_on_success_rate": {
-            "p": 40,
-            "v": 39.7
-          },
-          "take_ons": {
-            "p": 30,
-            "v": 17.2
-          },
-          "touches_in_box": {
-            "p": 50,
-            "v": 23.1
-          },
-          "xg_fast_break": {
-            "p": 20,
-            "v": 0.05
-          },
-          "xg_open_play": {
-            "p": 35,
-            "v": 0.59
-          },
-          "xg_per_shot": {
-            "p": 50,
-            "v": 0.094
-          },
-          "xg_set_piece": {
-            "p": 50,
-            "v": 0.26
-          }
-        },
-        "team_id": 7
-      },
-      {
-        "metrics": {
-          "aerial_win_rate": {
-            "p": 10,
-            "v": 41.9
-          },
-          "aerials_won": {
-            "p": 55,
-            "v": 10.3
-          },
           "crosses": {
-            "p": 85,
-            "v": 18.5
+            "p": 65,
+            "v": 17.4
           },
           "field_tilt": {
-            "p": 20,
-            "v": 42.2
+            "p": 15,
+            "v": 40.2
           },
           "fouls_committed": {
             "p": 90,
-            "v": 10.2
+            "v": 10.1
           },
           "npxg_for": {
             "p": 60,
-            "v": 1.27
+            "v": 1.19
           },
           "pass_share_att_third": {
             "p": 5,
-            "v": 18.3
+            "v": 17.5
           },
           "pass_share_def_third": {
             "p": 100,
-            "v": 34.8
+            "v": 35.5
           },
           "pass_share_mid_third": {
-            "p": 15,
-            "v": 46.9
+            "p": 25,
+            "v": 47.1
           },
           "possession_pct": {
-            "p": 10,
-            "v": 45.0
+            "p": 15,
+            "v": 44.6
           },
           "ppda": {
             "p": 10,
-            "v": 18.0
+            "v": 18.4
           },
           "progressive_carries": {
             "p": 15,
-            "v": 11.0
+            "v": 10.6
           },
           "progressive_passes": {
-            "p": 65,
-            "v": 92.9
+            "p": 60,
+            "v": 91.5
           },
           "progressive_passes_completed": {
-            "p": 60,
-            "v": 39.5
+            "p": 35,
+            "v": 38.9
           },
           "shot_accuracy": {
-            "p": 50,
-            "v": 33.8
+            "p": 35,
+            "v": 32.4
           },
           "tackle_success_rate": {
             "p": 85,
-            "v": 65.7
+            "v": 65.2
           },
           "tackles_won": {
-            "p": 95,
-            "v": 11.8
+            "p": 80,
+            "v": 11.2
           },
           "take_on_success_rate": {
-            "p": 50,
-            "v": 41.6
+            "p": 60,
+            "v": 41.3
           },
           "take_ons": {
-            "p": 15,
-            "v": 15.7
+            "p": 10,
+            "v": 15.3
           },
           "touches_in_box": {
-            "p": 55,
-            "v": 23.2
+            "p": 40,
+            "v": 21.7
           },
           "xg_fast_break": {
-            "p": 30,
+            "p": 20,
             "v": 0.07
           },
           "xg_open_play": {
-            "p": 80,
-            "v": 0.9
+            "p": 70,
+            "v": 0.84
           },
           "xg_per_shot": {
-            "p": 70,
-            "v": 0.105
+            "p": 75,
+            "v": 0.103
           },
           "xg_set_piece": {
             "p": 60,
-            "v": 0.29
+            "v": 0.27
           }
         },
         "team_id": 11
@@ -2020,96 +1919,197 @@
       {
         "metrics": {
           "aerial_win_rate": {
-            "p": 25,
-            "v": 46.3
+            "p": 30,
+            "v": 46.2
           },
           "aerials_won": {
-            "p": 30,
-            "v": 9.2
+            "p": 20,
+            "v": 8.7
           },
           "crosses": {
             "p": 50,
-            "v": 15.9
+            "v": 16.0
           },
           "field_tilt": {
-            "p": 5,
-            "v": 36.4
+            "p": 60,
+            "v": 49.6
           },
           "fouls_committed": {
-            "p": 60,
-            "v": 11.9
+            "p": 35,
+            "v": 12.8
           },
           "npxg_for": {
-            "p": 20,
-            "v": 0.87
+            "p": 25,
+            "v": 0.92
           },
           "pass_share_att_third": {
-            "p": 15,
-            "v": 19.5
+            "p": 50,
+            "v": 21.3
           },
           "pass_share_def_third": {
-            "p": 95,
-            "v": 34.3
+            "p": 80,
+            "v": 31.8
           },
           "pass_share_mid_third": {
-            "p": 10,
-            "v": 46.2
+            "p": 15,
+            "v": 46.9
           },
           "possession_pct": {
-            "p": 15,
-            "v": 45.4
+            "p": 70,
+            "v": 51.2
           },
           "ppda": {
-            "p": 5,
-            "v": 19.4
+            "p": 45,
+            "v": 15.9
           },
           "progressive_carries": {
-            "p": 35,
-            "v": 13.0
+            "p": 60,
+            "v": 15.6
           },
           "progressive_passes": {
-            "p": 55,
-            "v": 90.2
+            "p": 20,
+            "v": 82.6
           },
           "progressive_passes_completed": {
             "p": 20,
-            "v": 36.3
+            "v": 36.8
           },
           "shot_accuracy": {
-            "p": 20,
-            "v": 29.3
+            "p": 85,
+            "v": 36.7
           },
           "tackle_success_rate": {
-            "p": 10,
-            "v": 55.5
+            "p": 100,
+            "v": 68.0
           },
           "tackles_won": {
-            "p": 30,
-            "v": 9.2
+            "p": 55,
+            "v": 10.2
           },
           "take_on_success_rate": {
-            "p": 85,
-            "v": 47.6
+            "p": 55,
+            "v": 41.1
           },
           "take_ons": {
-            "p": 40,
+            "p": 35,
             "v": 17.4
           },
           "touches_in_box": {
-            "p": 20,
-            "v": 20.0
+            "p": 55,
+            "v": 22.8
           },
           "xg_fast_break": {
-            "p": 80,
-            "v": 0.22
+            "p": 10,
+            "v": 0.05
           },
           "xg_open_play": {
-            "p": 20,
-            "v": 0.5
+            "p": 35,
+            "v": 0.59
           },
           "xg_per_shot": {
+            "p": 30,
+            "v": 0.091
+          },
+          "xg_set_piece": {
+            "p": 40,
+            "v": 0.25
+          }
+        },
+        "team_id": 7
+      },
+      {
+        "metrics": {
+          "aerial_win_rate": {
+            "p": 30,
+            "v": 46.2
+          },
+          "aerials_won": {
             "p": 25,
-            "v": 0.089
+            "v": 9.1
+          },
+          "crosses": {
+            "p": 35,
+            "v": 15.0
+          },
+          "field_tilt": {
+            "p": 5,
+            "v": 35.0
+          },
+          "fouls_committed": {
+            "p": 30,
+            "v": 13.1
+          },
+          "npxg_for": {
+            "p": 10,
+            "v": 0.81
+          },
+          "pass_share_att_third": {
+            "p": 15,
+            "v": 19.1
+          },
+          "pass_share_def_third": {
+            "p": 95,
+            "v": 34.5
+          },
+          "pass_share_mid_third": {
+            "p": 10,
+            "v": 46.4
+          },
+          "possession_pct": {
+            "p": 10,
+            "v": 44.2
+          },
+          "ppda": {
+            "p": 5,
+            "v": 18.6
+          },
+          "progressive_carries": {
+            "p": 30,
+            "v": 12.3
+          },
+          "progressive_passes": {
+            "p": 55,
+            "v": 87.9
+          },
+          "progressive_passes_completed": {
+            "p": 15,
+            "v": 35.3
+          },
+          "shot_accuracy": {
+            "p": 20,
+            "v": 30.0
+          },
+          "tackle_success_rate": {
+            "p": 10,
+            "v": 55.8
+          },
+          "tackles_won": {
+            "p": 25,
+            "v": 9.2
+          },
+          "take_on_success_rate": {
+            "p": 80,
+            "v": 47.5
+          },
+          "take_ons": {
+            "p": 25,
+            "v": 16.5
+          },
+          "touches_in_box": {
+            "p": 10,
+            "v": 18.8
+          },
+          "xg_fast_break": {
+            "p": 75,
+            "v": 0.2
+          },
+          "xg_open_play": {
+            "p": 10,
+            "v": 0.47
+          },
+          "xg_per_shot": {
+            "p": 20,
+            "v": 0.088
           },
           "xg_set_piece": {
             "p": 5,
@@ -2122,35 +2122,35 @@
         "metrics": {
           "aerial_win_rate": {
             "p": 15,
-            "v": 43.6
+            "v": 43.7
           },
           "aerials_won": {
-            "p": 15,
+            "p": 10,
             "v": 7.2
           },
           "crosses": {
-            "p": 15,
-            "v": 12.8
+            "p": 20,
+            "v": 13.1
           },
           "field_tilt": {
-            "p": 35,
-            "v": 43.0
+            "p": 25,
+            "v": 42.7
           },
           "fouls_committed": {
-            "p": 60,
-            "v": 11.9
+            "p": 65,
+            "v": 11.8
           },
           "npxg_for": {
-            "p": 5,
-            "v": 0.74
+            "p": 15,
+            "v": 0.85
           },
           "pass_share_att_third": {
             "p": 10,
-            "v": 19.1
+            "v": 18.9
           },
           "pass_share_def_third": {
-            "p": 85,
-            "v": 33.9
+            "p": 90,
+            "v": 34.1
           },
           "pass_share_mid_third": {
             "p": 20,
@@ -2158,11 +2158,11 @@
           },
           "possession_pct": {
             "p": 45,
-            "v": 48.4
+            "v": 48.3
           },
           "ppda": {
             "p": 15,
-            "v": 17.3
+            "v": 17.5
           },
           "progressive_carries": {
             "p": 70,
@@ -2170,51 +2170,51 @@
           },
           "progressive_passes": {
             "p": 5,
-            "v": 72.6
+            "v": 73.6
           },
           "progressive_passes_completed": {
             "p": 5,
-            "v": 32.2
+            "v": 33.1
           },
           "shot_accuracy": {
-            "p": 25,
-            "v": 30.0
+            "p": 35,
+            "v": 32.4
           },
           "tackle_success_rate": {
             "p": 90,
-            "v": 65.8
+            "v": 65.5
           },
           "tackles_won": {
-            "p": 90,
-            "v": 11.5
+            "p": 95,
+            "v": 12.0
           },
           "take_on_success_rate": {
             "p": 75,
-            "v": 45.8
+            "v": 45.6
           },
           "take_ons": {
             "p": 85,
-            "v": 22.8
+            "v": 23.8
           },
           "touches_in_box": {
-            "p": 40,
-            "v": 21.4
+            "p": 45,
+            "v": 22.2
           },
           "xg_fast_break": {
-            "p": 10,
-            "v": 0.04
+            "p": 20,
+            "v": 0.07
           },
           "xg_open_play": {
-            "p": 15,
-            "v": 0.48
+            "p": 25,
+            "v": 0.58
           },
           "xg_per_shot": {
-            "p": 10,
-            "v": 0.081
+            "p": 15,
+            "v": 0.087
           },
           "xg_set_piece": {
-            "p": 30,
-            "v": 0.21
+            "p": 25,
+            "v": 0.2
           }
         },
         "team_id": 77
@@ -2229,420 +2229,420 @@
       "color": "#a50044",
       "crest": "/brand/crests/bar.png",
       "drawn": 0,
-      "goal_difference": 34,
-      "goals_against": 12,
-      "goals_for": 46,
+      "goal_difference": 35,
+      "goals_against": 13,
+      "goals_for": 48,
       "lost": 1,
       "name": "FC Barcelona",
-      "played": 11,
-      "points": 30,
+      "played": 12,
+      "points": 33,
       "position": 1,
       "short_name": "Barcelona",
       "slug": null,
       "team_id": 4,
-      "won": 10,
-      "xg_against": 9.1,
-      "xg_difference": 25.1,
-      "xg_for": 34.2
-    },
-    {
-      "abbr": "ATM",
-      "color": "#e81422",
-      "crest": "/brand/crests/atm.png",
-      "drawn": 1,
-      "goal_difference": 14,
-      "goals_against": 8,
-      "goals_for": 22,
-      "lost": 1,
-      "name": "Club Atlético de Madrid",
-      "played": 11,
-      "points": 28,
-      "position": 2,
-      "short_name": "Atlético",
-      "slug": null,
-      "team_id": 3,
-      "won": 9,
-      "xg_against": 11.9,
-      "xg_difference": 6.1,
-      "xg_for": 18.0
+      "won": 11,
+      "xg_against": 10.3,
+      "xg_difference": 25.2,
+      "xg_for": 35.5
     },
     {
       "abbr": "RMA",
       "color": "#532c53",
       "crest": "/brand/crests/rma.png",
       "drawn": 0,
-      "goal_difference": 18,
+      "goal_difference": 21,
       "goals_against": 10,
-      "goals_for": 28,
+      "goals_for": 31,
       "lost": 2,
       "name": "Real Madrid CF",
-      "played": 11,
-      "points": 27,
-      "position": 3,
+      "played": 12,
+      "points": 30,
+      "position": 2,
       "short_name": "Real Madrid",
       "slug": null,
       "team_id": 16,
+      "won": 10,
+      "xg_against": 12.3,
+      "xg_difference": 14.4,
+      "xg_for": 26.7
+    },
+    {
+      "abbr": "ATM",
+      "color": "#e81422",
+      "crest": "/brand/crests/atm.png",
+      "drawn": 1,
+      "goal_difference": 13,
+      "goals_against": 10,
+      "goals_for": 23,
+      "lost": 2,
+      "name": "Club Atlético de Madrid",
+      "played": 12,
+      "points": 28,
+      "position": 3,
+      "short_name": "Atlético",
+      "slug": null,
+      "team_id": 3,
       "won": 9,
-      "xg_against": 12.1,
-      "xg_difference": 11.9,
-      "xg_for": 24.0
+      "xg_against": 13.2,
+      "xg_difference": 6.0,
+      "xg_for": 19.2
     },
     {
       "abbr": "BET",
       "color": "#047c24",
       "crest": "/brand/crests/bet.png",
       "drawn": 2,
-      "goal_difference": 3,
+      "goal_difference": 5,
       "goals_against": 15,
-      "goals_for": 18,
+      "goals_for": 20,
       "lost": 2,
       "name": "Real Betis Balompié",
-      "played": 11,
-      "points": 23,
+      "played": 12,
+      "points": 26,
       "position": 4,
       "short_name": "Betis",
       "slug": null,
       "team_id": 5,
-      "won": 7,
-      "xg_against": 16.5,
-      "xg_difference": 1.0,
-      "xg_for": 17.5
+      "won": 8,
+      "xg_against": 17.3,
+      "xg_difference": 2.1,
+      "xg_for": 19.4
     },
     {
       "abbr": "RSO",
       "color": "#d87722",
       "crest": "/brand/crests/rso.png",
       "drawn": 1,
-      "goal_difference": 0,
+      "goal_difference": 1,
       "goals_against": 20,
-      "goals_for": 20,
+      "goals_for": 21,
       "lost": 4,
       "name": "Real Sociedad de Fútbol",
-      "played": 11,
-      "points": 19,
+      "played": 12,
+      "points": 22,
       "position": 5,
       "short_name": "Real Sociedad",
       "slug": null,
       "team_id": 17,
-      "won": 6,
-      "xg_against": 17.1,
-      "xg_difference": -1.9,
-      "xg_for": 15.2
+      "won": 7,
+      "xg_against": 18.1,
+      "xg_difference": -1.8,
+      "xg_for": 16.3
     },
     {
       "abbr": "SEV",
       "color": "#bf2a37",
       "crest": "/brand/crests/sev.png",
-      "drawn": 2,
+      "drawn": 3,
       "goal_difference": -2,
       "goals_against": 19,
       "goals_for": 17,
       "lost": 4,
       "name": "Sevilla FC",
-      "played": 11,
-      "points": 17,
+      "played": 12,
+      "points": 18,
       "position": 6,
       "short_name": "Sevilla",
       "slug": null,
       "team_id": 18,
       "won": 5,
-      "xg_against": 14.9,
-      "xg_difference": -2.8,
-      "xg_for": 12.1
+      "xg_against": 15.4,
+      "xg_difference": -1.3,
+      "xg_for": 14.1
     },
     {
       "abbr": "ATH",
       "color": "#ff0302",
       "crest": "/brand/crests/ath.png",
-      "drawn": 3,
+      "drawn": 4,
       "goal_difference": 4,
-      "goals_against": 10,
-      "goals_for": 14,
+      "goals_against": 11,
+      "goals_for": 15,
       "lost": 3,
       "name": "Athletic Club",
-      "played": 10,
-      "points": 15,
+      "played": 11,
+      "points": 16,
       "position": 7,
       "short_name": "Athletic",
       "slug": null,
       "team_id": 2,
       "won": 4,
-      "xg_against": 11.8,
-      "xg_difference": 4.0,
-      "xg_for": 15.8
-    },
-    {
-      "abbr": "DEP",
-      "color": "#57175e",
-      "crest": "/brand/crests/dep.png",
-      "drawn": 5,
-      "goal_difference": 1,
-      "goals_against": 14,
-      "goals_for": 15,
-      "lost": 3,
-      "name": "RC Deportivo de A Coruña",
-      "played": 11,
-      "points": 14,
-      "position": 8,
-      "short_name": "Deportivo",
-      "slug": null,
-      "team_id": 76,
-      "won": 3,
-      "xg_against": 12.5,
-      "xg_difference": 1.0,
-      "xg_for": 13.5
+      "xg_against": 12.6,
+      "xg_difference": 5.4,
+      "xg_for": 18.0
     },
     {
       "abbr": "VIL",
       "color": "#a68400",
       "crest": "/brand/crests/vil.png",
       "drawn": 3,
-      "goal_difference": 0,
+      "goal_difference": 2,
       "goals_against": 15,
-      "goals_for": 15,
+      "goals_for": 17,
       "lost": 5,
       "name": "Villarreal CF",
-      "played": 11,
-      "points": 12,
-      "position": 9,
+      "played": 12,
+      "points": 15,
+      "position": 8,
       "short_name": "Villarreal",
       "slug": null,
       "team_id": 20,
-      "won": 3,
-      "xg_against": 11.7,
-      "xg_difference": 9.4,
-      "xg_for": 21.0
+      "won": 4,
+      "xg_against": 12.3,
+      "xg_difference": 11.2,
+      "xg_for": 23.5
     },
     {
-      "abbr": "CEL",
-      "color": "#e5254e",
-      "crest": "/brand/crests/cel.png",
+      "abbr": "DEP",
+      "color": "#57175e",
+      "crest": "/brand/crests/dep.png",
       "drawn": 6,
-      "goal_difference": 0,
-      "goals_against": 10,
-      "goals_for": 10,
-      "lost": 3,
-      "name": "Real Club Celta de Vigo",
-      "played": 11,
-      "points": 12,
-      "position": 10,
-      "short_name": "Celta",
-      "slug": null,
-      "team_id": 6,
-      "won": 2,
-      "xg_against": 13.4,
-      "xg_difference": -4.1,
-      "xg_for": 9.3
-    },
-    {
-      "abbr": "ALA",
-      "color": "#055e42",
-      "crest": "/brand/crests/ala.png",
-      "drawn": 3,
-      "goal_difference": -2,
-      "goals_against": 17,
-      "goals_for": 15,
-      "lost": 5,
-      "name": "Deportivo Alavés",
-      "played": 11,
-      "points": 12,
-      "position": 11,
-      "short_name": "Alavés",
-      "slug": null,
-      "team_id": 1,
-      "won": 3,
-      "xg_against": 14.9,
-      "xg_difference": -2.5,
-      "xg_for": 12.4
-    },
-    {
-      "abbr": "RAY",
-      "color": "#eb3c34",
-      "crest": "/brand/crests/ray.png",
-      "drawn": 3,
-      "goal_difference": -5,
-      "goals_against": 20,
-      "goals_for": 15,
-      "lost": 4,
-      "name": "Rayo Vallecano de Madrid",
-      "played": 10,
-      "points": 12,
-      "position": 12,
-      "short_name": "Rayo",
-      "slug": null,
-      "team_id": 15,
-      "won": 3,
-      "xg_against": 17.1,
-      "xg_difference": -3.6,
-      "xg_for": 13.6
-    },
-    {
-      "abbr": "GET",
-      "color": "#c43a2f",
-      "crest": "/brand/crests/get.png",
-      "drawn": 3,
-      "goal_difference": -8,
-      "goals_against": 16,
-      "goals_for": 8,
-      "lost": 5,
-      "name": "Getafe CF",
-      "played": 11,
-      "points": 12,
-      "position": 13,
-      "short_name": "Getafe",
-      "slug": null,
-      "team_id": 9,
-      "won": 3,
-      "xg_against": 14.0,
-      "xg_difference": -5.5,
-      "xg_for": 8.6
-    },
-    {
-      "abbr": "ESP",
-      "color": "#123e8c",
-      "crest": "/brand/crests/esp.png",
-      "drawn": 2,
-      "goal_difference": -1,
+      "goal_difference": 1,
       "goals_against": 14,
-      "goals_for": 13,
-      "lost": 6,
-      "name": "Reial Club Deportiu Espanyol de Barcelona",
-      "played": 11,
-      "points": 11,
-      "position": 14,
-      "short_name": "Espanyol",
-      "slug": "espanyol",
-      "team_id": 8,
-      "won": 3,
-      "xg_against": 15.5,
-      "xg_difference": -3.4,
-      "xg_for": 12.1
-    },
-    {
-      "abbr": "OSA",
-      "color": "#d30a29",
-      "crest": "/brand/crests/osa.png",
-      "drawn": 2,
-      "goal_difference": -11,
-      "goals_against": 22,
-      "goals_for": 11,
-      "lost": 6,
-      "name": "CA Osasuna",
-      "played": 11,
-      "points": 11,
-      "position": 15,
-      "short_name": "Osasuna",
+      "goals_for": 15,
+      "lost": 3,
+      "name": "RC Deportivo de A Coruña",
+      "played": 12,
+      "points": 15,
+      "position": 9,
+      "short_name": "Deportivo",
       "slug": null,
-      "team_id": 13,
+      "team_id": 76,
       "won": 3,
-      "xg_against": 17.3,
-      "xg_difference": -1.8,
-      "xg_for": 15.5
+      "xg_against": 13.8,
+      "xg_difference": -0.0,
+      "xg_for": 13.8
     },
     {
       "abbr": "RAC",
       "color": "#00703c",
       "crest": "/brand/crests/rac.png",
       "drawn": 2,
-      "goal_difference": -14,
-      "goals_against": 29,
-      "goals_for": 15,
+      "goal_difference": -13,
+      "goals_against": 30,
+      "goals_for": 17,
       "lost": 6,
       "name": "Real Racing Club",
-      "played": 11,
-      "points": 11,
-      "position": 16,
+      "played": 12,
+      "points": 14,
+      "position": 10,
       "short_name": "Santander",
       "slug": null,
       "team_id": 78,
+      "won": 4,
+      "xg_against": 25.8,
+      "xg_difference": -9.9,
+      "xg_for": 15.9
+    },
+    {
+      "abbr": "CEL",
+      "color": "#e5254e",
+      "crest": "/brand/crests/cel.png",
+      "drawn": 7,
+      "goal_difference": 0,
+      "goals_against": 10,
+      "goals_for": 10,
+      "lost": 3,
+      "name": "Real Club Celta de Vigo",
+      "played": 12,
+      "points": 13,
+      "position": 11,
+      "short_name": "Celta",
+      "slug": null,
+      "team_id": 6,
+      "won": 2,
+      "xg_against": 13.7,
+      "xg_difference": -2.0,
+      "xg_for": 11.7
+    },
+    {
+      "abbr": "ALA",
+      "color": "#055e42",
+      "crest": "/brand/crests/ala.png",
+      "drawn": 4,
+      "goal_difference": -2,
+      "goals_against": 17,
+      "goals_for": 15,
+      "lost": 5,
+      "name": "Deportivo Alavés",
+      "played": 12,
+      "points": 13,
+      "position": 12,
+      "short_name": "Alavés",
+      "slug": null,
+      "team_id": 1,
       "won": 3,
-      "xg_against": 23.7,
-      "xg_difference": -9.2,
-      "xg_for": 14.5
+      "xg_against": 16.9,
+      "xg_difference": -4.0,
+      "xg_for": 12.9
+    },
+    {
+      "abbr": "ESP",
+      "color": "#123e8c",
+      "crest": "/brand/crests/esp.png",
+      "drawn": 3,
+      "goal_difference": -1,
+      "goals_against": 14,
+      "goals_for": 13,
+      "lost": 6,
+      "name": "Reial Club Deportiu Espanyol de Barcelona",
+      "played": 12,
+      "points": 12,
+      "position": 13,
+      "short_name": "Espanyol",
+      "slug": "espanyol",
+      "team_id": 8,
+      "won": 3,
+      "xg_against": 15.8,
+      "xg_difference": -2.4,
+      "xg_for": 13.4
+    },
+    {
+      "abbr": "RAY",
+      "color": "#eb3c34",
+      "crest": "/brand/crests/ray.png",
+      "drawn": 3,
+      "goal_difference": -6,
+      "goals_against": 21,
+      "goals_for": 15,
+      "lost": 5,
+      "name": "Rayo Vallecano de Madrid",
+      "played": 11,
+      "points": 12,
+      "position": 14,
+      "short_name": "Rayo",
+      "slug": null,
+      "team_id": 15,
+      "won": 3,
+      "xg_against": 18.2,
+      "xg_difference": -3.6,
+      "xg_for": 14.6
+    },
+    {
+      "abbr": "GET",
+      "color": "#c43a2f",
+      "crest": "/brand/crests/get.png",
+      "drawn": 3,
+      "goal_difference": -10,
+      "goals_against": 18,
+      "goals_for": 8,
+      "lost": 6,
+      "name": "Getafe CF",
+      "played": 12,
+      "points": 12,
+      "position": 15,
+      "short_name": "Getafe",
+      "slug": null,
+      "team_id": 9,
+      "won": 3,
+      "xg_against": 16.5,
+      "xg_difference": -7.3,
+      "xg_for": 9.2
+    },
+    {
+      "abbr": "OSA",
+      "color": "#d30a29",
+      "crest": "/brand/crests/osa.png",
+      "drawn": 3,
+      "goal_difference": -11,
+      "goals_against": 23,
+      "goals_for": 12,
+      "lost": 6,
+      "name": "CA Osasuna",
+      "played": 12,
+      "points": 12,
+      "position": 16,
+      "short_name": "Osasuna",
+      "slug": null,
+      "team_id": 13,
+      "won": 3,
+      "xg_against": 19.5,
+      "xg_difference": -3.3,
+      "xg_for": 16.3
+    },
+    {
+      "abbr": "LEV",
+      "color": "#8e1b3e",
+      "crest": "/brand/crests/lev.png",
+      "drawn": 5,
+      "goal_difference": -5,
+      "goals_against": 21,
+      "goals_for": 16,
+      "lost": 5,
+      "name": "Levante UD",
+      "played": 12,
+      "points": 11,
+      "position": 17,
+      "short_name": "Levante",
+      "slug": null,
+      "team_id": 11,
+      "won": 2,
+      "xg_against": 23.0,
+      "xg_difference": -8.6,
+      "xg_for": 14.3
     },
     {
       "abbr": "ELC",
       "color": "#2e7d32",
       "crest": "/brand/crests/elc.png",
       "drawn": 4,
-      "goal_difference": -4,
-      "goals_against": 18,
+      "goal_difference": -6,
+      "goals_against": 20,
       "goals_for": 14,
-      "lost": 5,
+      "lost": 6,
       "name": "Elche CF",
-      "played": 11,
+      "played": 12,
       "points": 10,
-      "position": 17,
+      "position": 18,
       "short_name": "Elche",
       "slug": null,
       "team_id": 7,
       "won": 2,
-      "xg_against": 16.4,
-      "xg_difference": -3.8,
-      "xg_for": 12.6
-    },
-    {
-      "abbr": "LEV",
-      "color": "#8e1b3e",
-      "crest": "/brand/crests/lev.png",
-      "drawn": 4,
-      "goal_difference": -5,
-      "goals_against": 21,
-      "goals_for": 16,
-      "lost": 5,
-      "name": "Levante UD",
-      "played": 11,
-      "points": 10,
-      "position": 18,
-      "short_name": "Levante",
-      "slug": null,
-      "team_id": 11,
-      "won": 2,
-      "xg_against": 20.6,
-      "xg_difference": -6.6,
-      "xg_for": 14.0
+      "xg_against": 18.3,
+      "xg_difference": -4.8,
+      "xg_for": 13.4
     },
     {
       "abbr": "VAL",
       "color": "#e96c08",
       "crest": "/brand/crests/val.png",
       "drawn": 3,
-      "goal_difference": -9,
-      "goals_against": 17,
+      "goal_difference": -12,
+      "goals_against": 20,
       "goals_for": 8,
-      "lost": 6,
+      "lost": 7,
       "name": "Valencia CF",
-      "played": 11,
+      "played": 12,
       "points": 9,
       "position": 19,
       "short_name": "Valencia",
       "slug": null,
       "team_id": 19,
       "won": 2,
-      "xg_against": 14.7,
-      "xg_difference": -4.4,
-      "xg_for": 10.3
+      "xg_against": 17.4,
+      "xg_difference": -6.9,
+      "xg_for": 10.5
     },
     {
       "abbr": "MAL",
       "color": "#a74b55",
       "crest": "/brand/crests/mal.png",
       "drawn": 5,
-      "goal_difference": -13,
-      "goals_against": 21,
-      "goals_for": 8,
-      "lost": 6,
+      "goal_difference": -14,
+      "goals_against": 23,
+      "goals_for": 9,
+      "lost": 7,
       "name": "Málaga CF",
-      "played": 11,
+      "played": 12,
       "points": 5,
       "position": 20,
       "short_name": "Málaga",
       "slug": null,
       "team_id": 77,
       "won": 0,
-      "xg_against": 18.9,
-      "xg_difference": -9.2,
-      "xg_for": 9.7
+      "xg_against": 20.3,
+      "xg_difference": -8.4,
+      "xg_for": 11.8
     }
   ]
 }

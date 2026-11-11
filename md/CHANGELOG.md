@@ -10,6 +10,26 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 11 Nov 2026 — Weekend update: 2026/27 up to 546 matches (+10)
+
+Repo moved from OneDrive to `C:\Users\Usuario\dev` before the run; the `.venv`
+and `.env` worked unchanged. Squads were **not** refreshed (the previous
+snapshot, 2 Nov, was kept): lineups loaded with 0 "not found in DB" warnings
+for 2026/27, so no new arrival was missed.
+
+- Scrape: 109 -> 119 match files. `load_matches` inserted 10.
+- Events: loaded 10, failed 0, 278 shots scored. Sequences: 10 matches,
+  19,082 events. Gold full rebuild 539 s.
+- Gates: G1 180,621 = 180,621; G2 1,092 rows (2 x 546), goals 1484 = 1484,
+  xG and shots symmetric; G3 goals 1484 and passes 525,523 reconcile (xG
+  differs at 1e-4, the known float4 artefact); G4, G7, G8 clean (counter-attack
+  sequences 2,426); G6 a-e 0, f (`save_pct > 1`) 15, up from 8.
+- **G5 open:** mean gap between clock-based possession and pass share reads
+  4.98 pp (doc baseline 2.01 pp on 458 matches; rule of thumb: > 3 pp means
+  raise the one-second floor). Not yet split by season.
+- Export: 108 files, only one new (Espanyol match 3676). Older match files
+  changed only in their generation timestamp.
+
 ## 3 Nov 2026 — Season menu in the nav, a landing per season
 
 At the author's request. The nav's season pill opens a menu of seasons on every
