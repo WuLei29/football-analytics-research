@@ -50,7 +50,7 @@ import { BoardFooter } from "@/components/shell/BoardFooter";
 import { Exits, type ExitRow } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { Momentum } from "@/components/viz/Momentum";
-import { PassNetwork } from "@/components/viz/PassNetwork";
+import { NetworkFlows } from "@/components/match/NetworkFlows";
 import { Crest } from "@/components/shell/Crest";
 import { VizDefs } from "@/components/viz/VizDefs";
 import { ZoneHeatmap } from "@/components/viz/ZoneHeatmap";
@@ -130,7 +130,7 @@ export default async function MatchPage({ params }: PageProps) {
   const file = await getMatch(equipo, season, matchId);
   const squad = await getSquad(equipo, season);
 
-  const { match: header, momentum, network, totals, shots, xt_zones, progression, defence } = file;
+  const { match: header, momentum, network, flows, totals, shots, xt_zones, progression, defence } = file;
   const teamSide = header.team_side;
   const rivalSide = teamSide === "home" ? "away" : "home";
   const published = header[teamSide];
@@ -280,13 +280,7 @@ export default async function MatchPage({ params }: PageProps) {
             </section>
 
             <section aria-labelledby="red" className="rounded-panel bg-panel p-6 sm:p-8">
-              <h2 id="red" className="text-[22px] font-semibold tracking-[-0.02em]">
-                {copy.networkHeading}
-              </h2>
-              <p className="mt-1 text-[14px] text-slate">{copy.networkCaption(network.min_combinations)}</p>
-              <div className="mx-auto mt-5 max-w-[320px]">
-                <PassNetwork nodes={network.nodes} edges={network.edges} title={copy.networkHeading} />
-              </div>
+              <NetworkFlows network={network} flows={flows} headingId="red" />
             </section>
           </div>
 

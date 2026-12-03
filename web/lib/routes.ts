@@ -14,6 +14,10 @@
 
 export const routes = {
   home: () => "/",
+  /** The Laboratorio demo: landing, team analysis, comparison (md/DATA_LAB.md §8). */
+  labDemo: () => "/demo/laboratorio",
+  labDemoTeam: () => "/demo/laboratorio/equipo",
+  labDemoCompare: () => "/demo/laboratorio/comparar",
   /** The landing for a chosen season; `/` is the home season's. */
   landing: (team: string, season: string) => `/${team}/inicio/${season}`,
   /** Screen 01 — season overview. Phase 5a. */
@@ -68,3 +72,7 @@ export const NAV_ITEMS: NavItem[] = [
     ready: false,
   },
 ];
+
+/** Height in px of the docked nav (`PillNav docked`): the top padding of the
+    pages that use it and the offset of anything sticky beneath it. */
+export const DOCKED_NAV_HEIGHT = 56;

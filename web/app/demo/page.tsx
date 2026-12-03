@@ -30,6 +30,7 @@ import { BoardFooter } from "@/components/shell/BoardFooter";
 import { PillNav } from "@/components/shell/PillNav";
 import { Momentum } from "@/components/viz/Momentum";
 import { PassNetwork } from "@/components/viz/PassNetwork";
+import { PassFlows } from "@/components/viz/PassFlows";
 import { Pitch } from "@/components/viz/Pitch";
 import { VizDefs } from "@/components/viz/VizDefs";
 import { ZoneHeatmap } from "@/components/viz/ZoneHeatmap";
@@ -41,6 +42,8 @@ import {
   demoMatch,
   demoMomentumBins,
   demoMomentumMarkers,
+  demoFlowEdges,
+  demoFlowOrigins,
   demoNetworkEdges,
   demoNetworkNodes,
   demoProgression,
@@ -132,6 +135,12 @@ export default async function DemoPage() {
                 <PassNetwork nodes={demoNetworkNodes} edges={demoNetworkEdges} title={demo.blocks.network} />
               </div>
               <p className="mt-3 text-[13px] text-slate">{viz.legend.nodeSize}</p>
+            </Block>
+
+            <Block title={demo.blocks.flows} dek={demo.blocks.flowsDek}>
+              <div className="mx-auto max-w-[306px]">
+                <PassFlows edges={demoFlowEdges} origins={demoFlowOrigins} minPasses={4} title={demo.blocks.flows} />
+              </div>
             </Block>
           </div>
 

@@ -119,6 +119,8 @@ match rows. Ratios are STORED GENERATED columns over the summed inputs.
 | `passes_forward` / `_backward` | `end_x − x > 2` / `< −2` |
 | `switches` | `|end_y − y| ≥ 30` |
 | `long_balls` | Q157 |
+| **pass flow** (site only) | A completed **open-play** pass (`gold.pass_receptions`, `restart IS NULL`: no kick-off, corner, throw-in, goal kick, free kick) counted from its start zone (`gold.zone_id(pass_x, pass_y)`) to its arrival zone (`rx_zone_id`, the pass end); same-zone passes counted but not drawn. Export `flows` (WEB_DATA §7.1) |
+| **pass group** (site only) | One of a player's season "types" of open-play pass: k-means on start point and 2× direction (`src/export/pass_groups.py`), top 5 by size with a mean arrow ≥ 0.75 of the members' mean length. Completion and progressive share recounted per selection. Export `maps.pass_groups` (WEB_DATA §9.x) |
 | `passes_received` | Next same-team event after a completed pass (`lead()` over the team stream). `gold.pass_receptions` is the richer version (§5). |
 | `xt_pass` | Σ xt of the player's passes |
 

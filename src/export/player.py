@@ -50,6 +50,12 @@ from . import db
 from .config import (
     KPI_FORMULAS,
     PLAYER_KPIS,
+    PASS_GROUPS_DIRECTION_WEIGHT,
+    PASS_GROUPS_MIN_COHERENCE,
+    PASS_GROUPS_RESTARTS,
+    PASS_GROUPS_SEED,
+    PASS_GROUPS_SPEC,
+    PASS_GROUPS_TOP,
     PLAYER_PASS_MAP_MAX,
     PLAYER_PROGRESSIVE_MAX,
     PLAYER_TOP_SEQUENCES,
@@ -60,6 +66,7 @@ from .config import (
     min_minutes_for,
 )
 from .io import Writer, as_int, r, r_coord, r_rate, r_value
+from .pass_groups import GroupSpec, group_passes
 from .match import _body_part, _sequences as match_sequences, _shot_outcome
 from .player_percentiles import band_for
 from .seasons import SeasonMeta
@@ -304,6 +311,34 @@ def pass_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | N
             r_value(row["xt"]), as_int(row["minute"]), s]
 
 
+def pass_groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """`maps.pass_groups`: the season's typical passes (pass_groups.py).
+
+    `of` is aligned with `maps.passes` (same rows, same order), so the rows
+    keep their shape. Open play only; a kind is null below its minimum.
+    """
+    points = [(row["x"], row["y"], row["end_x"], row["end_y"]) for row in rows]
+    open_play = [not row["restart"] for row in rows]
+    include = {
+        "passes": open_play,
+        "progressive": [o and bool(row["progressive"]) for o, row in zip(open_play, rows)],
+    }
+    out: dict[str, Any] = {"top": PASS_GROUPS_TOP}
+    for kind, spec in PASS_GROUPS_SPEC.items():
+        result = group_passes(
+            points, include[kind], GroupSpec(**spec), top=PASS_GROUPS_TOP,
+            direction_weight=PASS_GROUPS_DIRECTION_WEIGHT,
+            min_coherence=PASS_GROUPS_MIN_COHERENCE,
+            seed=PASS_GROUPS_SEED, restarts=PASS_GROUPS_RESTARTS,
+        )
+        out[kind] = None if result is None else {
+            "min_passes": spec["min_passes"],
+            "groups": result["groups"],
+            "of": result["of"],
+        }
+    return out
+
+
 def reception_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | None]:
     flags = ((RX_PROGRESSIVE if row["progressive"] else 0)
              | (RX_IN_BOX if row["rx_in_box"] else 0))
@@ -394,11 +429,12 @@ def _maps(conn, cs_id: int, team_id: int, player_id: int,
                 "not in his gold.player_match_stats rows")
         return index[match_id]
 
+    passes = db.fetch_player_passes(conn, cs_id, team_id, player_id)
     return {
         # Applied on the site after the match filter.
         "caps": {"passes": PLAYER_PASS_MAP_MAX, "progressive": PLAYER_PROGRESSIVE_MAX},
-        "passes": [pass_row(row, m(row), s(row)) for row in db.fetch_player_passes(
-            conn, cs_id, team_id, player_id)],
+        "passes": [pass_row(row, m(row), s(row)) for row in passes],
+        "pass_groups": pass_groups(passes),
         "carries": [
             [r_coord(row["x"]), r_coord(row["y"]), r_coord(row["end_x"]),
              r_coord(row["end_y"]), 1 if row["completed"] else 0, m(row),

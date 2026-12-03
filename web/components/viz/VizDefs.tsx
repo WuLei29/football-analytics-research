@@ -26,20 +26,25 @@ export function VizDefs() {
       <defs>
         <Arrowhead id="viz-arrow-team" fill="var(--color-team)" />
         <Arrowhead id="viz-arrow-slate" fill="var(--color-slate)" />
+        {/* PassFlows: a fixed-size head in pitch units, so a busy flow gets a
+            thicker shaft but not a bigger head (12 Nov 2026). */}
+        <Arrowhead id="viz-arrow-flow" fill="var(--color-team)" size={2.1} />
       </defs>
     </svg>
   );
 }
 
-function Arrowhead({ id, fill }: { id: string; fill: string }) {
+/** `size` set: the head is that many SVG user units, whatever the stroke. */
+function Arrowhead({ id, fill, size }: { id: string; fill: string; size?: number }) {
   return (
     <marker
       id={id}
       viewBox="0 0 10 10"
       refX={9}
       refY={5}
-      markerWidth={4}
-      markerHeight={4}
+      markerWidth={size ?? 4}
+      markerHeight={size ?? 4}
+      markerUnits={size ? "userSpaceOnUse" : "strokeWidth"}
       orient="auto-start-reverse"
     >
       <path d="M0,1 L9,5 L0,9 z" fill={fill} />

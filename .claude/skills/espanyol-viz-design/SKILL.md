@@ -107,6 +107,7 @@ tag `pre-redesign-2026-10-23` has them.
 | `VizDefs` | Shared `<defs>` arrowheads (`viz-arrow-team`, `viz-arrow-slate`) | none | no | once per page drawing a `SequenceDetail` |
 | `ZoneHeatmap` | 30-zone fills panel → team, optional grid, `children` above the lines | `cells: {zone_id, value}[]`, `showGrid`, `highlight` | no | 02 (xT surface), /demo |
 | `PassNetwork` | Nodes at mean position (r by touches), edges (width by count, ≥4) | `nodes`, `edges` | no | 02 |
+| `PassFlows` | Zone → zone curved arrows (width + opacity by count, ≥4), hairline 30-zone grid, faint origin fill | `edges`, `origins`, `minPasses` | yes | 02 (via `match/NetworkFlows`), /demo |
 | `SequenceDetail` | One chain action by action: pass arrow, curved cross, dotted carry, take-on dot, shot to goal-mouth y; the page's player in spot-line | `actions`, `focusPlayerId`, `orientation` | yes | 02, 03 (via `ChainCard`) |
 | `Momentum` | Diverging rolling xT, team above / rival below, goal and sub markers | `bins`, `markers`, `teamSide` | no | 02 |
 
@@ -115,7 +116,7 @@ Interactive maps and blocks (keyboard model of rule 8):
 | Component | Draws | Used on |
 |---|---|---|
 | `match/MatchMap` | One event map: `mode` = `shots` (circles, area = xG, fill by outcome, rival outline) / `progression` (pass solid, carry dotted, failed faint) / `defence` (diamonds filled won / outline lost, type pills, average line); readout card; opens the chain through `SequenceLink` | 02, /demo |
-| `player/EventMap` | Screen 03's eight modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, every mark and heat zone a button | 03 |
+| `player/EventMap` | Screen 03's eight modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on the spot; a shot draws its possession | landing |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |
 | `matches/MatchShots` | Static shot pitch (one labelled image) | match list |
@@ -134,7 +135,8 @@ chain in the sequence block (the spot panel) and scrolls to it. Screen 03:
 the maps and `MatchSequences`). Only the published team's events link; the
 match file ships its chains only.
 
-Helpers: `lib/viz/pitch.ts` (`project`, `zoneRect`, `xtCellRect`,
+Helpers: `lib/viz/arrows.ts` (`bentArrow`: the curve shared by `PassFlows`
+and the pass groups), `lib/viz/pitch.ts` (`project`, `zoneRect`, `xtCellRect`,
 `ZONE_*_BOUNDARIES`, `PITCH_VIEWBOX`), `lib/viz/scale.ts` (`linear`,
 `heatOpacity` with `HEAT_OPACITY = [0.06, 0.92]`, `rollingMean`, paths),
 `lib/viz/fixtures.ts` (seeded demo data for `/demo`).
@@ -197,8 +199,18 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Use: `player/EventMap` mode `pases`: progressive passes team arrows, the
   rest thin headless slate; failed faint.
 - Variants: completed only; one match.
+- **Grupos display (default since 12 Nov 2026):** the season's 5 most
+  repeated kinds of open-play pass (`maps.pass_groups.passes`, WEB_DATA §9.x,
+  `src/export/pass_groups.py`): bent team arrows (`lib/viz/arrows.ts`), width
+  0.55→1.6 and opacity by count, fixed-size head (`group-head`); hover names
+  "Tipo n", count, completion, progressive share, mean length; click / Enter
+  shows that type's passes with the type arrow translucent on top; "Todos"
+  is the raw map. Recounted for the match filter from `of`.
 - Traps: arrowheads dominate at volume, so draw non-progressive passes without
-  heads.
+  heads. Group arrows are mean start → mean end: k-means on end points made
+  2 m stubs out of 12 m passes in every direction, hence the direction
+  weighting and the 0.75 coherence floor. Restarts are never grouped (a
+  full-back's throw-ins would be his top type).
 
 **Progressive passes / carries** (screen 02 block 5; screen 03 modes
 `Progressive`, `Carries`)
@@ -211,6 +223,9 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   faint.
 - Variants: origin heatmap of progressive passes (`ZoneHeatmap` on start
   zone); passes only; carries only.
+- Grupos (Progresivos, 12 Nov 2026): as the pass map's groups, on
+  `maps.pass_groups.progressive` (from 60 progressive passes, 4–8 groups;
+  coherence ≥ 0.93 in the tuning sample). Carries are not grouped.
 - Traps: legend copy must state the repo rule, not "≥10 m" (football-metrics §8).
   Carries are synthesised and ≥1 m.
 
@@ -219,7 +234,29 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Data: `matches/{id}.json → network` ← on-ball events while on pitch; edges ≥ 4.
 - Use: `PassNetwork` (vertical).
 - Traps: v1 cut at first substitution; v2 uses time on pitch. Edge count is
-  per unordered pair.
+  per unordered pair. Open play only since 12 Nov 2026 (`gold.pass_receptions`,
+  `restart IS NULL`); before, restarts were counted and contested receptions
+  dropped (1,986 → 1,861 drawn XI edges over 88 Espanyol matches).
+
+**Passing flows** (screen 02, same block as the network, 12 Nov 2026)
+- Q: where does the ball travel between zones, whoever passes it?
+- Data: `matches/{id}.json → flows` ← `gold.pass_receptions` with
+  `restart IS NULL`; start zone `gold.zone_id(pass_x, pass_y)` → `rx_zone_id`;
+  directed pairs of different zones with n ≥ 4 (`PASS_FLOW_MIN_PASSES`);
+  `origins` per start zone (same-zone passes included).
+- Use: `PassFlows` (vertical), behind the `match/NetworkFlows` switch.
+- Marks: quadratic team arrows from zone centre to zone centre, bent to the
+  right of travel (A→B and B→A separate), width 0.25→0.95 and opacity
+  0.35→0.95 by n, fixed-size head (`viz-arrow-flow`), busiest drawn last;
+  plain chalk hairline grid, slate markings; origins a whisper (≤ 0.08).
+- Look: the author's reference is a clean "passing flows" chart: few quiet
+  marks, nothing written on the pitch. Keep it that way.
+- Traps: player-agnostic on purpose (a mid-match flank swap moves the arrows,
+  it doesn't average a node into the middle). A low-possession match can draw
+  **0 arrows** (Espanyol at Sevilla, match 988: 126 open-play passes); the
+  empty note says so. Median ~12 arrows over Espanyol's 50 matches, max 35.
+  A split by half was rejected: changes happen mid-half; a time window
+  (before / after a sub) is the honest future variant.
 
 **Crosses** (planned)
 - Q: from where does he cross, and where do the crosses land?

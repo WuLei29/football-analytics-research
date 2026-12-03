@@ -375,6 +375,19 @@ export interface MatchNetwork {
   edges: NetworkEdgeData[];
 }
 
+/**
+ * Passing flows (WEB_DATA §7.1, 12 Nov 2026): completed open-play passes of
+ * the published team counted zone -> zone (gold.pitch_zones ids), whoever
+ * passed. `edges` holds only pairs with n >= min_passes.
+ */
+export interface MatchFlows {
+  min_passes: number;
+  open_play_passes: number;
+  same_zone: number;
+  edges: { from: number; to: number; n: number }[];
+  origins: { zone_id: number; n: number }[];
+}
+
 /** One of the fourteen stat rows, in the design's order (§7.2). */
 export interface MatchTotal {
   key: string;
@@ -554,6 +567,7 @@ export interface MatchFile extends Envelope {
   match: MatchHeader;
   momentum: { bins: MomentumBinData[]; markers: MomentumMarkerData[] };
   network: MatchNetwork;
+  flows: MatchFlows;
   totals: MatchTotal[];
   shots: MatchShot[];
   xt_grid: MatchXtGrid;
@@ -763,10 +777,33 @@ export interface PlayerShot {
   s: number | null;
 }
 
+/** One typical pass of the season (`src/export/pass_groups.py`): the mean
+    start -> mean end of its members, in metres, and the season count. */
+export interface PassGroup {
+  x: number;
+  y: number;
+  end_x: number;
+  end_y: number;
+  n: number;
+}
+
+/**
+ * Season pass groups of one kind (WEB_DATA §9, 12 Nov 2026). `of[i]` belongs
+ * to `maps.passes[i]`: the index of its shown group, -1 when it was grouped
+ * into a group not shown, null when not eligible (a restart; not progressive).
+ * Null kind: fewer open-play passes than `min_passes`.
+ */
+export interface PassGroupSet {
+  min_passes: number;
+  groups: PassGroup[];
+  of: (number | null)[];
+}
+
 /** Every row uncapped; the site applies `caps` after the match filter. */
 export interface PlayerMaps {
   caps: { passes: number; progressive: number };
   passes: PassRow[];
+  pass_groups: { top: number; passes: PassGroupSet | null; progressive: PassGroupSet | null };
   carries: CarryRow[];
   /** The heat map's source; `touches` are the same events one by one. */
   touch_zones: ZoneRow[];

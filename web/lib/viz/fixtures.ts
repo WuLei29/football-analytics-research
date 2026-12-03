@@ -21,6 +21,7 @@
 
 import type { MomentumBin, MomentumMarker } from "@/components/viz/Momentum";
 import type { NetworkEdge, NetworkNode } from "@/components/viz/PassNetwork";
+import type { FlowEdge, FlowOrigin } from "@/components/viz/PassFlows";
 import type { MapDefence, MapProgression, MapShot } from "@/components/match/MatchMap";
 import type { TrendRow } from "@/components/season/SeasonTrend";
 import type { SequenceAction } from "@/components/viz/SequenceDetail";
@@ -33,6 +34,7 @@ import {
   type CarryRow,
   type DefenceRow,
   type KpiFormula,
+  type PassGroupSet,
   type PassRow,
   type PlayerFile,
   type PlayerKpi,
@@ -177,6 +179,54 @@ export const demoNetworkEdges: NetworkEdge[] = (() => {
     passes: 4 + Math.round(random() * 14),
   }));
 })();
+
+/* --------------------------------------------------------------------------
+ * Passing flows — hand-written, not seeded: random pairs of zones are not a
+ * build-up. A right-sided team (low y = channel 1-2): centre-backs to the
+ * pivot, out to the right, up the right flank, a switch, some recycling.
+ * ------------------------------------------------------------------------ */
+
+export const demoFlowEdges: FlowEdge[] = [
+  { from: 23, to: 22, n: 14 }, { from: 22, to: 23, n: 9 }, { from: 23, to: 24, n: 11 },
+  { from: 24, to: 23, n: 8 }, { from: 22, to: 31, n: 10 }, { from: 31, to: 41, n: 9 },
+  { from: 41, to: 31, n: 6 }, { from: 23, to: 33, n: 12 }, { from: 33, to: 32, n: 8 },
+  { from: 32, to: 42, n: 10 }, { from: 42, to: 41, n: 7 }, { from: 41, to: 51, n: 8 },
+  { from: 51, to: 52, n: 5 }, { from: 42, to: 52, n: 6 }, { from: 33, to: 43, n: 7 },
+  { from: 43, to: 42, n: 5 }, { from: 24, to: 34, n: 7 }, { from: 34, to: 35, n: 5 },
+  { from: 35, to: 45, n: 4 }, { from: 33, to: 23, n: 6 }, { from: 43, to: 54, n: 4 },
+  { from: 13, to: 23, n: 6 }, { from: 32, to: 22, n: 5 }, { from: 42, to: 44, n: 4 },
+];
+
+export const demoFlowOrigins: FlowOrigin[] = (() => {
+  const counts = new Map<number, number>();
+  for (const e of demoFlowEdges) counts.set(e.from, (counts.get(e.from) ?? 0) + e.n);
+  return [...counts].map(([zone_id, n]) => ({ zone_id, n })).sort((a, b) => a.zone_id - b.zone_id);
+})();
+
+/**
+ * Pass groups for the fixture player. Not the export's k-means (that lives in
+ * Python, src/export/pass_groups.py): a fixed bucketing by start half and
+ * direction quadrant is enough to give /demo/jugador five plausible arrows
+ * with the same shape of data (`of` aligned with the rows, -1 for the rest).
+ */
+function fixtureGroups(rows: PassRow[], eligible: (r: PassRow) => boolean): PassGroupSet {
+  const key = (r: PassRow) =>
+    `${r[0] < 52.5 ? 0 : 1}:${Math.round(Math.atan2(r[3] - r[1], r[2] - r[0]) / (Math.PI / 2)) & 3}`;
+  const buckets = new Map<string, number[]>();
+  rows.forEach((r, i) => {
+    if (!eligible(r)) return;
+    const k = key(r);
+    buckets.set(k, [...(buckets.get(k) ?? []), i]);
+  });
+  const top = [...buckets.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)).slice(0, 5);
+  const of: (number | null)[] = rows.map((r) => (eligible(r) ? -1 : null));
+  const mean = (ids: number[], c: 0 | 1 | 2 | 3) => Math.round((ids.reduce((a, i) => a + rows[i][c], 0) / ids.length) * 10) / 10;
+  const groups = top.map(([, ids], g) => {
+    ids.forEach((i) => (of[i] = g));
+    return { x: mean(ids, 0), y: mean(ids, 1), end_x: mean(ids, 2), end_y: mean(ids, 3), n: ids.length };
+  });
+  return { min_passes: 20, groups, of };
+}
 
 /* --------------------------------------------------------------------------
  * Progression, defence, sequences
@@ -831,6 +881,11 @@ export const demoPlayerFile: PlayerFile = (() => {
     maps: {
       caps: { passes: 150, progressive: 60 },
       passes,
+      pass_groups: {
+        top: 5,
+        passes: fixtureGroups(passes, () => true),
+        progressive: fixtureGroups(passes, (r) => (r[4] & 2) !== 0),
+      },
       carries,
       touch_zones: touchZones,
       touch_types: touchTypes,

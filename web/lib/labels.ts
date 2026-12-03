@@ -463,6 +463,19 @@ export function sequenceEnding(outcome: string, endAction: string | null | undef
   return endAction ? `${what} · ${sequenceEndAction(endAction)}` : what;
 }
 
+/**
+ * A zone of the 30-zone grid in words (pitch-guide §6), for hover cards:
+ * "Medio rival · banda derecha". Strips run from the team's own goal line;
+ * channels are named from the attacking team's point of view (low y = right).
+ */
+const ZONE_STRIPS = ["Fondo propio", "Tercio defensivo", "Medio propio", "Medio rival", "Último tercio", "Fondo rival"];
+const ZONE_CHANNELS_ES = ["banda derecha", "carril interior derecho", "centro", "carril interior izquierdo", "banda izquierda"];
+export function zoneName(zoneId: number): string {
+  const strip = ZONE_STRIPS[Math.floor(zoneId / 10) - 1];
+  const channel = ZONE_CHANNELS_ES[(zoneId % 10) - 1];
+  return strip && channel ? `${strip} · ${channel}` : `Zona ${zoneId}`;
+}
+
 export const viz = {
   pitchTitle: "Campo de fútbol",
 
@@ -575,6 +588,8 @@ export const demo = {
     zonesDek: "Las 30 zonas de gold.pitch_zones. Ejemplo: un lateral derecho.",
     network: "Red de pases",
     networkDek: "Posición media, toques y combinaciones del equipo publicado.",
+    flows: "Flujos de pase",
+    flowsDek: "Pases en juego abierto entre las 30 zonas, sin jugadores. Salida por la derecha.",
     progression: "Progresión",
     progressionDek: "Pases progresivos y conducciones (punteadas); claro = fallado.",
     defence: "Acciones defensivas",
@@ -766,7 +781,16 @@ export const matchPage = {
   defenceHeading: "Acciones defensivas",
   defenceCaption: (n: number) => `Las ${n} acciones defensivas del equipo, y la línea media`,
   networkHeading: "Red de pases",
-  networkCaption: (min: number) => `Once inicial: posición media y combinaciones (${min} o más). Tamaño = pases`,
+  networkCaption: (min: number) => `Once inicial: posición media y combinaciones en juego abierto (${min} o más). Tamaño = pases`,
+  /** The switch above the network: who passes to whom, or where the ball goes. */
+  networkModes: { network: "Red de pases", flows: "Flujos" },
+  networkModesLabel: "Ver la red de pases o los flujos entre zonas",
+  flowsHeading: "Flujos de pase",
+  flowsCaption: (min: number) =>
+    `Pases completados en juego abierto entre zonas (${min} o más), sin importar quién los da. Más gruesa y oscura, más pases`,
+  flowsNote: (passes: number, sameZone: number) =>
+    `${passes} pases en juego abierto; ${sameZone} se quedan en su zona y no se dibujan. Sin saques de banda, córners, faltas, saques de puerta ni de centro. Fondo: desde dónde se pasa`,
+  flowsEmpty: (min: number) => `Ningún par de zonas llega a ${min} pases en juego abierto: el equipo apenas combinó`,
   xtHeading: "Superficie de xT",
   xtCaption: (team: string) => `Amenaza generada por el ${team}, por zona: más oscuro, más xT`,
   playersHeading: "Destacados del partido",
@@ -852,6 +876,10 @@ export const matchHover = {
   edgeAssists: (from: string, to: string, n: number) =>
     `${n} ${n === 1 ? "asistencia" : "asistencias"} de ${from} a ${to}`,
   nodeTouches: (n: number) => `${n} toques`,
+  flowTitle: (from: string, to: string) => `${from} → ${to}`,
+  flowPasses: (n: number) => `${n} ${n === 1 ? "pase completado" : "pases completados"} en juego abierto`,
+  flowsLabel: (arrows: number) =>
+    `${arrows} flujos de pase entre zonas. Entra con Tab y recórrelos con las flechas, del más usado al menos.`,
   networkLabel: (players: number, pairs: number) =>
     `Red de pases: ${players} jugadores y ${pairs} parejas. Entra con Tab y recórrela con las flechas.`,
   networkIdle: "Pasa el cursor por una línea o un jugador para ver sus pases.",
@@ -1269,6 +1297,28 @@ export const player = {
     label: "Ver",
     heat: "Mapa de calor",
     events: "Eventos",
+    /** Pases / Progresivos: the season's pass groups, or every pass. */
+    groups: "Grupos",
+    allPasses: "Todos",
+  },
+  /**
+   * The pass groups display (12 Nov 2026, src/export/pass_groups.py): the
+   * player's most repeated kinds of open-play pass, one arrow each.
+   */
+  groups: {
+    caption: (progressive: boolean, groups: number, covered: string, eligible: string, share: string) =>
+      `Sus ${groups} tipos de pase${progressive ? " progresivo" : ""} más repetidos: ${covered} de ${eligible} ` +
+      `pases${progressive ? " progresivos" : ""} en juego abierto (${share}) · ataca hacia la derecha`,
+    openCaption: (rank: number, n: string) => `Tipo ${rank + 1}: sus ${n} pases, uno a uno · ataca hacia la derecha`,
+    title: (rank: number, n: string) => `Tipo ${rank + 1} · ${n} pases`,
+    line: (completed: string, progressive: string, metres: string) =>
+      `${completed} completados · ${progressive} progresivos · ${metres} m de media`,
+    open: "Clic o Intro: ver sus pases",
+    idle: "Pasa el cursor por un tipo, o entra en el mapa con Tab y recórrelo con las flechas; un clic o Intro muestra sus pases.",
+    back: "← Todos los tipos",
+    width: "Grosor = pases del tipo",
+    rule: "Pases parecidos en origen y dirección, sin balón parado",
+    backdrop: "El tipo, sobre sus pases",
   },
   /** The hover card of one mark on the event map. */
   hover: {

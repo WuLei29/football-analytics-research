@@ -1390,7 +1390,151 @@
     ],
     "line_x": 30.8
   },
-  "generated_at": "2026-11-11T23:16:51Z",
+  "flows": {
+    "edges": [
+      {
+        "from": 22,
+        "n": 9,
+        "to": 23
+      },
+      {
+        "from": 23,
+        "n": 8,
+        "to": 22
+      },
+      {
+        "from": 23,
+        "n": 7,
+        "to": 24
+      },
+      {
+        "from": 21,
+        "n": 5,
+        "to": 23
+      },
+      {
+        "from": 22,
+        "n": 5,
+        "to": 13
+      },
+      {
+        "from": 24,
+        "n": 5,
+        "to": 23
+      },
+      {
+        "from": 32,
+        "n": 4,
+        "to": 33
+      }
+    ],
+    "min_passes": 4,
+    "open_play_passes": 186,
+    "origins": [
+      {
+        "n": 3,
+        "zone_id": 11
+      },
+      {
+        "n": 1,
+        "zone_id": 12
+      },
+      {
+        "n": 10,
+        "zone_id": 13
+      },
+      {
+        "n": 4,
+        "zone_id": 14
+      },
+      {
+        "n": 2,
+        "zone_id": 15
+      },
+      {
+        "n": 10,
+        "zone_id": 21
+      },
+      {
+        "n": 19,
+        "zone_id": 22
+      },
+      {
+        "n": 29,
+        "zone_id": 23
+      },
+      {
+        "n": 15,
+        "zone_id": 24
+      },
+      {
+        "n": 10,
+        "zone_id": 25
+      },
+      {
+        "n": 6,
+        "zone_id": 31
+      },
+      {
+        "n": 8,
+        "zone_id": 32
+      },
+      {
+        "n": 19,
+        "zone_id": 33
+      },
+      {
+        "n": 11,
+        "zone_id": 34
+      },
+      {
+        "n": 8,
+        "zone_id": 35
+      },
+      {
+        "n": 5,
+        "zone_id": 41
+      },
+      {
+        "n": 3,
+        "zone_id": 42
+      },
+      {
+        "n": 2,
+        "zone_id": 43
+      },
+      {
+        "n": 4,
+        "zone_id": 44
+      },
+      {
+        "n": 7,
+        "zone_id": 45
+      },
+      {
+        "n": 1,
+        "zone_id": 51
+      },
+      {
+        "n": 1,
+        "zone_id": 52
+      },
+      {
+        "n": 5,
+        "zone_id": 53
+      },
+      {
+        "n": 1,
+        "zone_id": 55
+      },
+      {
+        "n": 2,
+        "zone_id": 62
+      }
+    ],
+    "same_zone": 32
+  },
+  "generated_at": "2026-12-02T23:57:56Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -2187,17 +2331,6 @@
         "from": 2349,
         "key_passes_ab": 0,
         "key_passes_ba": 0,
-        "passes": 35,
-        "passes_ab": 12,
-        "passes_ba": 23,
-        "to": 2363
-      },
-      {
-        "assists_ab": 0,
-        "assists_ba": 0,
-        "from": 2349,
-        "key_passes_ab": 0,
-        "key_passes_ba": 0,
         "passes": 33,
         "passes_ab": 18,
         "passes_ba": 15,
@@ -2206,13 +2339,13 @@
       {
         "assists_ab": 0,
         "assists_ba": 0,
-        "from": 2346,
+        "from": 2349,
         "key_passes_ab": 0,
         "key_passes_ba": 0,
-        "passes": 10,
-        "passes_ab": 3,
-        "passes_ba": 7,
-        "to": 2358
+        "passes": 24,
+        "passes_ab": 12,
+        "passes_ba": 12,
+        "to": 2363
       },
       {
         "assists_ab": 0,
@@ -2223,28 +2356,6 @@
         "passes": 10,
         "passes_ab": 6,
         "passes_ba": 4,
-        "to": 2366
-      },
-      {
-        "assists_ab": 0,
-        "assists_ba": 0,
-        "from": 2349,
-        "key_passes_ab": 0,
-        "key_passes_ba": 0,
-        "passes": 9,
-        "passes_ab": 5,
-        "passes_ba": 4,
-        "to": 2373
-      },
-      {
-        "assists_ab": 0,
-        "assists_ba": 0,
-        "from": 2358,
-        "key_passes_ab": 0,
-        "key_passes_ba": 0,
-        "passes": 9,
-        "passes_ab": 4,
-        "passes_ba": 5,
         "to": 2366
       },
       {
@@ -2261,12 +2372,23 @@
       {
         "assists_ab": 0,
         "assists_ba": 0,
-        "from": 2360,
+        "from": 2346,
         "key_passes_ab": 0,
         "key_passes_ba": 0,
         "passes": 8,
-        "passes_ab": 4,
-        "passes_ba": 4,
+        "passes_ab": 3,
+        "passes_ba": 5,
+        "to": 2358
+      },
+      {
+        "assists_ab": 0,
+        "assists_ba": 0,
+        "from": 2349,
+        "key_passes_ab": 0,
+        "key_passes_ba": 0,
+        "passes": 8,
+        "passes_ab": 5,
+        "passes_ba": 3,
         "to": 2373
       },
       {
@@ -2283,35 +2405,24 @@
       {
         "assists_ab": 0,
         "assists_ba": 0,
-        "from": 2346,
-        "key_passes_ab": 1,
+        "from": 2358,
+        "key_passes_ab": 0,
         "key_passes_ba": 0,
         "passes": 6,
-        "passes_ab": 3,
-        "passes_ba": 3,
+        "passes_ab": 1,
+        "passes_ba": 5,
         "to": 2366
       },
       {
         "assists_ab": 0,
         "assists_ba": 0,
-        "from": 2353,
+        "from": 2360,
         "key_passes_ab": 0,
         "key_passes_ba": 0,
         "passes": 5,
-        "passes_ab": 2,
-        "passes_ba": 3,
-        "to": 2358
-      },
-      {
-        "assists_ab": 0,
-        "assists_ba": 1,
-        "from": 2360,
-        "key_passes_ab": 0,
-        "key_passes_ba": 2,
-        "passes": 5,
-        "passes_ab": 2,
-        "passes_ba": 3,
-        "to": 2366
+        "passes_ab": 4,
+        "passes_ba": 1,
+        "to": 2373
       },
       {
         "assists_ab": 0,
@@ -2322,6 +2433,17 @@
         "passes": 4,
         "passes_ab": 2,
         "passes_ba": 2,
+        "to": 2358
+      },
+      {
+        "assists_ab": 0,
+        "assists_ba": 0,
+        "from": 2353,
+        "key_passes_ab": 0,
+        "key_passes_ba": 0,
+        "passes": 4,
+        "passes_ab": 1,
+        "passes_ba": 3,
         "to": 2358
       },
       {

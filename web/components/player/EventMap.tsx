@@ -51,6 +51,16 @@
  * the rest / in the box, shots by goal / on target / off target, defensive
  * actions by won / lost. Zones of a heat display are never filtered. A mode
  * or display switch clears it.
+ *
+ * Pass groups (12 Nov 2026, author's request): Pases and Progresivos open on
+ * "Grupos", the season's five most repeated kinds of open-play pass
+ * (`maps.pass_groups`, src/export/pass_groups.py), each one bent team arrow,
+ * thicker the more passes; "Todos" is the raw map as before. A click or Enter
+ * on a group shows its passes, one by one, with the group arrow drawn
+ * translucent on top of them; "<- Todos los tipos" or Escape goes back. The
+ * groups are fixed for the season and recounted for the match filter, so a
+ * type keeps its number.
+ * Arrows bend like `PassFlows` (`lib/viz/arrows.ts`), with a fixed-size head.
  */
 
 import { memo, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
@@ -69,10 +79,11 @@ import {
   viz,
   type PlayerMapMode,
 } from "@/lib/labels";
+import { bentArrow } from "@/lib/viz/arrows";
 import { PITCH_VIEWBOX, project, zoneId, zoneRect, type Orientation } from "@/lib/viz/pitch";
-import { heatOpacity } from "@/lib/viz/scale";
+import { heatOpacity, linear } from "@/lib/viz/scale";
 import { setVista, useVista } from "@/lib/vista";
-import type { MapView } from "@/lib/data/playerFilter";
+import type { GroupView, GroupsView, MapView } from "@/lib/data/playerFilter";
 import { PASS_FLAG, RX_FLAG, type CarryRow, type PassRow, type PlayerMatch, type ReceptionRow } from "@/lib/data/types";
 
 import { HoverCard } from "../viz/HoverCard";
@@ -98,7 +109,9 @@ type Geometry =
   | { kind: "dot"; x: number; y: number; r: number; quiet?: boolean; ring?: boolean }
   | { kind: "shot"; x: number; y: number; xg: number; outcome: string }
   | { kind: "diamond"; x: number; y: number; won: boolean }
-  | { kind: "zone"; zone: number; value: number };
+  | { kind: "zone"; zone: number; value: number }
+  /** A pass group: a bent arrow, width and opacity by its count. */
+  | { kind: "group"; x: number; y: number; ex: number; ey: number; rank: number; width: number; opacity: number };
 
 interface Item {
   g: Geometry;
@@ -124,6 +137,17 @@ const DEFAULT_DISPLAY: Record<HeatMode, Display> = {
   defensivas: "events",
 };
 const isHeatMode = (m: PlayerMapMode): m is HeatMode => m in DEFAULT_DISPLAY;
+
+/** The modes with a groups-or-every-pass switch; both open on the groups. */
+type GroupMode = "pases" | "progresivos";
+type GroupDisplay = "groups" | "events";
+const isGroupMode = (m: PlayerMapMode): m is GroupMode => m === "pases" || m === "progresivos";
+
+/** Group arrows: width and opacity by count, relative to the largest shown. */
+const GROUP_WIDTH: readonly [number, number] = [0.55, 1.6];
+const GROUP_OPACITY: readonly [number, number] = [0.5, 0.9];
+const groupPath = (o: Orientation, g: { x: number; y: number; ex: number; ey: number }) =>
+  bentArrow(project(o, g.x, g.y), project(o, g.ex, g.ey), { bend: 0.1, bendRange: [0.6, 4], endGap: 0.6 });
 
 const isProgressive = (r: PassRow) => (r[4] & PASS_FLAG.progressive) !== 0;
 const isAssist = (r: PassRow) => (r[4] & PASS_FLAG.assist) !== 0;
@@ -160,6 +184,8 @@ function EventCard({ o, item }: { o: Orientation; item: Item }) {
   if (item.g.kind === "zone") {
     const r = zoneRect(o, item.g.zone);
     p = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  } else if (item.g.kind === "group") {
+    p = groupPath(o, item.g).mid;
   } else {
     p = project(o, item.g.x, item.g.y);
   }
@@ -170,6 +196,10 @@ function EventCard({ o, item }: { o: Orientation; item: Item }) {
 function anchor(o: Orientation, g: Geometry): { x: number; y: number; r: number } | null {
   if (g.kind === "zone") return null;
   const p = project(o, g.x, g.y);
+  if (g.kind === "group") {
+    const mid = groupPath(o, g).mid;
+    return { ...mid, r: 2.2 };
+  }
   const r = g.kind === "shot" ? shotRadius(g.xg) + 0.9 : g.kind === "arrow" ? 1.3 : 1.5;
   return { ...p, r };
 }
@@ -196,6 +226,18 @@ export function EventMap({
   const display: Display = isHeatMode(mode) ? displays[mode] : "events";
   const heat = display === "heat";
   const [defenceType, setDefenceType] = useState<string | null>(null);
+
+  // Pass groups: the display per mode, and the group whose passes are open.
+  const [groupDisplays, setGroupDisplays] = useState<Record<GroupMode, GroupDisplay>>({ pases: "groups", progresivos: "groups" });
+  const groupSet: GroupsView | null =
+    mode === "pases" ? view.groups.passes : mode === "progresivos" ? view.groups.progressive : null;
+  const hasGroups = groupSet !== null && groupSet.groups.length > 0;
+  const grouped = isGroupMode(mode) && hasGroups && groupDisplays[mode] === "groups";
+  // Keyed by mode, so switching mode closes it without an effect.
+  const [openAt, setOpenAt] = useState<{ mode: PlayerMapMode; rank: number } | null>(null);
+  const openGroup: GroupView | null =
+    grouped && openAt?.mode === mode ? (groupSet!.groups.find((g) => g.rank === openAt.rank) ?? null) : null;
+  const groupDisplay: GroupDisplay = grouped ? "groups" : "events";
 
   /** "J5 · LEV (L) · 57'". */
   const context = (m: number, minute: number | null) => {
@@ -254,6 +296,27 @@ export function EventMap({
           s: null,
         }));
     };
+    if (grouped && groupSet) {
+      if (openGroup) {
+        // One group's passes, drawn as the raw map of this mode draws them.
+        return openGroup.members.map((r) => {
+          const done = (r[4] & PASS_FLAG.completed) !== 0;
+          return passItem(r, arrowOf(r, mode === "pases" && !isProgressive(r) ? { tone: "rest", width: 0.22, failed: !done } : { failed: !done }));
+        });
+      }
+      const maxN = groupSet.groups.reduce((m, g) => Math.max(m, g.members.length), 0);
+      const width = linear([0, maxN], GROUP_WIDTH);
+      const opacity = linear([0, maxN], GROUP_OPACITY);
+      return groupSet.groups.map((g) => {
+        const n = g.members.length;
+        return {
+          g: { kind: "group", x: g.x, y: g.y, ex: g.end_x, ey: g.end_y, rank: g.rank, width: width(n), opacity: opacity(n) } as Geometry,
+          title: copy.groups.title(g.rank, num(n)),
+          line: copy.groups.line(pct((g.completed / n) * 100, 0), pct((g.progressive / n) * 100, 0), dec(g.length, 0)),
+          s: null,
+        };
+      });
+    }
     switch (mode) {
       case "pases":
         return view.passes.map((r) => {
@@ -333,12 +396,12 @@ export function EventMap({
     }
     // `context` and the builders read only `matches` and `touchTypes`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, heat, view, matches, touchTypes, defenceType]);
+  }, [mode, heat, view, matches, touchTypes, defenceType, grouped, groupSet, openGroup]);
 
   // The legend filter (2 Nov 2026, as on the match page): one key entry's
   // category, or null for everything. Keyed by mode and display, so
   // switching either clears it without an effect.
-  const legendAt = `${mode}:${display}`;
+  const legendAt = `${mode}:${display}:${groupDisplay}:${openGroup?.rank ?? ""}`;
   const [legend, setLegend] = useState<{ at: string; cat: string | null }>({ at: legendAt, cat: null });
   const legendCat = legend.at === legendAt ? legend.cat : null;
   const toggleCat = (cat: string) => setLegend({ at: legendAt, cat: legendCat === cat ? null : cat });
@@ -349,7 +412,7 @@ export function EventMap({
 
   // Hover, focus and the tab stop are keyed by what is drawn, so a mode
   // switch drops them without an effect.
-  const drawn = `${mode}:${display}:${defenceType ?? ""}:${legendCat ?? ""}`;
+  const drawn = `${mode}:${display}:${groupDisplay}:${openGroup?.rank ?? ""}:${defenceType ?? ""}:${legendCat ?? ""}`;
   const [cursor, setCursor] = useState<{ at: string; active: number | null; focus: number; keyboard: boolean }>({
     at: drawn,
     active: null,
@@ -368,6 +431,11 @@ export function EventMap({
     svgRef.current?.querySelector<SVGGElement>(`[data-i="${i}"]`)?.focus();
   };
   const open = (i: number | null) => {
+    const g = i === null ? null : items[i]?.g;
+    if (g?.kind === "group") {
+      setOpenAt({ mode, rank: g.rank });
+      return;
+    }
     const s = i === null ? null : (items[i]?.s ?? null);
     if (s !== null) onOpenSequence(s);
   };
@@ -378,7 +446,11 @@ export function EventMap({
     let next: number | null = null;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") next = Math.min(items.length - 1, i + 1);
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = Math.max(0, i - 1);
-    else if (e.key === "Home") next = 0;
+    else if (e.key === "Escape" && openGroup) {
+      e.preventDefault();
+      setOpenAt(null);
+      return;
+    } else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = items.length - 1;
     else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -417,7 +489,22 @@ export function EventMap({
   return (
     <article className="flex h-full flex-col rounded-panel bg-panel p-5 sm:p-7">
       <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{title}</h2>
-      <p className="mt-1 text-[14px] text-slate">{copy.mapCaption(mode, num(shown), num(total), shown < total, display)}</p>
+      <p className="mt-1 text-[14px] text-slate">
+        {openGroup
+          ? copy.groups.openCaption(openGroup.rank, num(openGroup.members.length))
+          : grouped && groupSet
+            ? (() => {
+                const covered = groupSet.groups.reduce((a, g) => a + g.members.length, 0);
+                return copy.groups.caption(
+                  mode === "progresivos",
+                  groupSet.groups.length,
+                  num(covered),
+                  num(groupSet.eligible),
+                  pct((covered / Math.max(1, groupSet.eligible)) * 100, 0),
+                );
+              })()
+            : copy.mapCaption(mode, num(shown), num(total), shown < total, display)}
+      </p>
 
       <div role="group" aria-label={copy.mapModesLabel} className="mt-4 flex flex-wrap gap-1.5">
         {PLAYER_MAP_MODES.map((m) => (
@@ -426,6 +513,26 @@ export function EventMap({
           </Pill>
         ))}
       </div>
+
+      {isGroupMode(mode) && hasGroups && (
+        <div role="group" aria-label={copy.mapDisplay.label} className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[13px] text-slate">{copy.mapDisplay.label}</span>
+          {(["groups", "events"] as const).map((d) => (
+            <Pill key={d} small pressed={groupDisplay === d} onClick={() => setGroupDisplays((prev) => ({ ...prev, [mode]: d }))}>
+              {d === "groups" ? copy.mapDisplay.groups : copy.mapDisplay.allPasses}
+            </Pill>
+          ))}
+          {openGroup && (
+            <button
+              type="button"
+              onClick={() => setOpenAt(null)}
+              className="ml-2 rounded-full px-2 py-1 text-[13px] font-semibold text-team underline-offset-4 hover:underline focus-visible:underline"
+            >
+              {copy.groups.back}
+            </button>
+          )}
+        </div>
+      )}
 
       {isHeatMode(mode) && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -478,6 +585,11 @@ export function EventMap({
             <marker id="event-head" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={4} markerHeight={4} orient="auto-start-reverse">
               <path d="M0,1.5 L8.5,5 L0,8.5 z" fill="var(--color-team)" />
             </marker>
+            {/* The group arrows' head: fixed size in pitch metres, so a big
+                group gets a thicker shaft, not a bigger head. */}
+            <marker id="group-head" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={3.2} markerHeight={3.2} markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--color-team)" />
+            </marker>
           </defs>
           {hasZones &&
             items.map((it, i) =>
@@ -486,7 +598,24 @@ export function EventMap({
               ) : null,
             )}
           <PitchLines orientation={o} color={hasZones ? "var(--color-ink)" : "var(--color-chalk)"} opacity={hasZones ? 0.45 : 1} cased={hasZones} />
+
           <MarkLayer items={items} o={o} focus={live.focus} openedS={openedS} />
+          {openGroup && (
+            // The group over its own passes: what they were summarised as.
+            // On top, or 200+ passes bury it; translucent and pointer-blind,
+            // so every pass under it is still hoverable.
+            <path
+              d={groupPath(o, { x: openGroup.x, y: openGroup.y, ex: openGroup.end_x, ey: openGroup.end_y }).d}
+              fill="none"
+              stroke="var(--color-team)"
+              strokeOpacity={0.4}
+              strokeWidth={1.4}
+              strokeLinecap="round"
+              markerEnd="url(#group-head)"
+              pointerEvents="none"
+              aria-hidden="true"
+            />
+          )}
           {hot && (
             <Highlight o={o} g={hot.g} />
           )}
@@ -506,18 +635,19 @@ export function EventMap({
           <>
             <p className="text-[15px] font-semibold">{hot.title}</p>
             <p className="text-[14px] text-slate">{hot.line}</p>
-            {hot.g.kind !== "zone" && (
+            {hot.g.kind === "group" && <p className="mt-1 text-[13px] font-medium text-team">{copy.groups.open}</p>}
+            {hot.g.kind !== "zone" && hot.g.kind !== "group" && (
               <p className={`mt-1 text-[13px] font-medium ${hot.s != null ? "text-team" : "text-slate"}`}>
                 {hot.s == null ? matchExplorer.noChain : hot.s === openedS ? matchExplorer.opened : matchExplorer.open}
               </p>
             )}
           </>
         ) : (
-          <p className="text-[14px] text-slate">{copy.legend.hoverRule}</p>
+          <p className="text-[14px] text-slate">{grouped && !openGroup ? copy.groups.idle : copy.legend.hoverRule}</p>
         )}
       </div>
 
-      {!empty && <Key mode={mode} heat={heat} cat={legendCat} onCat={toggleCat} />}
+      {!empty && <Key mode={mode} heat={heat} groups={grouped && !openGroup} groupOpen={openGroup !== null} cat={legendCat} onCat={toggleCat} />}
     </article>
   );
 }
@@ -572,8 +702,8 @@ const MarkLayer = memo(function MarkLayer({
             data-i={i}
             role="button"
             tabIndex={i === focus ? 0 : -1}
-            aria-label={matchExplorer.markLabel(it.title, it.line, it.s != null)}
-            className={`outline-none ${it.s != null ? "cursor-pointer" : ""}`}
+            aria-label={it.g.kind === "group" ? `${it.title}. ${it.line}. ${copy.groups.open}` : matchExplorer.markLabel(it.title, it.line, it.s != null)}
+            className={`outline-none ${it.s != null || it.g.kind === "group" ? "cursor-pointer" : ""}`}
           >
             <Mark o={o} g={it.g} opened={openedS !== null && it.s === openedS} />
           </g>
@@ -588,6 +718,15 @@ function Mark({ o, g, opened }: { o: Orientation; g: Geometry; opened: boolean }
     case "zone":
       // The fill is drawn under the pitch lines; this is the target.
       return <rect {...zoneRect(o, g.zone)} fill="transparent" />;
+    case "group": {
+      const { d } = groupPath(o, g);
+      return (
+        <>
+          <path d={d} fill="none" stroke="transparent" strokeWidth={Math.max(3, g.width * 2.4)} />
+          <path d={d} fill="none" stroke="var(--color-team)" strokeOpacity={g.opacity} strokeWidth={g.width} strokeLinecap="round" markerEnd="url(#group-head)" />
+        </>
+      );
+    }
     case "arrow": {
       const from = project(o, g.x, g.y);
       const to = project(o, g.ex, g.ey);
@@ -679,6 +818,19 @@ function Highlight({ o, g }: { o: Orientation; g: Geometry }) {
   if (g.kind === "zone") {
     return <rect {...zoneRect(o, g.zone)} fill="none" stroke="var(--color-ink)" strokeWidth={0.4} pointerEvents="none" />;
   }
+  if (g.kind === "group") {
+    return (
+      <path
+        d={groupPath(o, g).d}
+        fill="none"
+        stroke="var(--color-team)"
+        strokeWidth={g.width + 0.35}
+        strokeLinecap="round"
+        markerEnd="url(#group-head)"
+        pointerEvents="none"
+      />
+    );
+  }
   if (g.kind === "arrow") {
     const from = project(o, g.x, g.y);
     const to = project(o, g.ex, g.ey);
@@ -710,11 +862,17 @@ function Highlight({ o, g }: { o: Orientation; g: Geometry }) {
 function Key({
   mode,
   heat,
+  groups = false,
+  groupOpen = false,
   cat,
   onCat,
 }: {
   mode: PlayerMapMode;
   heat: boolean;
+  /** The groups display: the width rule and what a group is. */
+  groups?: boolean;
+  /** One group's passes: the mode's key, plus the faded group behind. */
+  groupOpen?: boolean;
   cat: string | null;
   onCat: (cat: string) => void;
 }) {
@@ -748,8 +906,19 @@ function Key({
   const failed = k(line({ opacity: 0.32 }), L.failed, "failed");
   const heatRamp = k(ramp, `${V.low} → ${V.high}`);
 
-  const items: KeyItem[] =
-    mode === "pases" ? [k(line(), V.progressivePass, "progressive"), k(line({ color: "var(--color-slate)", opacity: 0.6 }), L.restPasses, "rest"), failed]
+  const groupKey = sw(
+    <>
+      <line x1="1" y1="6" x2="15" y2="6" stroke="var(--color-team)" strokeOpacity={0.9} strokeWidth="4" strokeLinecap="round" />
+      <path d="M15,1.5 L21,6 L15,10.5 z" fill="var(--color-team)" />
+    </>,
+    22,
+  );
+  const backdrop = k(sw(<line x1="1" y1="6" x2="21" y2="6" stroke="var(--color-team)" strokeOpacity={0.4} strokeWidth="4" strokeLinecap="round" />, 22), copy.groups.backdrop);
+  const items: KeyItem[] = groups
+    ? [k(groupKey, copy.groups.width), k(null, copy.groups.rule)]
+    : groupOpen && mode === "pases" ? [k(line(), V.progressivePass, "progressive"), k(line({ color: "var(--color-slate)", opacity: 0.6 }), L.restPasses, "rest"), failed, backdrop]
+    : groupOpen ? [k(line(), V.progressivePass, "done"), failed, backdrop]
+    : mode === "pases" ? [k(line(), V.progressivePass, "progressive"), k(line({ color: "var(--color-slate)", opacity: 0.6 }), L.restPasses, "rest"), failed]
     : mode === "progresivos" ? [k(line(), V.progressivePass, "done"), failed, k(null, L.progressiveRule)]
     : mode === "conducciones" ? [k(line({ dash: "0.1 3.5" }), V.carry, "done"), failed, k(null, L.progressiveRule)]
     : mode === "pases-clave" ? [k(line(), L.keyPass, "key"), k(line({ dot: true }), L.assist, "assist")]

@@ -5,11 +5,18 @@
  * Renders: the site name (a link home), the built sections from `NAV_ITEMS`,
  * and the season as a filled pill that opens the season menu. On a phone only
  * the name and the season pill stay; the landing's index carries the rest.
- * Props: `team`, `season` (slug), `seasonLabel` ("2026/27"), and `active`,
+ * Props: `team`, `season` (slug), `seasonLabel` ("2026/27"), `docked`, and `active`,
  *        the `NAV_ITEMS` key of the page it sits on, or `"home"` on the
  *        landing, which marks the site name (marked `aria-current`, team ink
  *        on the light-blue spot instead of slate).
  * Data:  `manifest.json`, for the club's seasons.
+ *
+ * `docked` (13 Nov 2026, the Laboratorio, at the author's request): the same
+ * contents as a full-width bar fixed to the top edge instead of a floating
+ * pill. A work page with menus and long controls lost too much to the pill,
+ * which floats over whatever opens beneath it; the docked bar owns its strip
+ * of the viewport and nothing scrolls under its middle. Pages that use it pad
+ * their top by `DOCKED_NAV_HEIGHT`.
  *
  * The season menu keeps the reader on the same section (3 Nov 2026, replacing
  * the pills under the h1): the landing goes to that season's landing, and a
@@ -33,7 +40,7 @@ import Link from "next/link";
 
 import { getHomeSeason, getManifest, getTeam } from "@/lib/data/load";
 import { landing, site } from "@/lib/labels";
-import { NAV_ITEMS, routes } from "@/lib/routes";
+import { DOCKED_NAV_HEIGHT, NAV_ITEMS, routes } from "@/lib/routes";
 
 import { SeasonMenu } from "./SeasonMenu";
 
@@ -42,11 +49,13 @@ export async function PillNav({
   season,
   seasonLabel,
   active,
+  docked = false,
 }: {
   team: string;
   season: string;
   seasonLabel: string;
   active?: string;
+  docked?: boolean;
 }) {
   const manifest = await getManifest();
   const club = await getTeam(team);
@@ -70,11 +79,8 @@ export async function PillNav({
           : routes.landing(team, s.slug),
     }));
 
-  return (
-    <nav
-      aria-label={landing.navLabel}
-      className="fixed top-3 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full bg-white/78 py-1.5 pr-1.5 pl-1.5 text-[14px] font-medium shadow-float ring-1 ring-ink/[0.07] backdrop-blur-xl backdrop-saturate-150 sm:top-5"
-    >
+  const contents = (
+    <>
       <Link
         href={routes.home()}
         aria-current={onLanding ? "page" : undefined}
@@ -111,17 +117,38 @@ export async function PillNav({
         </Link>
       ))}
       {options.length > 1 ? (
-        <div className="ml-2">
+        <div className={docked ? "ml-auto" : "ml-2"}>
           <SeasonMenu current={seasonLabel} options={options} />
         </div>
       ) : (
         <Link
           href={routes.season(team, season)}
-          className="ml-2 rounded-full bg-team px-4 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-team-deep"
+          className={`${docked ? "ml-auto" : "ml-2"} rounded-full bg-team px-4 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-team-deep`}
         >
           {seasonLabel}
         </Link>
       )}
+    </>
+  );
+
+  if (docked) {
+    return (
+      <nav
+        aria-label={landing.navLabel}
+        className="fixed inset-x-0 top-0 z-50 border-b border-ink/[0.08] bg-white/92 px-4 text-[14px] font-medium backdrop-blur-xl backdrop-saturate-150 sm:px-8 lg:px-10"
+        style={{ height: DOCKED_NAV_HEIGHT }}
+      >
+        <div className="mx-auto flex h-full max-w-[1360px] items-center gap-1">{contents}</div>
+      </nav>
+    );
+  }
+
+  return (
+    <nav
+      aria-label={landing.navLabel}
+      className="fixed top-3 left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full bg-white/78 py-1.5 pr-1.5 pl-1.5 text-[14px] font-medium shadow-float ring-1 ring-ink/[0.07] backdrop-blur-xl backdrop-saturate-150 sm:top-5"
+    >
+      {contents}
     </nav>
   );
 }

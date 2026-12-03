@@ -140,7 +140,7 @@ export function ZoneHeatmap({
  * The casing is the same trick `PitchLines` uses, with the dash pattern
  * repeated on the halo so it does not fill the gaps back in.
  */
-function ZoneGrid({ orientation }: { orientation: Orientation }) {
+export function ZoneGrid({ orientation }: { orientation: Orientation }) {
   const strokeWidth = orientation === "horizontal" ? 0.18 : 0.22;
   const dash = "1.3 1.1";
   const interiorX = ZONE_X_BOUNDARIES.slice(1, -1);

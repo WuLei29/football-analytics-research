@@ -42,6 +42,7 @@ from .config import (
     MATCH_SEQUENCES,
     MATCH_TOTALS,
     NETWORK_MIN_COMBINATIONS,
+    PASS_FLOW_MIN_PASSES,
     PROGRESSION_ARROWS,
     SEQUENCE_MAX_WAYPOINTS,
     SEQUENCE_MIN_EVENTS,
@@ -393,6 +394,36 @@ def _xt_grid(rows: list[dict[str, Any]], side: str) -> dict[str, Any]:
             {"cx": int(row["cx"]), "cy": int(row["cy"]), "xt": r_value(row["xt"])}
             for row in rows
         ],
+    }
+
+
+def _flows(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Zone-to-zone completed open-play passes of the published team (§7.1).
+
+    Player-agnostic by design: a winger who switches flanks mid-match moves
+    his passes to the other flank from that moment, instead of dragging a
+    mean-position node into the middle. `edges` holds the directed pairs of
+    different zones with n >= min_passes (all 165 pairs of a match would add
+    ~36 KB to a ~480 KB file for arrows nobody draws); `origins`
+    counts every open-play pass by start zone, same-zone ones included, for
+    the faint underlay.
+    """
+    edges = [
+        {"from": int(row["from_zone"]), "to": int(row["to_zone"]), "n": int(row["n"])}
+        for row in rows
+        if row["from_zone"] != row["to_zone"] and int(row["n"]) >= PASS_FLOW_MIN_PASSES
+    ]
+    origins: dict[int, int] = {}
+    for row in rows:
+        zone = int(row["from_zone"])
+        origins[zone] = origins.get(zone, 0) + int(row["n"])
+    return {
+        "min_passes": PASS_FLOW_MIN_PASSES,
+        "open_play_passes": sum(origins.values()),
+        "same_zone": sum(int(row["n"]) for row in rows
+                         if row["from_zone"] == row["to_zone"]),
+        "edges": edges,
+        "origins": [{"zone_id": z, "n": n} for z, n in sorted(origins.items())],
     }
 
 
@@ -867,6 +898,7 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
             db.fetch_network_edges(conn, match_id, team_id, NETWORK_MIN_COMBINATIONS),
             side,
         ),
+        "flows": _flows(db.fetch_pass_flows(conn, match_id, team_id)),
         "totals": _totals(stats, home_id, away_id),
         "shots": _shots(db.fetch_shots(conn, match_id), team_id, home_id, s),
         "xt_grid": _xt_grid(db.fetch_xt_grid(conn, match_id, team_id), side),

@@ -59,7 +59,7 @@ the single most important habit this project produced:
 
 | | training repo (`vaep-model`) | **this repo** (`football-analytics-research`) |
 |---|---|---|
-| path | `C:/Users/Usuario/Documents/Football Analytics/vaep-model` | `C:/Users/Usuario/OneDrive/football-analytics-research` |
+| path | `C:/Users/Usuario/Documents/Football Analytics/vaep-model` | `C:/Users/Usuario/dev/football-analytics-research` |
 | owns | training data, feature builder, training, evaluation, **the artifact** | ingestion, `silver.events`, **inference**, backfill |
 | Postgres | read-only | read/write |
 

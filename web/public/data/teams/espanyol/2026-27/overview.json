@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-11-11T23:16:51Z",
+  "generated_at": "2026-12-02T23:57:56Z",
   "kpis": [
     {
       "key": "points",
       "peer_n": 20,
-      "rank": 13,
+      "rank": 11,
       "secondary": {
         "key": "points_per_match",
-        "value": 1.0
+        "value": 1.1
       },
       "unit": "pts",
-      "value": 12
+      "value": 16
     },
     {
       "key": "xg_difference",
@@ -21,15 +21,15 @@
         "value": -0.2
       },
       "unit": "xG",
-      "value": -2.4
+      "value": -2.8
     },
     {
       "key": "possession_pct",
       "peer_n": 20,
-      "rank": 14,
+      "rank": 13,
       "secondary": null,
       "unit": "%",
-      "value": 47.2
+      "value": 47.5
     },
     {
       "key": "goals_for",
@@ -37,18 +37,18 @@
       "rank": 15,
       "secondary": {
         "key": "goals_per_match",
-        "value": 1.1
+        "value": 1.0
       },
       "unit": null,
-      "value": 13
+      "value": 14
     },
     {
       "key": "set_piece_goals_for",
       "peer_n": 20,
-      "rank": 8,
+      "rank": 9,
       "secondary": {
         "key": "set_piece_goal_share",
-        "value": 15.4
+        "value": 14.3
       },
       "unit": null,
       "value": 2
@@ -63,20 +63,20 @@
           "player_id": 2359,
           "position_group": "ST",
           "shirt_number": 9,
-          "value": 6
-        },
-        {
-          "name": "Edu Expósito",
-          "player_id": 2366,
-          "position_group": "MID",
-          "shirt_number": 8,
-          "value": 1
+          "value": 7
         },
         {
           "name": "L. Cabrera",
           "player_id": 2360,
           "position_group": "CB",
           "shirt_number": 6,
+          "value": 1
+        },
+        {
+          "name": "Edu Expósito",
+          "player_id": 2366,
+          "position_group": "MID",
+          "shirt_number": 8,
           "value": 1
         },
         {
@@ -118,28 +118,21 @@
           "player_id": 2130,
           "position_group": "W",
           "shirt_number": 15,
-          "value": 0.3
+          "value": 0.27
+        },
+        {
+          "name": "Q. Hartman",
+          "player_id": 4777,
+          "position_group": "CB",
+          "shirt_number": 3,
+          "value": 0.21
         },
         {
           "name": "Roger Hinojo",
           "player_id": 2375,
           "position_group": "LB",
           "shirt_number": 21,
-          "value": 0.22
-        },
-        {
-          "name": "L. Cabrera",
-          "player_id": 2360,
-          "position_group": "CB",
-          "shirt_number": 6,
           "value": 0.19
-        },
-        {
-          "name": "Unai Núñez",
-          "player_id": 2339,
-          "position_group": "CB",
-          "shirt_number": 14,
-          "value": 0.18
         },
         {
           "name": "O. El Hilali",
@@ -147,6 +140,13 @@
           "position_group": "RB",
           "shirt_number": 23,
           "value": 0.18
+        },
+        {
+          "name": "Unai Núñez",
+          "player_id": 2339,
+          "position_group": "CB",
+          "shirt_number": 14,
+          "value": 0.17
         }
       ],
       "unit": null
@@ -155,32 +155,39 @@
       "key": "progressive_passes",
       "rows": [
         {
-          "name": "Edu Expósito",
-          "player_id": 2366,
-          "position_group": "MID",
-          "shirt_number": 8,
-          "value": 127
-        },
-        {
           "name": "O. El Hilali",
           "player_id": 2363,
           "position_group": "RB",
           "shirt_number": 23,
-          "value": 123
-        },
-        {
-          "name": "L. Cabrera",
-          "player_id": 2360,
-          "position_group": "CB",
-          "shirt_number": 6,
-          "value": 102
+          "value": 139
         },
         {
           "name": "Ángel Fortuño",
           "player_id": 2347,
           "position_group": "GK",
           "shirt_number": 1,
-          "value": 95
+          "value": 135
+        },
+        {
+          "name": "Edu Expósito",
+          "player_id": 2366,
+          "position_group": "MID",
+          "shirt_number": 8,
+          "value": 133
+        },
+        {
+          "name": "L. Cabrera",
+          "player_id": 2360,
+          "position_group": "CB",
+          "shirt_number": 6,
+          "value": 125
+        },
+        {
+          "name": "Q. Hartman",
+          "player_id": 4777,
+          "position_group": "CB",
+          "shirt_number": 3,
+          "value": 90
         },
         {
           "name": "M. Dmitrović",
@@ -188,13 +195,6 @@
           "position_group": "GK",
           "shirt_number": 13,
           "value": 87
-        },
-        {
-          "name": "Javi Hernández",
-          "player_id": 2355,
-          "position_group": "MID",
-          "shirt_number": 28,
-          "value": 67
         }
       ],
       "unit": null
@@ -207,7 +207,7 @@
           "player_id": 2355,
           "position_group": "MID",
           "shirt_number": 28,
-          "value": 26
+          "value": 27
         },
         {
           "name": "Edu Expósito",
@@ -221,7 +221,14 @@
           "player_id": 2374,
           "position_group": "W",
           "shirt_number": 24,
-          "value": 15
+          "value": 17
+        },
+        {
+          "name": "Bryan Zaragoza",
+          "player_id": 2130,
+          "position_group": "W",
+          "shirt_number": 15,
+          "value": 16
         },
         {
           "name": "Cala",
@@ -231,17 +238,10 @@
           "value": 15
         },
         {
-          "name": "Bryan Zaragoza",
-          "player_id": 2130,
-          "position_group": "W",
-          "shirt_number": 15,
-          "value": 14
-        },
-        {
-          "name": "Urko González de Zárate",
-          "player_id": 2073,
-          "position_group": "MID",
-          "shirt_number": 4,
+          "name": "O. El Hilali",
+          "player_id": 2363,
+          "position_group": "RB",
+          "shirt_number": 23,
           "value": 10
         }
       ],
@@ -476,18 +476,56 @@
       "xg_for": 1.34,
       "xt_against": 0.907,
       "xt_for": 1.841
+    },
+    {
+      "date": "2026-11-20",
+      "goals_against": 0,
+      "goals_for": 1,
+      "is_home": false,
+      "match_id": 4230,
+      "matchday": 13,
+      "opponent_abbr": "ATH",
+      "opponent_color": "#ff0302",
+      "opponent_crest": "/brand/crests/ath.png",
+      "opponent_name": "Athletic Club",
+      "opponent_short_name": "Athletic",
+      "opponent_team_id": 2,
+      "result": "W",
+      "xg_against": 1.63,
+      "xg_for": 0.38,
+      "xt_against": 1.997,
+      "xt_for": 1.072
+    },
+    {
+      "date": "2026-11-30",
+      "goals_against": 0,
+      "goals_for": 0,
+      "is_home": true,
+      "match_id": 4243,
+      "matchday": 14,
+      "opponent_abbr": "GET",
+      "opponent_color": "#c43a2f",
+      "opponent_crest": "/brand/crests/get.png",
+      "opponent_name": "Getafe CF",
+      "opponent_short_name": "Getafe",
+      "opponent_team_id": 9,
+      "result": "D",
+      "xg_against": 0.44,
+      "xg_for": 1.22,
+      "xt_against": 0.803,
+      "xt_for": 1.624
     }
   ],
   "record": {
-    "drawn": 3,
-    "form_last_5": "DWLLD",
+    "drawn": 4,
+    "form_last_5": "DWDWL",
     "goals_against": 14,
-    "goals_for": 13,
-    "league_position": 13,
+    "goals_for": 14,
+    "league_position": 11,
     "lost": 6,
-    "points": 12,
-    "points_per_match": 1.0,
-    "won": 3
+    "points": 16,
+    "points_per_match": 1.1,
+    "won": 4
   },
   "rolling": {
     "points": [
@@ -530,6 +568,16 @@
         "matchday": 12,
         "xg_difference": -0.454,
         "xt_difference": -0.532
+      },
+      {
+        "matchday": 13,
+        "xg_difference": -0.87,
+        "xt_difference": -0.504
+      },
+      {
+        "matchday": 14,
+        "xg_difference": -0.53,
+        "xt_difference": -0.135
       }
     ],
     "window": 5
@@ -540,7 +588,7 @@
     "label": "2026/2027",
     "matchdays_complete": 7,
     "matchdays_scheduled": 38,
-    "matches_played": 12,
+    "matches_played": 14,
     "slug": "2026-27"
   },
   "team": {

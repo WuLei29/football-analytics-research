@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-11T23:16:51Z",
-  "min_minutes": 270,
+  "generated_at": "2026-12-02T23:57:56Z",
+  "min_minutes": 315,
   "players": [
     {
       "matches": 7,
@@ -18,8 +18,8 @@
       "starts": 7
     },
     {
-      "matches": 5,
-      "minutes": 477,
+      "matches": 7,
+      "minutes": 665,
       "name": {
         "first": "Ángel",
         "full": "Ángel Fortuño",
@@ -30,11 +30,11 @@
       "position_group": "GK",
       "role": "GK",
       "shirt_number": 1,
-      "starts": 5
+      "starts": 7
     },
     {
-      "matches": 9,
-      "minutes": 877,
+      "matches": 11,
+      "minutes": 1065,
       "name": {
         "first": "Leandro",
         "full": "L. Cabrera",
@@ -45,11 +45,11 @@
       "position_group": "CB",
       "role": "CB",
       "shirt_number": 6,
-      "starts": 9
+      "starts": 11
     },
     {
-      "matches": 8,
-      "minutes": 602,
+      "matches": 9,
+      "minutes": 695,
       "name": {
         "first": "Clemens",
         "full": "C. Riedel",
@@ -60,11 +60,26 @@
       "position_group": "CB",
       "role": "CB",
       "shirt_number": 5,
+      "starts": 7
+    },
+    {
+      "matches": 8,
+      "minutes": 643,
+      "name": {
+        "first": "Quilindschy",
+        "full": "Q. Hartman",
+        "last": "Hartman"
+      },
+      "player_id": 4777,
+      "position": "CB",
+      "position_group": "CB",
+      "role": "CB",
+      "shirt_number": 3,
       "starts": 6
     },
     {
-      "matches": 7,
-      "minutes": 479,
+      "matches": 8,
+      "minutes": 488,
       "name": {
         "first": "Unai",
         "full": "Unai Núñez",
@@ -93,8 +108,8 @@
       "starts": 4
     },
     {
-      "matches": 11,
-      "minutes": 1035,
+      "matches": 13,
+      "minutes": 1223,
       "name": {
         "first": "Omar",
         "full": "O. El Hilali",
@@ -105,7 +120,7 @@
       "position_group": "RB",
       "role": "RB",
       "shirt_number": 23,
-      "starts": 11
+      "starts": 13
     },
     {
       "matches": 2,
@@ -123,8 +138,8 @@
       "starts": 1
     },
     {
-      "matches": 10,
-      "minutes": 730,
+      "matches": 12,
+      "minutes": 876,
       "name": {
         "first": "Roger",
         "full": "Roger Hinojo",
@@ -135,26 +150,11 @@
       "position_group": "LB",
       "role": "LB",
       "shirt_number": 21,
-      "starts": 9
+      "starts": 11
     },
     {
-      "matches": 6,
-      "minutes": 464,
-      "name": {
-        "first": "Quilindschy",
-        "full": "Q. Hartman",
-        "last": "Hartman"
-      },
-      "player_id": 4777,
-      "position": "LB",
-      "position_group": "LB",
-      "role": "LB",
-      "shirt_number": 3,
-      "starts": 4
-    },
-    {
-      "matches": 2,
-      "minutes": 163,
+      "matches": 4,
+      "minutes": 308,
       "name": {
         "first": "Alejandro",
         "full": "Alejandro Santiago",
@@ -165,11 +165,11 @@
       "position_group": "LB",
       "role": "LB",
       "shirt_number": 36,
-      "starts": 2
+      "starts": 4
     },
     {
-      "matches": 12,
-      "minutes": 1013,
+      "matches": 13,
+      "minutes": 1035,
       "name": {
         "first": "Edu",
         "full": "Edu Expósito",
@@ -181,6 +181,21 @@
       "role": "MID",
       "shirt_number": 8,
       "starts": 11
+    },
+    {
+      "matches": 10,
+      "minutes": 661,
+      "name": {
+        "first": "Pol",
+        "full": "Pol Lozano",
+        "last": "Lozano"
+      },
+      "player_id": 2362,
+      "position": "CM",
+      "position_group": "MID",
+      "role": "MID",
+      "shirt_number": 10,
+      "starts": 6
     },
     {
       "matches": 9,
@@ -198,23 +213,23 @@
       "starts": 6
     },
     {
-      "matches": 8,
-      "minutes": 473,
+      "matches": 7,
+      "minutes": 330,
       "name": {
-        "first": "Pol",
-        "full": "Pol Lozano",
-        "last": "Lozano"
+        "first": "Rafel",
+        "full": "Rafel Bauzà",
+        "last": "Bauzà"
       },
-      "player_id": 2362,
+      "player_id": 2372,
       "position": "CM",
       "position_group": "MID",
       "role": "MID",
-      "shirt_number": 10,
+      "shirt_number": 26,
       "starts": 4
     },
     {
-      "matches": 7,
-      "minutes": 232,
+      "matches": 8,
+      "minutes": 261,
       "name": {
         "first": "Gabriel",
         "full": "Gabriel Moscardo",
@@ -228,23 +243,8 @@
       "starts": 2
     },
     {
-      "matches": 5,
-      "minutes": 193,
-      "name": {
-        "first": "Rafel",
-        "full": "Rafel Bauzà",
-        "last": "Bauzà"
-      },
-      "player_id": 2372,
-      "position": "CM",
-      "position_group": "MID",
-      "role": "MID",
-      "shirt_number": 26,
-      "starts": 2
-    },
-    {
-      "matches": 12,
-      "minutes": 903,
+      "matches": 14,
+      "minutes": 966,
       "name": {
         "first": "Javi",
         "full": "Javi Hernández",
@@ -258,8 +258,8 @@
       "starts": 11
     },
     {
-      "matches": 9,
-      "minutes": 644,
+      "matches": 11,
+      "minutes": 715,
       "name": {
         "first": "Tyrhys",
         "full": "T. Dolan",
@@ -288,8 +288,8 @@
       "starts": 7
     },
     {
-      "matches": 9,
-      "minutes": 489,
+      "matches": 10,
+      "minutes": 562,
       "name": {
         "first": "Bryan",
         "full": "Bryan Zaragoza",
@@ -300,11 +300,11 @@
       "position_group": "W",
       "role": "W",
       "shirt_number": 15,
-      "starts": 5
+      "starts": 6
     },
     {
-      "matches": 10,
-      "minutes": 324,
+      "matches": 11,
+      "minutes": 337,
       "name": {
         "first": "Marcos",
         "full": "Marcos Fernández",
@@ -318,23 +318,8 @@
       "starts": 1
     },
     {
-      "matches": 3,
-      "minutes": 55,
-      "name": {
-        "first": "Javi",
-        "full": "Javi Puado",
-        "last": "Puado"
-      },
-      "player_id": 2377,
-      "position": "LW",
-      "position_group": "W",
-      "role": "W",
-      "shirt_number": 7,
-      "starts": 0
-    },
-    {
-      "matches": 3,
-      "minutes": 43,
+      "matches": 4,
+      "minutes": 65,
       "name": {
         "first": "Jofre",
         "full": "Jofre Carreras",
@@ -363,8 +348,8 @@
       "starts": 0
     },
     {
-      "matches": 12,
-      "minutes": 1113,
+      "matches": 14,
+      "minutes": 1301,
       "name": {
         "first": "Roberto",
         "full": "Roberto Fernández",
@@ -375,11 +360,11 @@
       "position_group": "ST",
       "role": "ST",
       "shirt_number": 9,
-      "starts": 12
+      "starts": 14
     },
     {
-      "matches": 7,
-      "minutes": 203,
+      "matches": 8,
+      "minutes": 259,
       "name": {
         "first": "Pere",
         "full": "Pere Milla",
@@ -390,6 +375,21 @@
       "position_group": "ST",
       "role": "ST",
       "shirt_number": 11,
+      "starts": 2
+    },
+    {
+      "matches": 5,
+      "minutes": 125,
+      "name": {
+        "first": "Javi",
+        "full": "Javi Puado",
+        "last": "Puado"
+      },
+      "player_id": 2377,
+      "position": "ST",
+      "position_group": "ST",
+      "role": "ST",
+      "shirt_number": 7,
       "starts": 1
     }
   ],

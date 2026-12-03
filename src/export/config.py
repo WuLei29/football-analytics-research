@@ -419,6 +419,10 @@ def club_identity(abbr: str) -> dict[str, str | None]:
 # ---------------------------------------------------------------------------
 
 NETWORK_MIN_COMBINATIONS = 4
+# Passing flows: an arrow needs this many completed open-play passes between
+# two zones. 4 draws ~30 arrows on a typical match (Espanyol, match 3676:
+# 165 directed pairs, 30 at >= 4, 18 at >= 5). Only those pairs ship.
+PASS_FLOW_MIN_PASSES = 4
 PROGRESSION_ARROWS = 30
 # No cap on defensive actions: the block map exports all ~128 of them, so the
 # dashed average line and the marks describe the same set (db.py DEFENCE_SQL).
@@ -553,6 +557,23 @@ KPI_FORMULAS: dict[str, dict[str, Any]] = {
 # map states the cap ("150 DE 1,284 PASES").
 PLAYER_PASS_MAP_MAX = 150          # the most recent passes
 PLAYER_PROGRESSIVE_MAX = 60        # progressive passes, and carries, top by xT
+
+# Pass groups on the player map (pass_groups.py, WEB_DATA §9, 12 Nov 2026).
+# Tuned on Cabrera (CB), Urko (MID) and Dolan (W), 2025/26: with direction
+# weighted x2 the top-5 arrows keep 0.80-0.99 of their members' mean length;
+# top 5 cover 55-65% of all open-play passes and 78-100% of progressive ones.
+PASS_GROUPS_TOP = 5
+PASS_GROUPS_DIRECTION_WEIGHT = 2.0
+PASS_GROUPS_MIN_COHERENCE = 0.75
+PASS_GROUPS_SEED = 20261112
+PASS_GROUPS_RESTARTS = 10
+# All open-play passes: ~1 group per 60 passes, 6-12 groups, from 100 passes.
+# Progressive ones: smaller samples, ~1 per 30, 4-8 groups, from 60 passes
+# (13 of Espanyol's 24 passers in 2025/26 reach it).
+PASS_GROUPS_SPEC = {
+    "passes": {"min_passes": 100, "passes_per_group": 60, "k_range": (6, 12)},
+    "progressive": {"min_passes": 60, "passes_per_group": 30, "k_range": (4, 8)},
+}
 # Key passes, assists, shots, defensive actions and progressive receptions
 # ship in full: dozens a season, not thousands.
 

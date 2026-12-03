@@ -96,6 +96,28 @@ Checkpoints:
   (awk from the `Scanning PRD/<season>` line). Target **0**. Warnings from
   2024-2025 are legacy and expected. Non-zero means a squad is missing or
   stale: go back to step 2, re-run squads, then `--reprocess` again.
+- **Every "not found" warning gets classified, every run** (do not stop at the
+  count). Run, with the lineups log as input:
+
+  ```bash
+  .venv/Scripts/python.exe -I .claude/skills/weekend-update/missing_players.py /tmp/lineups.log 2026-2027
+  ```
+
+  It prints, per player, the club (name + `contestantId`), the match date and
+  `UNUSED` / `PLAYED`, and ends with the list of clubs whose squad to download.
+  - **UNUSED** (never took part, no events): only the bench row in
+    `match_lineups` is missing. Events are safe to run. Report the clubs, and
+    after the user downloads those squads run squads, then
+    `load_match_lineups.py --reprocess` (adds missing rows only).
+  - **PLAYED** (has events): **stop before step 4.** Events are never reloaded
+    for a loaded match, so their actions would load with NULL `player_id` and
+    only a destructive truncate + reprocess would fix it. Squads first.
+  - The `Scanning  PRD/<season>` log line has **two spaces**; an awk/grep on a
+    single space silently matches nothing and reports a false "0 warnings".
+    Filter by line number or use the script.
+  - Before downloading squads for only some clubs, check how the squad diff
+    treats a partial snapshot folder (it may close the other clubs' players);
+    when unsure, download all 20.
 - Squads log is quiet on success. A `Transaction rolled back` / traceback is a
   failure. (Fixed 2 Nov 2026: `close_squad_entries` used `execute_values` on an
   `UPDATE` with four placeholders; it only runs when a player has left a squad.)

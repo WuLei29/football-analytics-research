@@ -26,6 +26,7 @@ import type {
   PlayerKpi,
   PlayerMatch,
   PlayerMaps,
+  PassGroupSet,
   PassRow,
   CarryRow,
   ReceptionRow,
@@ -172,6 +173,28 @@ export interface DefenceMark {
   s: number | null;
 }
 
+/** A season pass group as the selection sees it: recounted from its members. */
+export interface GroupView {
+  /** Index in the export's group list: the stable "type 1..5". */
+  rank: number;
+  x: number;
+  y: number;
+  end_x: number;
+  end_y: number;
+  /** Members in the selected matches, in time order. */
+  members: PassRow[];
+  completed: number;
+  progressive: number;
+  /** Mean length of the members, metres. */
+  length: number;
+}
+
+export interface GroupsView {
+  groups: GroupView[];
+  /** Open-play passes of this kind in the selection, grouped or not. */
+  eligible: number;
+}
+
 /** What the event map draws for the selection, caps applied. */
 export interface MapView {
   /** The `caps.passes` most recent passes. */
@@ -189,6 +212,9 @@ export interface MapView {
   touches: TouchRow[];
   shots: PlayerMaps["shots"];
   defence: DefenceMark[];
+  /** Season pass groups recounted for the selection; null below the
+      export's minimum (the map then has no "Grupos" display). */
+  groups: { passes: GroupsView | null; progressive: GroupsView | null };
   /** Totals behind each capped list ("150 DE 1,284 PASES"). */
   counts: {
     passes: number;
@@ -207,6 +233,36 @@ function topByXt<T extends PassRow | CarryRow>(rows: T[], n: number): T[] {
     .sort((a, b) => (b.row[6] ?? -Infinity) - (a.row[6] ?? -Infinity) || a.i - b.i)
     .slice(0, n)
     .map((e) => e.row);
+}
+
+/** Recount one kind of season groups over the selected matches. */
+function groupsView(set: PassGroupSet | null, rows: PassRow[], idx: Set<number> | null): GroupsView | null {
+  if (set === null) return null;
+  const members: PassRow[][] = set.groups.map(() => []);
+  let eligible = 0;
+  set.of.forEach((g, i) => {
+    if (g === null || !keep(idx, rows[i][5])) return;
+    eligible += 1;
+    if (g >= 0) members[g].push(rows[i]);
+  });
+  const groups = set.groups
+    .map((g, rank): GroupView => {
+      const ms = members[rank];
+      const length = ms.reduce((a, r) => a + Math.hypot(r[2] - r[0], r[3] - r[1]), 0) / (ms.length || 1);
+      return {
+        rank,
+        x: g.x,
+        y: g.y,
+        end_x: g.end_x,
+        end_y: g.end_y,
+        members: ms,
+        completed: ms.filter((r) => (r[4] & PASS_FLAG.completed) !== 0).length,
+        progressive: ms.filter((r) => (r[4] & PASS_FLAG.progressive) !== 0).length,
+        length,
+      };
+    })
+    .filter((g) => g.members.length > 0);
+  return { groups, eligible };
 }
 
 function zoneSums(rows: [number, number, number][], idx: Set<number> | null) {
@@ -241,6 +297,11 @@ export function mapView(file: PlayerFile, idx: Set<number> | null): MapView {
     defence: maps.defence
       .filter((r: DefenceRow) => keep(idx, r[5]))
       .map(([type, x, y, won, minute, m, s]) => ({ type, x, y, outcome: won ? "won" : "lost", minute, m, s })),
+    // Older files have no groups: treat as below the minimum.
+    groups: {
+      passes: groupsView(maps.pass_groups?.passes ?? null, maps.passes, idx),
+      progressive: groupsView(maps.pass_groups?.progressive ?? null, maps.passes, idx),
+    },
     counts: {
       passes: passes.length,
       progressive: progressiveAll.length,

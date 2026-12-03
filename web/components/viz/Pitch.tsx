@@ -51,6 +51,9 @@ interface PitchProps {
   /** Draw a light halo under every marking — see `PitchLines`. */
   cased?: boolean;
   className?: string;
+  /** Crop to part of the pitch (same user units as `PITCH_VIEWBOX`). Used by
+      the lab's lane charts, which show one third with its goal. */
+  viewBox?: string;
   /** Announced to screen readers in place of the drawing. */
   title: string;
 }
@@ -63,11 +66,12 @@ export function Pitch({
   lineOpacity = 1,
   cased = false,
   className,
+  viewBox,
   title,
 }: PitchProps) {
   return (
     <svg
-      viewBox={PITCH_VIEWBOX[orientation]}
+      viewBox={viewBox ?? PITCH_VIEWBOX[orientation]}
       width="100%"
       className={className}
       style={{ display: "block" }}

@@ -10,6 +10,99 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 2 Dec 2026 — Weekend update, 2026-27 up to match 4243 (+22 matches)
+
+Squads were skipped on purpose (not downloaded this weekend).
+- `load_matches` +22 (546 -> 568); lineups `--reprocess` 568 ok. **8 "player
+  not found" warnings, 6 players** (Espanyol 1, Getafe 2, Sevilla 3). All six
+  are **unused substitutes** (no events), so no NULL `player_id` on any action;
+  only their bench rows in `match_lineups` are missing until squads are loaded.
+- Events loaded 22, failed 0 (617 shots scored); sequences 22 matches; gold
+  `team_match_stats` 1,136 rows. Gates G1-G4, G8, G11 hold (goals 1,555, xG
+  1,500.25, passes 547,796); G6 `save_pct > 1` 8 -> 15 (known, §9.7).
+- Export 110 files; the diff also carries the uncommitted `flows` field
+  (`src/export/pass_groups.py`) on every match file.
+- `weekend-update` skill: step 3 now classifies each "player not found" as
+  used / unused and names the club to download.
+
+## 13 Nov 2026 — Laboratorio demo, second pass (author's review)
+
+All on `/demo/laboratorio` (invented data, not linked from the nav).
+- **Landing + two pages.** `/demo/laboratorio` is now a chooser (cards:
+  Análisis de un equipo, Comparar dos muestras, Laboratorio de secuencias as
+  "Próximamente"); `/equipo` reads one sample against the 20 clubs, `/comparar`
+  is the A/B page with the ready-made comparisons. The old single page with a
+  "La Liga / Otra muestra" switch is gone.
+- **Docked nav.** `PillNav docked`: a full-width bar fixed to the top for the
+  lab pages (DESIGN.md "Navigation"). The sample controls no longer stick;
+  a thin strip (sample in one line + chapter tabs) sticks under the bar.
+- **Multi-season samples.** A sample takes one or more seasons; named periods
+  can cross a summer (demo: "Entrenador A" = 2025/26 + J1–6 of 2026/27).
+  "Elegir partidos" lists each season with Todos / Ninguno / Ocultar.
+  League reference on the team page: the 20 clubs over the same seasons.
+- **Charts.** Scatters show club crests on the team page (A/B dots when
+  comparing). "El camino de la temporada" is cumulative points vs cumulative
+  xP vs league pace with a result strip (team), or running points per match
+  from match 3 of each sample (comparison). 1.7 is a thirds pitch (a bar per
+  third, a shot bar by the goal); 1.8 and 1.9 are lane pitches (one third,
+  five lanes, a bar per lane on the crossing line). Home / away is a 3×3
+  matrix of cards with a verdict accent against the league's venue mean.
+  The style fingerprint has a colour key (blue = style trait, no verdict).
+- **Definitions on hover / keyboard focus** (Escape closes); the "Mostrar
+  todas las definiciones" switch is removed.
+- `Pitch` gained an optional `viewBox` (crop to part of the pitch).
+- Checked: typecheck, build (117 pages), Playwright at 1440 and 390 px: no
+  horizontal overflow, no page errors (one 404 that `/demo` also logs).
+
+## 12 Nov 2026 — Pass groups on screen 03; open-play pass network
+
+**Pass groups.** The player map's Pases and Progresivos modes open on
+"Grupos": the season's five most repeated kinds of open-play pass, one arrow
+each; a click shows that type's passes. Replaces "the 150 most recent / the 60
+best" as the first view (the raw map stays under "Todos").
+- Method (`src/export/pass_groups.py`, tests in `tests/test_pass_groups.py`):
+  k-means on `(x, y, 2·dx, 2·dy)`, fixed seed, best of 10; top 5 with mean
+  arrow ≥ 0.75 of the members' mean length. Prototype first on Cabrera (CB),
+  Urko (MID), Dolan (W): on raw end points two of Dolan's groups were 2 m stubs
+  of 12 m passes (coherence 0.48); direction ×2 lifted the shown groups to
+  0.80–0.99, and the floor skips the clouds left (2 of Dolan's, 78 and 71 passes).
+- Cabrera 2025/26: top 5 cover 940 of 1,445 open-play passes (65 %), the fifth
+  his long ball over midfield (120, 48 % completed); progressive 294 of 376
+  (78 %). Dolan's crosses: 68 passes, 25 % completed.
+- 20 of 25 Espanyol 2025/26 players get pass groups (≥ 100 open-play passes),
+  13 progressive groups (≥ 60). +~11 KB per player file. A 3-match filter on
+  Cabrera recounts to 22 / 23 / 14 / 9 / 10 = 78 of 111, equal to a count from
+  the file.
+
+**Pass network: open play.** `NETWORK_EDGES_SQL` reads `gold.pass_receptions`
+(`restart IS NULL`) instead of a match-wide `lead()` over `silver.events`.
+Over 88 Espanyol matches: 1,986 → 1,861 drawn XI edges, 17,181 → 15,311
+passes on them; 177 edges dropped, 52 added. Match 3676: 31 → 31 (a
+keeper–defender edge of 5 goal kicks gone). Caption says "en juego abierto".
+
+## 12 Nov 2026 — Passing flows on screen 02
+
+New block mode: zone-to-zone **passing flows**, player-agnostic, beside the
+pass network (switch "Red de pases / Flujos"). Motivation: in Espanyol v
+Deportivo (match 3676) the wingers swapped flanks mid-match, so their network
+nodes averaged into the middle.
+
+- Definition: completed open-play passes from `gold.pass_receptions`
+  (`restart IS NULL`), start zone → pass-end zone, pairs with ≥ 4 drawn
+  (`PASS_FLOW_MIN_PASSES`). Export key `flows` (WEB_DATA §7.1), additive.
+- Match 3676: 465 completed passes in silver, 464 with a resolved receiver,
+  422 open play (27 throw-ins, 9 free kicks, 3 goal kicks, 2 corners,
+  1 kick-off left out), 53 same-zone, 165 directed pairs, **30 drawn**;
+  the page draws 30.
+- Over Espanyol's 50 match files: median ~12 arrows, max 35, one match with 0
+  (988, 126 open-play passes; the empty note shows).
+- ~3.3 KB per match file. Shipping all pairs would have cost ~36 KB on a
+  ~480 KB file, so only drawn pairs ship.
+- Component `viz/PassFlows` + `match/NetworkFlows`; `ZoneGrid` exported from
+  `ZoneHeatmap`; new fixed-size marker `viz-arrow-flow` in `VizDefs`.
+- Found on the way: the pass network counted restarts and lost contested
+  receptions; fixed the same day (entry above).
+
 ## 11 Nov 2026 — Weekend update: 2026/27 up to 546 matches (+10)
 
 Repo moved from OneDrive to `C:\Users\Usuario\dev` before the run; the `.venv`

@@ -521,17 +521,21 @@ def fetch_network_nodes(conn, match_id: int, team_id: int) -> list[dict[str, Any
     return _rows(conn, NETWORK_NODES_SQL, {"match_id": match_id, "team_id": team_id})
 
 
-# The receiver of a pass is not a column: it is the next event of the same team
-# in (json_index, event_id) order, which after a completed pass is the
-# receiving player's own touch or carry.
+# OPEN-PLAY completed passes from gold.pass_receptions (12 Nov 2026). Before,
+# this read silver.events with a match-wide lead(): every completed pass,
+# restarts included (a goalkeeper-defender edge of 5 was all goal kicks), and
+# a pass followed by an opponent's Attempted Tackle / Challenge before the
+# receiver's touch was dropped. pass_receptions resolves the receiver on the
+# team's own stream and carries `restart`. Before/after over 88 Espanyol
+# matches: 1,986 -> 1,861 drawn XI edges, 17,181 -> 15,311 passes on them.
 NETWORK_EDGES_SQL = """
 WITH ev AS (
-    SELECT team_id, player_id, event_type, outcome, value_assist,
-           lead(player_id) OVER w AS next_player,
-           lead(team_id)   OVER w AS next_team
-    FROM silver.events
-    WHERE match_id = %(match_id)s
-    WINDOW w AS (ORDER BY json_index, event_id)
+    SELECT pr.team_id, pr.passer_id AS player_id, pr.receiver_id AS next_player,
+           e.value_assist
+    FROM gold.pass_receptions pr
+    JOIN silver.events e ON e.event_id = pr.pass_event_id
+    WHERE pr.match_id = %(match_id)s
+      AND pr.restart IS NULL
 )
 SELECT least(player_id, next_player)    AS player_a,
        greatest(player_id, next_player) AS player_b,
@@ -553,11 +557,6 @@ SELECT least(player_id, next_player)    AS player_a,
                           AND value_assist = '16') AS assists_ba
 FROM ev
 WHERE team_id = %(team_id)s
-  AND event_type = 'Pass'
-  AND outcome = 'success'
-  AND next_team = %(team_id)s
-  AND player_id IS NOT NULL
-  AND next_player IS NOT NULL
   AND next_player <> player_id
 GROUP BY 1, 2
 HAVING count(*) >= %(min_combinations)s
@@ -654,6 +653,31 @@ ORDER BY z.zone_id
 
 def fetch_xt_zones(conn, match_id: int, team_id: int) -> list[dict[str, Any]]:
     return _rows(conn, XT_ZONES_SQL, {"match_id": match_id, "team_id": team_id})
+
+
+# Passing flows (WEB_DATA §7.1, 12 Nov 2026): completed OPEN-PLAY passes counted
+# from the zone the pass starts in to the zone it arrives in, whoever passed.
+# gold.pass_receptions is the source because it already is "one completed pass
+# with a resolved receiver" and carries `restart` (NULL = open play: no kick-off,
+# corner, throw-in, goal kick or free kick). The origin zone goes through
+# gold.zone_id, the same helper that wrote rx_zone_id, so the two ends cannot
+# disagree on a boundary. match._flows keeps the pairs with
+# n >= PASS_FLOW_MIN_PASSES; same-zone passes are counted, not drawn.
+PASS_FLOWS_SQL = """
+SELECT gold.zone_id(pr.pass_x, pr.pass_y) AS from_zone,
+       pr.rx_zone_id                      AS to_zone,
+       count(*)                           AS n
+FROM gold.pass_receptions pr
+WHERE pr.match_id = %(match_id)s
+  AND pr.team_id = %(team_id)s
+  AND pr.restart IS NULL
+GROUP BY 1, 2
+ORDER BY n DESC, 1, 2
+"""
+
+
+def fetch_pass_flows(conn, match_id: int, team_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, PASS_FLOWS_SQL, {"match_id": match_id, "team_id": team_id})
 
 
 # `minute`, `player_name` and `sequence_id` feed the arrows' hover card and
@@ -932,7 +956,13 @@ SELECT e.match_id, e.minute, e.sequence_id, e.x, e.y, e.end_x, e.end_y, e.xt,
        e.outcome = 'success'                       AS completed,
        gold.is_progressive(e.x, e.y, e.end_x, e.end_y) AS progressive,
        e.value_assist IN ('13', '14', '15')        AS key_pass,
-       e.value_assist = '16'                       AS assist
+       e.value_assist = '16'                       AS assist,
+       -- Kick-off, corner, throw-in, goal kick, free kick: the qualifiers
+       -- gold.pass_receptions.restart reads. Pass groups use open play only.
+       COALESCE(e.raw_data -> 'qualifier' @> ANY (ARRAY[
+           '[{{"qualifierId": 279}}]', '[{{"qualifierId": 6}}]',
+           '[{{"qualifierId": 107}}]', '[{{"qualifierId": 124}}]',
+           '[{{"qualifierId": 5}}]']::jsonb[]), false)  AS restart
 {_PLAYER_EVENTS_FROM}
   AND e.event_type = 'Pass'
   AND e.x IS NOT NULL AND e.end_x IS NOT NULL
