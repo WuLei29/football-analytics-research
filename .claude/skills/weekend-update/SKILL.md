@@ -115,9 +115,14 @@ Checkpoints:
   - The `Scanning  PRD/<season>` log line has **two spaces**; an awk/grep on a
     single space silently matches nothing and reports a false "0 warnings".
     Filter by line number or use the script.
-  - Before downloading squads for only some clubs, check how the squad diff
-    treats a partial snapshot folder (it may close the other clubs' players);
-    when unsure, download all 20.
+  - **A snapshot folder with only some clubs is safe** (checked in
+    `src/silver/squads/` on 2 Dec 2026). The loader works one file = one club:
+    the idempotency key, the active-squad lookup, the departures `UPDATE` and
+    the shirt-number `UPDATE` are all scoped to `(source_team_id, season)`, so
+    clubs with no file in the new folder are not touched. Rules: use a **new
+    date folder** (same club + season + date is skipped as already processed),
+    and each file must be that club's **complete** squad (any player missing
+    from the file is closed as departed, with the folder date as `end_date`).
 - Squads log is quiet on success. A `Transaction rolled back` / traceback is a
   failure. (Fixed 2 Nov 2026: `close_squad_entries` used `execute_values` on an
   `UPDATE` with four placeholders; it only runs when a player has left a squad.)
