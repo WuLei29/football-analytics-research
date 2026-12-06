@@ -186,6 +186,7 @@ src/
     build_sequences.sql           #   gold.sequences + gold.sequence_players
     phases.py                     #   Zone x tempo state machine (pure transform, no SQL)
     sequence_phases.py            #   Phase segments + the eleven has_* flags
+    build_plays.sql               #   gold.plays: sequences grouped into plays + the tipo de jugada (md/GOLD_PLAYS.md)
     build_team_match_stats.sql    #   gold.team_match_stats
     build_team_season_stats.sql   #   gold.team_season_stats (+ league_position pass)
     build_player_match_stats.sql  #   gold.player_match_stats
@@ -365,6 +366,13 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   `formation_slot_positions` (seeded), `pass_receptions`,
   `match_game_states` + view `team_game_states`. Manual and row counts:
   `md/GOLD_LAYER.md §9` (§9.4).
+- **Plays and the tipo de jugada (6 Dec 2026, live)**: `gold.plays` groups
+  sequences the opponent never took the ball off into plays and gives each
+  ONE label from a decision tree (`play_type`); `gold.sequences.play_id` /
+  `is_second_play` (the segunda jugada). The site's `sequences[].kind` reads it. **"Fases del juego"
+  (segments, `phases-of-play`) and "Tipo de jugada" (plays) are two
+  vocabularies; never label one with the other's words.** Spec, decisions and
+  measurements: `md/GOLD_PLAYS.md`.
 - **Visual redesign done (24 Oct 2026, branch `redesign/visual-world`)**: the
   whole site is in the "Pizarra" world (`DESIGN.md`): landing, screen 01,
   match list, screen 02, screen 03 and `/demo`. The handoff route group, its

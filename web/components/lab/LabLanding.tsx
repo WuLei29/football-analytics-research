@@ -111,7 +111,7 @@ const TOOLS: Tool[] = [
     title: "Laboratorio de secuencias",
     question: "¿Cómo son sus jugadas, de principio a fin?",
     text: "Las posesiones de la muestra, filtradas por cómo empiezan, por dónde pasan y cómo acaban, abiertas acción por acción.",
-    choices: ["Tipo de ataque", "Zona de inicio y de final", "Jugadores que intervienen"],
+    choices: ["Tipo de jugada", "Zona de inicio y de final", "Jugadores que intervienen"],
     href: null,
     cta: "Próximamente",
     art: <SequenceArt />,

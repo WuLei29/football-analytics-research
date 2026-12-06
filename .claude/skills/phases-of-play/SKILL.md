@@ -21,6 +21,15 @@ on `gold.sequences`). This file is the design spec. Where it differs from the
 code or `md/GOLD_LAYER.md §4.1.6`, the code and GOLD_LAYER win, and this file
 gets fixed.
 
+> **Fases del juego ≠ tipo de jugada (6 Dec 2026).** The phases here describe
+> *stretches* of a sequence (several per sequence). The one-label-per-play
+> **tipo de jugada** (Contraataque, Robo alto, Ataque directo, Ataque
+> posicional…) is a separate decision tree over plays, `gold.plays.play_type`,
+> specified in `md/GOLD_PLAYS.md`. It reads this skill's flags
+> (`has_set_piece`, `has_counter_attack`, `has_high_transition`) but never
+> relabels a phase. On the site the two are named "Fases del juego" and "Tipo
+> de jugada" and never share a list.
+
 ---
 
 ## 1. Core Concept

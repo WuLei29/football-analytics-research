@@ -28,12 +28,15 @@ export interface SequenceEntry {
   /** `gold.sequences.primary_phase`, e.g. `"fast_attacking"`. */
   primary_phase: string;
   /**
-   * The row's title — the export's priority ladder over the phase flags
-   * (WEB_DATA §7.6): `counter_attack`, `high_transition`, `corner`,
-   * `throw_in`, `free_kick`, `direct_long`, `positional`, `buildup`, `fast`.
+   * The row's title — the tipo de jugada of the chain's play,
+   * `gold.plays.play_type` (WEB_DATA §7.6, md/GOLD_PLAYS.md §3): `penalty`,
+   * `direct_free_kick`, `corner`, `free_kick`, `throw_in`, `counter_attack`,
+   * `high_regain`, `direct_long`, `direct_attack`, `positional`, `no_arrival`.
    * Optional so files exported before 21 Sep 2026 fall back to the phase.
    */
   kind?: string | null;
+  /** The chain continues an earlier chain of its play (the segunda jugada). */
+  second_play?: boolean;
   /** `gold.sequences.outcome`, e.g. `"shot_saved"`. */
   outcome: string;
   /**
@@ -64,6 +67,7 @@ export function sequenceEntry(s: Omit<MatchSequence, "rank">, context?: string):
     sequence_id: s.sequence_id,
     primary_phase: s.primary_phase ?? "chaotic",
     kind: s.kind,
+    second_play: s.second_play ?? false,
     outcome: s.outcome ?? "turnover",
     start_kind: s.start_kind,
     end_action: s.end_action,

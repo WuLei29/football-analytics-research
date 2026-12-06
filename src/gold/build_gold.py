@@ -47,6 +47,7 @@ SEED_DIR = PROJECT_ROOT / "sql" / "seed"
 DDL_FILES = [
     DDL_DIR / "gold_functions.sql",
     DDL_DIR / "gold_sequences.sql",
+    DDL_DIR / "gold_plays.sql",       # references gold.sequences
     DDL_DIR / "gold_teams.sql",
     DDL_DIR / "gold_players.sql",
     DDL_DIR / "gold_receptions.sql",
@@ -62,6 +63,9 @@ STEP_ORDER = [
     "game_states",
     "sequences",
     "sequence_phases",
+    # Plays group the sequences and label them with the tipo de jugada
+    # (md/GOLD_PLAYS.md). The tree reads the phase flags, so after them.
+    "plays",
     "team_match_stats",
     "team_season_stats",
     # Before the player build since 15 Oct 2026: player_match_stats counts
@@ -146,6 +150,20 @@ def _check_sequences(cur) -> str | None:
 def _check_sequence_phases(cur) -> str | None:
     if _count(cur, "gold.sequences") == 0:
         return "gold.sequences is empty. Run --step sequences first."
+    return None
+
+
+def _check_plays(cur) -> str | None:
+    # The tree reads has_set_piece / has_counter_attack / has_high_transition.
+    # Before the phase pass they are all FALSE, which would label every set
+    # piece and counter as open play: plausible-looking and wrong.
+    if _count(cur, "gold.sequences") == 0:
+        return "gold.sequences is empty. Run --step sequences first."
+    if _count(cur, "gold.sequence_phase_segments") == 0:
+        return (
+            "gold.sequence_phase_segments is empty. The tipo de jugada reads "
+            "the phase flags (md/GOLD_PLAYS.md §3). Run --step sequence_phases first."
+        )
     return None
 
 
@@ -284,6 +302,17 @@ def step_sequence_phases(conn, args) -> str:
     )
 
 
+def step_plays(conn, args) -> str:
+    params = {"match_ids": args.match_ids}
+    with conn.cursor() as cur:
+        _run_sql_file(cur, SQL_DIR / "build_plays.sql", params)
+        n_plays = _count(cur, "gold.plays")
+        cur.execute("SELECT count(*) FROM gold.sequences WHERE is_second_play")
+        n_second = cur.fetchone()[0]
+    conn.commit()
+    return f"gold.plays {n_plays:,} rows | {n_second:,} sequences are a segunda jugada"
+
+
 def step_team_match_stats(conn, args) -> str:
     params = {"match_ids": args.match_ids}
     with conn.cursor() as cur:
@@ -369,6 +398,7 @@ STEPS = {
     "game_states": (step_game_states, _check_game_state_columns),
     "sequences": (step_sequences, _check_sequences),
     "sequence_phases": (step_sequence_phases, _check_sequence_phases),
+    "plays": (step_plays, _check_plays),
     "team_match_stats": (step_team_match_stats, _check_team_match_stats),
     "team_season_stats": (step_team_season_stats, _check_team_season_stats),
     "player_match_stats": (step_player_match_stats, _check_player_match_stats),

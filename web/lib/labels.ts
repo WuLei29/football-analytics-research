@@ -407,23 +407,30 @@ export function sequencePhase(key: string): string {
 }
 
 /**
- * `sequences[].kind` (WEB_DATA §7.6, 21 Sep 2026) — the title of a list row.
- * A priority ladder the export walks over the gold phase flags: how the ball
- * was won, then the restart it came from, then a long ball, then where the
- * possession settled. `primary_phase` (the biggest segment) stays in the file
- * but no longer names the row.
+ * The TIPO DE JUGADA — `gold.plays.play_type`, shipped as `sequences[].kind`
+ * (WEB_DATA §7.6). One label per play, from the decision tree of
+ * md/GOLD_PLAYS.md §3: how the play started (restart, then regain), then what
+ * it did (an early long ball, then reaching the final third with ≤ 5 or ≥ 6
+ * passes). The site's other sequence vocabulary, the FASES DEL JUEGO, is
+ * `sequencePhase` above: segments, several per chain. Since 6 Dec 2026; it
+ * replaced the export's ladder over the phase flags (21 Sep 2026).
  */
 const sequenceKindLabels: Record<string, string> = {
-  counter_attack: "Contraataque",
-  high_transition: "Transición rápida",
+  penalty: "Penalti",
+  direct_free_kick: "Falta directa",
   corner: "Córner",
-  throw_in: "Saque de banda directo",
   free_kick: "Falta al área",
+  throw_in: "Saque de banda al área",
+  counter_attack: "Contraataque",
+  high_regain: "Robo alto",
   direct_long: "Juego directo",
+  direct_attack: "Ataque directo",
   positional: "Ataque posicional",
-  buildup: "Salida de balón",
-  fast: "Ataque rápido",
+  no_arrival: "Sin llegada",
 };
+
+/** Every tipo de jugada key, in the tree's order (GOLD_PLAYS.md §3). */
+export const PLAY_TYPE_ORDER = Object.keys(sequenceKindLabels);
 
 export function sequenceKind(key: string): string {
   return label(sequenceKindLabels, key);
@@ -839,6 +846,11 @@ export const matchExplorer = {
   /* The chain card. */
   chainEmpty: "No hay jugadas de tres o más acciones en este partido.",
   chainMeta: (clock: string, ending: string) => `${clock} · ${ending}`,
+  /**
+   * The segunda jugada tag on a chain that continues an earlier chain of its
+   * play (a rebound, a second ball): GOLD_PLAYS.md §2.
+   */
+  secondPlay: "Segunda jugada",
   chainActions: (n: number) => `Acción por acción (${n})`,
   chainActionLine: (clock: string | null, what: string, who: string | null) =>
     [clock, who ? `${what} · ${who}` : what].filter(Boolean).join(" · "),

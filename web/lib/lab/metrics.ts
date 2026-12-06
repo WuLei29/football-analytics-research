@@ -261,19 +261,6 @@ export const CHAPTERS: { key: Chapter; label: string; question: string }[] = [
   { key: "marcador", label: "Marcador", question: "¿Cómo cambia según el resultado?" },
 ];
 
-export const PHASE_LABEL: Record<string, string> = {
-  buildup: "Salida elaborada",
-  fast_buildup: "Salida rápida",
-  midblock: "Progresión en campo medio",
-  fast_midblock: "Campo medio rápido",
-  attacking: "Ataque en último tercio",
-  fast_attacking: "Último tercio rápido",
-  counter_attack: "Contraataque",
-  high_transition: "Transición alta",
-  direct_long: "Juego directo",
-  set_piece: "Balón parado",
-};
-
 export const SP_LABEL: Record<string, string> = {
   corner: "Córners",
   fk_indirect: "Faltas indirectas",

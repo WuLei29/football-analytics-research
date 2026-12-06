@@ -190,6 +190,26 @@ sweeper actions, `gk_long_ball_pct`.
   traps are in the `phases-of-play` skill and `md/GOLD_SEQUENCES.md`.
   `sequence_number` is per **team**. `sequence_id` renumbers on every rebuild,
   so quote kick-off time instead. Style analysis filters `event_count ≥ 3`.
+- **Play (jugada)** = one or more consecutive sequences of a team that the
+  opponent never took the ball off (a rebound, a second ball after a short
+  clearance). The opponent "had the ball" if it attempted a pass, carry,
+  take-on or shot, was dispossessed, its keeper held it, there was a drop
+  ball, or its clearance landed in our half. `gold.plays`;
+  `gold.sequences.play_id`. Spec: `md/GOLD_PLAYS.md` §2.
+- **Tipo de jugada** = one label per play from a decision tree (how it
+  started, then what it did): Penalti, Falta directa, Córner, Falta al área,
+  Saque de banda al área, Contraataque, Robo alto, Juego directo, Ataque
+  directo (reaches the final third with ≤ 5 passes), Ataque posicional (≥ 6
+  passes), Sin llegada. `gold.plays.play_type`; `GOLD_PLAYS.md` §3. **Not** a
+  phase of play: the **fases del juego** are segments, several per sequence
+  (`phases-of-play`). Never label one with the other's words.
+- **Segunda jugada** = a sequence that continues an earlier sequence of its
+  play (`gold.sequences.is_second_play`); per play `second_play_shot_count`,
+  `second_play_xg`. About 32% of league xG (2025/26).
+- **xG of a play**: totals use Σ xG (`gold.plays.xg`, reconciles with team
+  xG); the value of ONE play is 1 − Π(1 − xG) (`gold.plays.xg_play`), since a
+  rebound exists only because the first shot missed. "Plays ending in a shot"
+  is not the same count as "shots".
 
 ## 6. Model values
 

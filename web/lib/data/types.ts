@@ -534,12 +534,18 @@ export interface MatchSequence {
   end_action: string | null;
   primary_phase: string | null;
   /**
-   * The row title (WEB_DATA §7.6, `match.py::sequence_kind`): the priority
-   * ladder over the phase flags. Mirrored here on 2 Nov 2026 — the export had
-   * written it since 21 Sep, but the type and `sequenceEntry` dropped it, so
-   * every row fell back to `primary_phase`.
+   * The row title (WEB_DATA §7.6): the tipo de jugada of the PLAY the chain
+   * belongs to, `gold.plays.play_type` (md/GOLD_PLAYS.md §3, since 6 Dec 2026;
+   * before, the export's own ladder over the phase flags). Optional because
+   * fixtures and files exported before 21 Sep 2026 lack it.
    */
   kind?: string | null;
+  /**
+   * The segunda jugada flag (6 Dec 2026): the chain continues an earlier
+   * chain of the same play, after an opponent touch that never gave them the
+   * ball (GOLD_PLAYS.md §2). Optional for the same reason as `kind`.
+   */
+  second_play?: boolean;
   final_third_entry: boolean;
   penalty_box_entry: boolean;
   ends_in_shot: boolean;

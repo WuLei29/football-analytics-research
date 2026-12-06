@@ -741,19 +741,21 @@ def fetch_defensive_actions(conn, match_id: int, team_id: int
     return _rows(conn, DEFENCE_SQL, {"match_id": match_id, "team_id": team_id})
 
 
+# `play_type` is the tipo de jugada of the play the chain belongs to
+# (md/GOLD_PLAYS.md §3); a LEFT JOIN so a gold built without the `plays`
+# step reaches match.py as a NULL and fails there loudly, not as a missing row.
 SEQUENCES_SQL = """
-SELECT sequence_id, period, start_minute, start_second, duration_seconds,
-       event_count, pass_count, shot_count, xt, xg, vaep,
-       start_zone, start_trigger, outcome, primary_phase,
-       final_third_entry, penalty_box_entry,
-       sequence_type,
-       has_counter_attack, has_high_transition, has_set_piece, has_direct_long,
-       has_buildup, has_midblock, has_attacking
-FROM gold.sequences
-WHERE match_id = %(match_id)s
-  AND team_id = %(team_id)s
-  AND event_count >= %(min_events)s
-ORDER BY xt DESC NULLS LAST, start_minute, start_second, start_event_id
+SELECT s.sequence_id, s.period, s.start_minute, s.start_second, s.duration_seconds,
+       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.vaep,
+       s.start_zone, s.start_trigger, s.outcome, s.primary_phase,
+       s.final_third_entry, s.penalty_box_entry,
+       p.play_type, s.is_second_play
+FROM gold.sequences s
+LEFT JOIN gold.plays p ON p.play_id = s.play_id
+WHERE s.match_id = %(match_id)s
+  AND s.team_id = %(team_id)s
+  AND s.event_count >= %(min_events)s
+ORDER BY s.xt DESC NULLS LAST, s.start_minute, s.start_second, s.start_event_id
 """
 
 
@@ -1151,17 +1153,16 @@ def fetch_player_sequence_index(conn, cs_id: int, team_id: int, player_id: int,
 # matches: the season top lists ship in full so the default view needs no
 # fetch.
 PLAYER_SEQUENCE_ROWS_SQL = """
-SELECT sequence_id, match_id, period, start_minute, start_second, duration_seconds,
-       event_count, pass_count, shot_count, xt, xg, vaep,
-       start_zone, start_trigger, outcome, primary_phase,
-       final_third_entry, penalty_box_entry,
-       sequence_type,
-       has_counter_attack, has_high_transition, has_set_piece, has_direct_long,
-       has_buildup, has_midblock, has_attacking
-FROM gold.sequences
-WHERE team_id = %(team_id)s
-  AND sequence_id = ANY(%(sequence_ids)s)
-ORDER BY sequence_id
+SELECT s.sequence_id, s.match_id, s.period, s.start_minute, s.start_second, s.duration_seconds,
+       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.vaep,
+       s.start_zone, s.start_trigger, s.outcome, s.primary_phase,
+       s.final_third_entry, s.penalty_box_entry,
+       p.play_type, s.is_second_play
+FROM gold.sequences s
+LEFT JOIN gold.plays p ON p.play_id = s.play_id
+WHERE s.team_id = %(team_id)s
+  AND s.sequence_id = ANY(%(sequence_ids)s)
+ORDER BY s.sequence_id
 """
 
 # SEQUENCE_EVENTS_SQL without the match scope.

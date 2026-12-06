@@ -19,19 +19,25 @@
 export type StateKey = "w" | "d" | "l";
 export const STATES: StateKey[] = ["w", "d", "l"];
 
-export const PHASES = [
-  "buildup",
-  "fast_buildup",
-  "midblock",
-  "fast_midblock",
-  "attacking",
-  "fast_attacking",
+/**
+ * The tipo de jugada, in the tree's order (md/GOLD_PLAYS.md §3): the keys of
+ * `gold.plays.play_type`, named by `sequenceKind` in lib/labels.ts. Blocks
+ * 1.13 and 2.5 count shots by it (6 Dec 2026; they listed the raw phases).
+ */
+export const PLAY_TYPES = [
+  "penalty",
+  "direct_free_kick",
+  "corner",
+  "free_kick",
+  "throw_in",
   "counter_attack",
-  "high_transition",
+  "high_regain",
   "direct_long",
-  "set_piece",
+  "direct_attack",
+  "positional",
+  "no_arrival",
 ] as const;
-export type Phase = (typeof PHASES)[number];
+export type PlayType = (typeof PLAY_TYPES)[number];
 
 export const SP_TYPES = ["corner", "fk_indirect", "fk_direct", "throw_box", "penalty"] as const;
 export type SpType = (typeof SP_TYPES)[number];
@@ -125,10 +131,10 @@ export interface Totals {
   buildup: { starts: number; mid: number; final: number; shot: number };
   buildMidCh: number[];
   buildF3Ch: number[];
-  phaseShots: number[];
-  phaseXg: number[];
-  oppPhaseShots: number[];
-  oppPhaseXg: number[];
+  playTypeShots: number[];
+  playTypeXg: number[];
+  oppPlayTypeShots: number[];
+  oppPlayTypeXg: number[];
   ppdaPasses: number;
   ppdaActs: number;
   lineSum: number;
@@ -482,13 +488,16 @@ function makeMatch(season: string, md: number, form: number, style: number, home
   const buildF3Ch = split(fin, jitter(rng, [0.3, 0.17, 0.12, 0.15, 0.26]));
 
   const shotsN = Math.round(xg / 0.105);
-  const phaseW = [0.08, 0.05, 0.12, 0.1, 0.2, 0.1, 0.07 + 0.04 * style, 0.05 + 0.04 * style, 0.04 + 0.04 * style, 0.19];
-  const xgPerShot = [0.09, 0.08, 0.08, 0.09, 0.1, 0.11, 0.16, 0.15, 0.08, 0.09];
-  const phaseShots = split(shotsN, jitter(rng, phaseW, 0.3));
-  const phaseXg = phaseShots.map((s, i) => r1(s * xgPerShot[i] * (1 + normal(rng, 0, 0.2))));
+  // Shares of shots and xG per shot by tipo de jugada, PLAY_TYPES order: the
+  // measured La Liga 2025/26 values (GOLD_PLAYS.md §6), a direct style moving
+  // shots from positional play to direct attacks, counters and long balls.
+  const playW = [0.015, 0.029, 0.166, 0.043, 0.02, 0.032 + 0.02 * style, 0.072, 0.037 + 0.02 * style, 0.266 + 0.05 * style, 0.314 - 0.09 * style, 0.008];
+  const xgPerShot = [0.76, 0.067, 0.091, 0.089, 0.082, 0.117, 0.088, 0.1, 0.096, 0.102, 0.012];
+  const playTypeShots = split(shotsN, jitter(rng, playW, 0.3));
+  const playTypeXg = playTypeShots.map((s, i) => r1(s * xgPerShot[i] * (1 + normal(rng, 0, 0.2))));
   const shotsAg = Math.round(xga / 0.11);
-  const oppPhaseShots = split(shotsAg, jitter(rng, [0.08, 0.06, 0.12, 0.1, 0.18, 0.1, 0.1 + 0.03 * style, 0.05, 0.04, 0.17], 0.3));
-  const oppPhaseXg = oppPhaseShots.map((s, i) => r1(s * xgPerShot[i] * (1 + normal(rng, 0, 0.2))));
+  const oppPlayTypeShots = split(shotsAg, jitter(rng, [0.015, 0.029, 0.166, 0.043, 0.02, 0.04 + 0.015 * style, 0.072, 0.037, 0.266, 0.304, 0.008], 0.3));
+  const oppPlayTypeXg = oppPlayTypeShots.map((s, i) => r1(s * xgPerShot[i] * (1 + normal(rng, 0, 0.2))));
 
   const lineMean = 38 + 1.5 * f + 3.5 * style + normal(rng, 0, 1.5);
   const lineN = Math.round(pos(92 + normal(rng, 0, 8), 50));
@@ -627,7 +636,7 @@ function makeMatch(season: string, md: number, form: number, style: number, home
     boxEntries,
     buildup: { starts, mid, final: fin, shot: bShot },
     buildMidCh, buildF3Ch,
-    phaseShots, phaseXg, oppPhaseShots, oppPhaseXg,
+    playTypeShots, playTypeXg, oppPlayTypeShots, oppPlayTypeXg,
     ppdaPasses, ppdaActs,
     lineSum: lineMean * lineN,
     lineN,

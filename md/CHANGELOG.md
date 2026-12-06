@@ -10,6 +10,38 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 6 Dec 2026 — Plays and the tipo de jugada (live)
+
+Spec, decisions and every measurement: `md/GOLD_PLAYS.md`.
+- **Why.** The lab demo's "Tiros por tipo de ataque" listed the raw phases
+  (segments), including flags that can never hold a shot as a segment, and the
+  match page's ladder put penalties and short chains into "Ataque rápido".
+  Measured per chain, "Ataque directo" took 51% of league xG, two thirds of it
+  from chains that *started* in the final third: one attack cut into pieces
+  by a defender's touch.
+- **Gold.** New step `plays` (after `sequence_phases`): `gold.plays`, one row
+  per play with `play_type` (eleven values), `xg` (Σ) and `xg_play`
+  (1 − Π(1 − xG)), and the segunda jugada figures; `play_id`,
+  `play_chain_number`, `is_second_play` on `gold.sequences`. Invariants in
+  the step abort it if shots, xG or coverage fail to reconcile.
+- **Dry run** (whole step in a transaction, rolled back): 83 s, invariants
+  pass; 2025/26 112,313 plays, Ataque posicional 30.4% of xG, Ataque directo
+  24.4%, Córner 14.4%, Penalti 10.7%; 21,052 sequences are a segunda jugada.
+- **Export.** `sequences[].kind` = the play's `play_type` (the export's own
+  ladder and its `direct_long` recompute are removed); new additive
+  `sequences[].second_play`. Web: new `sequenceKind` labels, "Segunda jugada"
+  on the chain card and list row, lab blocks 1.13 / 2.5 by tipo de jugada.
+- **Live run, same day.** Full `build_gold` 630 s (the `plays` step 60 s),
+  568 matches: gold.plays 167,043 rows; sum of `chain_count` = 188,095 =
+  gold.sequences, no NULL `play_id`; play shots 14,499 = team shots; Σ xg
+  1500.3, Σ xg_play 1468.6, segunda jugada xG 473.5. The 2025/26 split equals
+  the dry run to the decimal. Gates G1-G4, G6-G8 hold (G6 save_pct > 1: 15,
+  known, §9.7); **G5 reads 4.93 pp**, still the open item of 11 Nov (4.98),
+  untouched by this change. Export: 110 files, no old `kind` key left, 571
+  exported chains with `second_play: true`. `/demo/jugador`'s fixture moved to
+  the new keys (and its `ball_recovery` trigger, never a trigger key, to
+  `recovery`); all 119 pages build with no unresolved label.
+
 ## 2 Dec 2026 — Weekend update, 2026-27 up to match 4243 (+22 matches)
 
 Squads were skipped on purpose (not downloaded this weekend).

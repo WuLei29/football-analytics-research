@@ -34,13 +34,14 @@ import Link from "next/link";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
+import { sequenceKind } from "@/lib/labels";
 import {
-  COMPARISON_PRESETS, describeSample, LEAGUE_DOTS, LEAGUE_STATE_SHARE, LEAGUE_VENUE, PHASES, presetOptions, REGAIN_EDGES,
+  COMPARISON_PRESETS, describeSample, LEAGUE_DOTS, LEAGUE_STATE_SHARE, LEAGUE_VENUE, PLAY_TYPES, presetOptions, REGAIN_EDGES,
   resolveSample, SEASONS, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
   type LabMatch, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/demo";
 import {
-  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, PHASE_LABEL, rank, SP_LABEL, type Chapter,
+  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, rank, SP_LABEL, type Chapter,
 } from "@/lib/lab/metrics";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
@@ -640,11 +641,11 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         </Block>
       </div>
 
-      <SubHead title="E · Cómo llega al tiro" dek="El tipo de ataque, con la clasificación de fases de las secuencias." />
-      <Block id="1.13" title="Tiros y xG por tipo de ataque" dek="La fase del tramo de la posesión en el que sale el tiro. xG por tiro dice qué camino da mejores ocasiones.">
-        <PhaseTable labels={PHASES.map((p) => PHASE_LABEL[p])} a={{ shots: A.phaseShots, xg: A.phaseXg, n: A.matches }} b={B ? { shots: B.phaseShots, xg: B.phaseXg, n: B.matches } : null} />
+      <SubHead title="E · Cómo llega al tiro" dek="El tipo de jugada: una sola etiqueta por jugada, según cómo empieza y qué hace." />
+      <Block id="1.13" title="Tiros y xG por tipo de jugada" dek="Cada tiro cuenta en el tipo de la jugada en la que sale; un rechace o una segunda jugada cuenta con la jugada que continúa. xG por tiro dice qué camino da mejores ocasiones.">
+        <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.playTypeShots, xg: A.playTypeXg, n: A.matches }} b={B ? { shots: B.playTypeShots, xg: B.playTypeXg, n: B.matches } : null} />
       </Block>
-      <Pending id="1.14" title="Mapa de tiros de la muestra" text="El mapa de tiros que ya existe (MatchShots), con todos los tiros de la muestra y la leyenda como filtro por tipo de ataque. Con «Ver jugadas» se abre cada posesión (§4.8)." />
+      <Pending id="1.14" title="Mapa de tiros de la muestra" text="El mapa de tiros que ya existe (MatchShots), con todos los tiros de la muestra y la leyenda como filtro por tipo de jugada. Con «Ver jugadas» se abre cada posesión (§4.8)." />
     </div>
   );
 }
@@ -679,8 +680,8 @@ function Defensa() {
           <Block id="2.4" title="Presión"><Rows keys={["ppda", "high_to_pm", "high_to_shots", "opp_build_ended"]} /></Block>
           <Block id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackle_rate", "clearances_pm", "box_def_pm"]} /></Block>
         </div>
-        <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de ataque: el bloque 1.13 visto desde el otro lado.">
-          <PhaseTable labels={PHASES.map((p) => PHASE_LABEL[p])} a={{ shots: A.oppPhaseShots, xg: A.oppPhaseXg, n: A.matches }} b={B ? { shots: B.oppPhaseShots, xg: B.oppPhaseXg, n: B.matches } : null} />
+        <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de jugada: el bloque 1.13 visto desde el otro lado.">
+          <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.oppPlayTypeShots, xg: A.oppPlayTypeXg, n: A.matches }} b={B ? { shots: B.oppPlayTypeShots, xg: B.oppPlayTypeXg, n: B.matches } : null} />
         </Block>
       </Band>
     </div>

@@ -729,7 +729,7 @@ export const demoPlayerFile: PlayerFile = (() => {
 
   // Chains: every one ships in full, so /demo never needs a match file.
   const teammates: [number, string, number][] = [[910, "Lozano", 10], [911, "Expósito", 8], [912, "Puado", 7], [913, "Milla", 11]];
-  const kinds = ["positional", "counter_attack", "high_transition", "buildup", "fast"];
+  const kinds = ["positional", "counter_attack", "high_regain", "direct_attack", "direct_long", "corner"];
   const entries: PlayerSequenceEntry[] = Array.from({ length: 40 }, (_, i) => {
     const n = 4 + Math.floor(random() * 4);
     const touch = 1 + Math.floor(random() * (n - 2));
@@ -778,12 +778,13 @@ export const demoPlayerFile: PlayerFile = (() => {
       xg: null,
       vaep: r3(xt * (0.4 + random())),
       start_zone: null,
-      start_trigger: "ball_recovery",
-      start_kind: "ball_recovery",
+      start_trigger: "recovery",
+      start_kind: "recovery",
       outcome: shot ? "shot_saved" : "turnover",
       end_action: shot ? null : "pass",
       primary_phase: "attacking",
       kind: kinds[i % kinds.length],
+      second_play: i % 7 === 3,
       final_third_entry: true,
       penalty_box_entry: shot,
       ends_in_shot: shot,

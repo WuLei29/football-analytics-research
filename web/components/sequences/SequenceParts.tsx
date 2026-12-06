@@ -23,6 +23,11 @@
  * when, who, outcome, metres gained, xG; how the chain began on the first and
  * how it ended on the last) and is a keyboard-reachable button. The actions
  * stay listed in words below too.
+ *
+ * Since 6 Dec 2026 the title is the tipo de jugada of the chain's PLAY
+ * (`gold.plays.play_type`, md/GOLD_PLAYS.md), and a chain that continues a
+ * play (a rebound, a second ball) says "Segunda jugada" in its meta line and
+ * in its list row.
  */
 
 import type { ReactNode, Ref } from "react";
@@ -88,7 +93,9 @@ export function ChainCard({
     <div className="rounded-row bg-white p-4 sm:p-6">
       {top}
       <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{chainName(chain)}</h3>
-      <p className="text-[14px] text-slate">{chain.context ? `${chain.context} · ${meta}` : meta}</p>
+      <p className="text-[14px] text-slate">
+        {[chain.context, meta, chain.second_play ? copy.secondPlay : null].filter(Boolean).join(" · ")}
+      </p>
 
       <div className="mt-4">
         <SequenceDetail
@@ -247,6 +254,7 @@ export function SequenceList({
                   {seq.context ? `${seq.context} · ${clock}` : clock}
                 </span>
                 <span className="truncate text-[13px] text-slate">
+                  {seq.second_play ? `${copy.secondPlay} · ` : ""}
                   {sequenceEnding(seq.outcome, seq.end_action)} ·{" "}
                   {viz.sequenceList.summary(String(seq.event_count), dec(seq.duration_s, 1))}
                 </span>
