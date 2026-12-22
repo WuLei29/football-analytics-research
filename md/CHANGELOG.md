@@ -10,6 +10,31 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 22 Dec 2026 — Weekend update, 2026-27 up to match 4847 (+31 matches)
+
+- Scrape: 31 new files (141 -> 172), 0 failed; matches of 4-21 Dec. Run from
+  the agent's bash with the answers piped in by `printf`, browser headed
+  (`!` gives the scraper no stdin; `py` no longer has Playwright).
+- Squads: new snapshot `2026-12-21` with three clubs only, each complete
+  (none closed as departed): Sevilla +4, Málaga +3, Espanyol +2.
+- `load_matches` +31 (568 -> 599). Lineups `--reprocess` 599 ok. Before the
+  new squads: 22 "player not found" warnings in 2026-27, **two of them PLAYED**
+  (Málaga 20 Dec, Sevilla 19 Dec), so events waited for the squads. After:
+  8 warnings, 4 unused substitutes (Athletic 1, Getafe 2, Celta 1); their
+  squads were not downloaded, only bench rows are missing.
+- Events loaded 31, failed 0 (893 shots scored), ~3 min; no NULL `player_id`
+  on passes or shots. One pass per match without VAEP and ~1 goal in 10
+  matches without xG, the same rate in every season. Sequences 31 matches
+  (22 s). Gold full rebuild 828 s; `team_match_stats` 1,198 rows (2 x 599).
+- Gates: G1 198,360 = 198,360; G2 goals 1,664, xG 1,597.77, shots 15,397
+  symmetric; G3 goals and passes (578,901) reconcile, xG equal to 1e-6; G4,
+  G8, G12, G16 (377 passes without a receiver), G17, G18 clean; G11 goals
+  1,664 and minutes 1,295,339 both grains; G13 18,647 rows, 61 metrics. G6
+  `save_pct > 1` 15 -> 19 (known, §9.7). **G5 4.96 pp**, still the open item.
+- Export 113 files: 3 new Espanyol matches (4818 Alavés 2-2, 4832 Celta 1-1,
+  4847 Valencia 0-2), the rest table, manifest, overview, squad and player
+  files; older match files changed only in `generated_at`.
+
 ## 6 Dec 2026 — Plays and the tipo de jugada (live)
 
 Spec, decisions and every measurement: `md/GOLD_PLAYS.md`.
