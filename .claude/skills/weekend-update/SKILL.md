@@ -25,8 +25,10 @@ step; don't chain blindly.
 
 ## 0. Environment (Windows)
 
-- Interpreter: `.venv/Scripts/python.exe` (`py` also works for the scraper).
-  In Git Bash plain `python` is the Microsoft Store stub and fails.
+- Interpreter: `.venv/Scripts/python.exe`, for the scraper too. `py` is the
+  system Python 3.12 and has no Playwright (`No module named 'playwright'`,
+  22 Dec 2026). In Git Bash plain `python` is the Microsoft Store stub and
+  fails.
 - Prefix every run with `PYTHONIOENCODING=utf-8`; the scraper banner crashes
   on cp1252 when output is piped or redirected.
 - Never pipe input from PowerShell: it prepends a BOM to the first line (the
@@ -36,11 +38,30 @@ step; don't chain blindly.
 - A python heredoc has no caller frame: `load_dotenv(r"<path>\.env")` needs the
   explicit path.
 
-## 1. Scrape (`py -m src.scraper`) — needs the user
+## 1. Scrape (`.venv/Scripts/python.exe -m src.scraper`)
 
-Interactive. Run it **headed**, in the user's terminal (`! py -m src.scraper`).
-Headless could not auto-detect the matchday selector and fell back to manual
-mode, so it scraped nothing.
+Interactive. Run it **headed**. Headless could not auto-detect the matchday
+selector and fell back to manual mode, so it scraped nothing.
+
+`! <cmd>` in the prompt does **not** work: it gives the command no stdin, so
+the first `input()` dies with `EOFError`. It also runs in bash, which eats the
+backslashes of `.venv\Scripts\...`. Two ways that work:
+
+- The user runs it in their own terminal, from the repo folder.
+- The agent runs it from its bash tool, headed (a Chrome window opens on the
+  user's screen; the scraper drives the installed Chrome, `channel="chrome"`),
+  with the answers piped in (measured 22 Dec 2026, 31 matches, ~4 min):
+
+  ```bash
+  printf '%s\n' '<results URL>' PRD 2026-2027 all y \
+    | PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m src.scraper > scrape.log 2>&1
+  ```
+
+  If auto-detect fails, `all` lands on the manual "press Enter" prompt and `y`
+  still answers the confirm. It downloads only files not on disk, so the
+  blind `y` is safe; read the new-match count in the log afterwards. The
+  list labels every match "Match page", so teams and dates come from
+  `load_matches`.
 
 Prompts, in order:
 
