@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { BoardFooter } from "@/components/shell/BoardFooter";
 import { PillNav } from "@/components/shell/PillNav";
+import { VizDefs } from "@/components/viz/VizDefs";
 import { getManifest } from "@/lib/data/load";
 import { DOCKED_NAV_HEIGHT } from "@/lib/routes";
 
@@ -21,6 +22,8 @@ export default async function LabLayout({ children }: { children: ReactNode }) {
     <div className="pizarra">
       <PillNav docked team={manifest.default.team} season={manifest.default.season} seasonLabel={manifest.default.season.replace("-", "/")} />
       <main className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10" style={{ paddingTop: DOCKED_NAV_HEIGHT + 32 }}>
+        {/* The arrowheads `SequenceDetail` references (the set-piece explorer, 4.7), once. */}
+        <VizDefs />
         <div className="mx-auto max-w-[1360px]">
           {children}
           <BoardFooter source={manifest.source} generatedAt={manifest.generated_at} photoCredit={false} />

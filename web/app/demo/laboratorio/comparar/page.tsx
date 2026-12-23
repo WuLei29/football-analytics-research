@@ -5,10 +5,12 @@
  */
 
 import { LabWorkbench } from "@/components/lab/LabDemo";
+import { getManifest, getTeamVaep } from "@/lib/data/load";
 import { site } from "@/lib/labels";
 
 export const metadata = { title: "Comparar dos muestras · Laboratorio", description: site.tagline };
 
-export default function DemoLabComparePage() {
-  return <LabWorkbench mode="compare" />;
+export default async function DemoLabComparePage() {
+  const manifest = await getManifest();
+  return <LabWorkbench mode="compare" vaep={await getTeamVaep(manifest.default.team)} />;
 }

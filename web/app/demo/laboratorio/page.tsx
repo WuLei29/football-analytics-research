@@ -10,10 +10,11 @@
  */
 
 import { LabLanding } from "@/components/lab/LabLanding";
+import { getVaepModel } from "@/lib/data/load";
 import { site } from "@/lib/labels";
 
 export const metadata = { title: "Laboratorio de demostración", description: site.tagline };
 
-export default function DemoLabPage() {
-  return <LabLanding />;
+export default async function DemoLabPage() {
+  return <LabLanding model={await getVaepModel()} />;
 }

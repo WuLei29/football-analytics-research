@@ -13,6 +13,7 @@ colors:
   team-deep: "#0c2d68"
   rival: "#c4372b"
   rival-ink: "#c4372b"
+  sample-b: "#9c4093"
   spot: "#dfe7f4"
   spot-deep: "#cfdbef"
   spot-line: "#a3b6d8"
@@ -219,7 +220,7 @@ A near-neutral enamel ground with a faint green-grey cast, Espanyol blue for ide
 - **White** (white): text on team, good and bad fills; the figure cards and the sub-cards on spot.
 
 ### Named Rules
-**The Identity / Verdict Rule.** Blue means "Espanyol" and red-orange (rival) means "the opponent"; green, amber and red mean "good, middling, bad". A mark says either who or how good, never both with one colour. No other data hues; distinguish within a colour by fill, opacity, dash or size. (Revised 24 Oct 2026: the author found the verdict colours clearer than a two-ink scheme with slate in the middle.) **Exception, 2 Nov 2026 (author):** on a match page the opponent is drawn in its club colour instead of marker red. Some club colours are green (Betis, Elche, Racing, Alavés) or close to `bad`; on that page a mark's colour therefore says who, and verdicts there are only ever text figures (good / bad deltas), never marks.
+**The Identity / Verdict Rule.** Blue means "Espanyol" and red-orange (rival) means "the opponent"; green, amber and red mean "good, middling, bad". A mark says either who or how good, never both with one colour. No other data hues; distinguish within a colour by fill, opacity, dash or size. (Revised 24 Oct 2026: the author found the verdict colours clearer than a two-ink scheme with slate in the middle.) **Exception, 2 Nov 2026 (author):** on a match page the opponent is drawn in its club colour instead of marker red. Some club colours are green (Betis, Elche, Racing, Alavés) or close to `bad`; on that page a mark's colour therefore says who, and verdicts there are only ever text figures (good / bad deltas), never marks. **Exception, 22 Dec 2026 (author):** in the lab's comparison, sample B is mauve (`sample-b`, #9c4093) and sample A team blue; B is often Espanyol too, so rival red would be wrong, and slate read as disabled. Always with its A / B label, and nowhere else on the site.
 
 ### Club identity (2 Nov 2026)
 - **Crests** (`shell/Crest`): every club the site names carries its crest, contained in a square box: 20px in the league table before the name, 24px at the top of each form-strip cell, 32px beside the match-list row title, 0.8em inline before each name in the match page's h1. Decorative (`alt=""`); the name is always beside it. A club with no crest file gets a round chip in its colour with the white abbreviation. The footer's unaffiliated line says the crests belong to their clubs.

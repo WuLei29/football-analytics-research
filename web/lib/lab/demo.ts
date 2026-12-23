@@ -16,6 +16,8 @@
  * span two seasons.
  */
 
+import type { SequenceAction } from "@/components/viz/SequenceDetail";
+
 export type StateKey = "w" | "d" | "l";
 export const STATES: StateKey[] = ["w", "d", "l"];
 
@@ -39,11 +41,155 @@ export const PLAY_TYPES = [
 ] as const;
 export type PlayType = (typeof PLAY_TYPES)[number];
 
+/**
+ * The six zone × tempo phases of `phases-of-play` §2.1, the keys of
+ * `gold.sequence_phase_segments.phase_type`, as a 3 × 2 grid: index
+ * 2 · third + tempo (third 0 = own, 1 = middle, 2 = final; tempo 0 =
+ * asentada, 3+ passes or carries in the third; 1 = rápida). Fases del juego,
+ * never the tipo de jugada (md/GOLD_PLAYS.md §1).
+ */
+export const PHASE_GRID = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attacking", "fast_attacking"] as const;
+
+/**
+ * Block 1.7, the phase Sankey: counts of open-play possessions with 3+
+ * actions (the style filter), by link. A possession's tempo in a third is
+ * that of its FIRST zone × tempo segment there, so a ball played back to an
+ * earlier third is not a second visit and every path runs left to right.
+ * Rows of a `…To` table are the tempo it comes from (0 asentada, 1 rápida);
+ * columns are where it goes: [asentada, rápida, ends in this third] into the
+ * next third, or [shot, no shot] out of the final third.
+ */
+export interface PhaseFlow {
+  /** Starts in its own third, then: */
+  ownTo: number[][];
+  /** Starts in the middle third (a regain, mostly): [asentada, rápida] there. */
+  midStart: number[];
+  midTo: number[][];
+  /** Starts in the final third: [asentada, rápida] there. */
+  finalStart: number[];
+  finalTo: number[][];
+}
+
+/** The node totals of a `PhaseFlow`: what the Sankey's columns and the 1.7 rows read. */
+export function flowNodes(f: PhaseFlow) {
+  const sum = (r: number[]) => r.reduce((a, b) => a + b, 0);
+  const own = [sum(f.ownTo[0]), sum(f.ownTo[1])];
+  const mid = [0, 1].map((k) => f.ownTo[0][k] + f.ownTo[1][k] + f.midStart[k]);
+  const fin = [0, 1].map((k) => f.midTo[0][k] + f.midTo[1][k] + f.finalStart[k]);
+  return {
+    n: sum(own) + sum(f.midStart) + sum(f.finalStart),
+    own,
+    mid,
+    fin,
+    midStart: sum(f.midStart),
+    finalStart: sum(f.finalStart),
+    endOwn: f.ownTo[0][2] + f.ownTo[1][2],
+    endMid: f.midTo[0][2] + f.midTo[1][2],
+    shot: f.finalTo[0][0] + f.finalTo[1][0],
+    noShot: f.finalTo[0][1] + f.finalTo[1][1],
+  };
+}
+
 export const SP_TYPES = ["corner", "fk_indirect", "fk_direct", "throw_box", "penalty"] as const;
 export type SpType = (typeof SP_TYPES)[number];
 
-/** Corner delivery targets, in the order the half-pitch draws them. */
-export const CORNER_ZONES = ["near", "centre", "far", "edge", "short"] as const;
+/**
+ * Where a corner's delivery ends: ten zones aligned to the box markings
+ * (md/DATA_LAB.md §4.4, agreed 16 Dec 2026). "Near" and "far" are relative
+ * to the corner it is taken from, so the near post is always the taker's.
+ * Geometry in `CORNER_ZONE_RECT`.
+ */
+export const CORNER_ZONES = [
+  "short", "near_side", "six_near", "six_far", "spot_near", "spot_far", "edge", "far_side", "rechace", "far_out",
+] as const;
+export type CornerZone = (typeof CORNER_ZONES)[number];
+export type CornerSide = "left" | "right";
+export type Swing = "in" | "out";
+
+/**
+ * Each zone as a rectangle in the corner's NEAR frame: `u` metres across
+ * from the touchline the corner is taken on, `d` metres out from the goal
+ * line. Box 13.84-54.16 across and 16.5 deep, six-yard box 24.84-43.16 and
+ * 5.5, penalty spot at 11 (pitch-guide). The outer zones stop at `d` = 30,
+ * the bottom of the drawing.
+ */
+export const CORNER_ZONE_RECT: Record<CornerZone, { u0: number; u1: number; d0: number; d1: number }> = {
+  short: { u0: 0, u1: 13.84, d0: 0, d1: 30 },
+  near_side: { u0: 13.84, u1: 24.84, d0: 0, d1: 16.5 },
+  six_near: { u0: 24.84, u1: 34, d0: 0, d1: 5.5 },
+  six_far: { u0: 34, u1: 43.16, d0: 0, d1: 5.5 },
+  spot_near: { u0: 24.84, u1: 34, d0: 5.5, d1: 11 },
+  spot_far: { u0: 34, u1: 43.16, d0: 5.5, d1: 11 },
+  edge: { u0: 24.84, u1: 43.16, d0: 11, d1: 16.5 },
+  far_side: { u0: 43.16, u1: 54.16, d0: 0, d1: 16.5 },
+  rechace: { u0: 13.84, u1: 54.16, d0: 16.5, d1: 30 },
+  far_out: { u0: 54.16, u1: 68, d0: 0, d1: 30 },
+};
+
+/** The zone of a delivery's end point, given in the near frame. */
+export function cornerZoneOf(u: number, d: number): CornerZone {
+  if (u < 13.84) return "short";
+  if (u > 54.16) return "far_out";
+  if (d > 16.5) return "rechace";
+  if (u < 24.84) return "near_side";
+  if (u > 43.16) return "far_side";
+  if (d > 11) return "edge";
+  const near = u < 34;
+  if (d > 5.5) return near ? "spot_near" : "spot_far";
+  return near ? "six_near" : "six_far";
+}
+
+/**
+ * A pitch point (attacking frame of the team that takes the set piece) in
+ * the near frame of a corner taken from `side`. From the attacker's view a
+ * corner from the LEFT is taken at high y (low y is the right flank).
+ */
+export function nearFrame(side: CornerSide, x: number, y: number): { u: number; d: number } {
+  return { u: side === "left" ? 68 - y : y, d: 105 - x };
+}
+
+/** The inverse of `nearFrame`: back to pitch metres. */
+export function fromNearFrame(side: CornerSide, u: number, d: number): { x: number; y: number } {
+  return { x: 105 - d, y: side === "left" ? 68 - u : u };
+}
+
+/**
+ * One set piece, as the explorer (block 4.7) and the corner blocks (4.3,
+ * 4.6) read it. Not additive, so it lives beside `t`, like `net`: the real
+ * export ships one row per set-piece play (`gold.plays` with play_type in
+ * corner / free_kick / direct_free_kick / throw_in / penalty), with its
+ * chain. xG, shots and goals are the whole play's, until the opponent has
+ * the ball (`gold.plays.xg`, decision of 16 Dec 2026): that includes its
+ * segunda jugada, which block 4.5 also shows on its own.
+ */
+export interface SpPlay {
+  id: string;
+  type: SpType;
+  /** Taken by the team (`true`) or by the opponent against it. */
+  f: boolean;
+  minute: number;
+  second: number;
+  /** Corners only: which corner, from the taking team's view. */
+  side: CornerSide | null;
+  /** Corners only: Opta Q223 (in) / Q224 (out). Null on a short corner or an untagged one. */
+  swing: Swing | null;
+  /** Corners only: where the delivery ended. */
+  zone: CornerZone | null;
+  /** Who took it, and the first player of the taking team on the ball after it (null: the opponent got there first). */
+  taker: string;
+  contact: string | null;
+  shots: number;
+  xg: number;
+  goals: number;
+  /** `gold.sequences.outcome` key of the play's last chain. */
+  outcome: string;
+  end_action: string | null;
+  duration: number;
+  xt: number;
+  vaep: number;
+  /** In the taking team's attacking frame (an opponent's corner attacks x = 105 too). */
+  actions: SequenceAction[];
+}
 
 /** Seconds bins shared by the regain-to-shot and to-the-box histograms. */
 export const SEC_EDGES = [0, 5, 10, 15, 20, 30, 45];
@@ -52,7 +198,7 @@ export const LEN_EDGES = [0, 5, 10, 15, 20, 25, 30, 35, 50];
 /** Time-to-regain bins after a loss (the first is the counter-press window). */
 export const REGAIN_EDGES = [0, 5, 10, 20, 40];
 
-export interface StateTotals {
+interface StateBase {
   min: number;
   xg: number;
   xga: number;
@@ -67,6 +213,23 @@ export interface StateTotals {
   lineN: number;
   dirM: number;
   dirSec: number;
+}
+
+/** What the sample did while at one scoreline (chapter Marcador). All of it adds. */
+export interface StateTotals extends StateBase {
+  /** Block 5.7: possessions of 3+ actions, the sum of their start x, and those reaching the final third. */
+  seqN: number;
+  startXSum: number;
+  f3N: number;
+  /** Block 5.7: passes, and those of 30 m or longer. */
+  passN: number;
+  longN: number;
+  /** Block 5.10: shots by tipo de jugada, `PLAY_TYPES` order; over the three states they sum to `playTypeShots`. */
+  playShots: number[];
+  /** Block 5.11: `zDef` and `zRecov` cut by state; zone by zone the three states sum to the whole. */
+  zDef: number[];
+  zRecov: number[];
+  clearances: number;
 }
 
 /** Everything a match contributes to a sample. All of it adds. */
@@ -129,6 +292,17 @@ export interface Totals {
   goalKicks: number;
   goalKicksShort: number;
   buildup: { starts: number; mid: number; final: number; shot: number };
+  /** Block 1.7: the links of the phase Sankey (fases del juego). */
+  flow: PhaseFlow;
+  /** Block 1.15: seconds of possession in each zone × tempo phase, `PHASE_GRID` order. */
+  phaseSec: number[];
+  /**
+   * Block 1.15, second grid: per phase (`PHASE_GRID` order) the possessions
+   * that pass through it (their first visit to that third, as in the
+   * Sankey), those that end in a shot, and the xG of those shots. A
+   * possession counts in every phase it passes through.
+   */
+  phaseVia: { n: number[]; shot: number[]; xg: number[] };
   buildMidCh: number[];
   buildF3Ch: number[];
   playTypeShots: number[];
@@ -167,12 +341,6 @@ export interface Totals {
   regainOutcome: { shot: number; entry: number; kept: number; lost: number };
   /** Per SP_TYPES: [taken, shots, xg, goals, conceded, shots against, xg against, goals against]. */
   sp: number[][];
-  cornerFor: number[];
-  cornerForShots: number[];
-  cornerForXg: number[];
-  cornerAg: number[];
-  cornerAgShots: number[];
-  cornerAgXg: number[];
   spSecondXg: number;
   spSecondXgA: number;
   zPass: number[];
@@ -227,6 +395,8 @@ export interface LabMatch {
   line: number;
   /** Block 1.6: the slot network of this match. Not in `t`: it only sums over matches in the same formation. */
   net: SlotNet;
+  /** Every set piece of the match, both teams: blocks 4.3, 4.6 and the explorer 4.7. Agrees with `t.sp`. */
+  setPieces: SpPlay[];
   t: Totals;
 }
 
@@ -401,6 +571,51 @@ function binsFromNormal(rng: Rng, edges: number[], mean: number, sd: number, n: 
   return bins;
 }
 
+// ─── a match cut by scoreline (blocks 5.7, 5.10, 5.11; 22 Dec 2026) ─────────
+
+/**
+ * How play leans at each scoreline, relative to level: the measured La Liga
+ * 2025/26 pattern (`LEAGUE_BY_STATE`), a little stronger when ahead, as the
+ * real Espanyol of that season was. By tipo de jugada in `PLAY_TYPES` order;
+ * defensive actions by strip, own goal first.
+ */
+const STATE_LEAN: Record<StateKey, { play: number[]; def: number[]; defVol: number; recVol: number; clear: number; start: number; f3: number; long: number }> = {
+  w: { play: [0.7, 0.8, 0.8, 0.75, 0.4, 2, 1.1, 1.5, 1.1, 0.9, 1.3], def: [1.4, 1.1, 0.85, 0.75, 0.7, 0.8], defVol: 1.12, recVol: 0.88, clear: 1.8, start: -3.8, f3: -0.045, long: 1.22 },
+  d: { play: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], def: [1, 1, 1, 1, 1, 1], defVol: 1, recVol: 1, clear: 1, start: 0, f3: 0, long: 1 },
+  l: { play: [0.85, 1, 1.2, 1.05, 0.6, 0.65, 0.95, 0.7, 0.95, 1.1, 0.35], def: [0.75, 1, 1.08, 1.15, 1.3, 1.15], defVol: 0.85, recVol: 0.99, clear: 0.6, start: 2.8, f3: 0.055, long: 0.92 },
+};
+
+type Whole = Pick<Totals, "passes" | "opPoss" | "clearances" | "playTypeShots" | "zDef" | "zRecov"> & { st: Record<StateKey, StateBase> };
+
+function cutByState(t: Whole, style: number, longShare: number, rng: Rng): Record<StateKey, StateTotals> {
+  const shareOf = (s: StateKey) => t.st[s].min / MATCH_LENGTH;
+  const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  /** `sum` over the three states by minutes × lean. */
+  const over = (sum: number, lean: (s: StateKey) => number) => split(sum, STATES.map((s) => shareOf(s) * lean(s)), false);
+  const lean = STATES.map((s) => STATE_LEAN[s]);
+  const strip = (i: number) => Math.floor(i / 5);
+  const play = rake(t.playTypeShots, over(total(t.playTypeShots), (s) => t.st[s].shots / Math.max(shareOf(s), 1e-9)), (i, k) => lean[k].play[i]);
+  const zDef = rake(t.zDef, over(total(t.zDef), (s) => STATE_LEAN[s].defVol), (i, k) => lean[k].def[strip(i)] * (i >= 1 && i <= 3 ? lean[k].def[0] : 1));
+  const zRecov = rake(t.zRecov, over(total(t.zRecov), (s) => STATE_LEAN[s].recVol), (i, k) => Math.sqrt(lean[k].def[strip(i)]));
+  const clearances = over(t.clearances, (s) => STATE_LEAN[s].clear);
+  return Object.fromEntries(STATES.map((s, k) => {
+    const seqN = t.opPoss * shareOf(s);
+    const passN = t.passes * shareOf(s);
+    return [s, {
+      ...t.st[s],
+      seqN,
+      startXSum: seqN * (41.8 + 1.5 * style + lean[k].start + normal(rng, 0, 1.2)),
+      f3N: seqN * Math.min(0.9, pos(0.6 + 0.03 * style + lean[k].f3 + normal(rng, 0, 0.03))),
+      passN,
+      longN: passN * pos(longShare + 0.015) * lean[k].long,
+      playShots: play[k],
+      zDef: zDef[k],
+      zRecov: zRecov[k],
+      clearances: clearances[k],
+    }];
+  })) as Record<StateKey, StateTotals>;
+}
+
 // ─── one match ──────────────────────────────────────────────────────────────
 
 const OPPONENTS = [
@@ -526,11 +741,10 @@ function makeMatch(season: string, md: number, form: number, style: number, home
     const sxgA = r1(shotsA * xpS * 1.1 * (1 + normal(rng, 0, 0.25)));
     return [taken, shots, pos(sxg), Math.min(shots, poisson(rng, pos(sxg))), conceded, shotsA, pos(sxgA), Math.min(shotsA, poisson(rng, pos(sxgA)))];
   });
-  const cornerFor = split(sp[0][0], jitter(rng, [0.3, 0.27, 0.2, 0.08, 0.15], 0.25));
-  const cornerAg = split(sp[0][4], jitter(rng, [0.33, 0.25, 0.2, 0.08, 0.14], 0.25));
-  const shotsSplit = (n: number) => split(n, [0.35, 0.4, 0.15, 0.1, 0]);
-  const cornerForShots = shotsSplit(sp[0][1]);
-  const cornerAgShots = shotsSplit(sp[0][5]);
+  // The old five-cell corner split (replaced by `setPieces`, 16 Dec 2026)
+  // drew these two; they stay so every number after them keeps its value.
+  jitter(rng, [0.3, 0.27, 0.2, 0.08, 0.15], 0.25);
+  jitter(rng, [0.33, 0.25, 0.2, 0.08, 0.14], 0.25);
 
   const stMult = { w: [0.8, 1.2, -0.06], d: [1, 1, 0], l: [1.25, 0.85, 0.07] } as const;
   const st = Object.fromEntries(
@@ -558,7 +772,7 @@ function makeMatch(season: string, md: number, form: number, style: number, home
         },
       ];
     }),
-  ) as Record<StateKey, StateTotals>;
+  ) as Record<StateKey, StateBase>;
 
   const red = rng() < 0.12 ? (rng() < 0.5 ? 1 : -1) : 0;
   const redMin = red ? Math.round(10 + rng() * 40) : 0;
@@ -666,12 +880,6 @@ function makeMatch(season: string, md: number, form: number, style: number, home
     regainsForward: Math.round(regains * (0.44 + 0.1 * style)),
     regainOutcome: { shot: rShot, entry: rEntry, kept: rKept, lost: Math.max(0, regains - rShot - rEntry - rKept) },
     sp,
-    cornerFor,
-    cornerForShots,
-    cornerForXg: cornerForShots.map((s) => s * 0.075),
-    cornerAg,
-    cornerAgShots,
-    cornerAgXg: cornerAgShots.map((s) => s * 0.08),
     spSecondXg: pos(0.08 + normal(rng, 0, 0.04)),
     spSecondXgA: pos(0.09 + normal(rng, 0, 0.04)),
     zPass: zonePattern(rng, [0.1 + 0.03 * style, 0.19, 0.22, 0.22, 0.17 - 0.02 * style, 0.06], [1.15, 0.9, 1.1, 0.9, 1.05], passes),
@@ -700,7 +908,66 @@ function makeMatch(season: string, md: number, form: number, style: number, home
   const noisy = (v: number) => v * (1 + normal(rng2, 0, 0.1));
   const zp = core.zPass;
   const progW = zp.map((n, i) => n * noisy([0.08, 0.14, 0.16, 0.14, 0.08, 0.04][strip(i)]));
-  const t: Totals = {
+
+  // ── fases del juego (16 Dec 2026), a third stream so nothing above moves.
+  // Shares start from the measured La Liga 2025/26 values (open play, 3+
+  // actions: 47 / 48 / 42 % asentada in the own / middle / final third;
+  // possession time 27 / 9 / 38 / 6 / 15 / 4 % in PHASE_GRID order); a direct
+  // style settles less and spends more time in the fast phases. ────────────
+  const rng3 = mulberry32(15485863 * (season === "2025-26" ? 1 : 2) + 104723 * md);
+  const unit = (v: number) => Math.min(0.95, Math.max(0.05, v));
+  const settle = (base: number) => unit(base - 0.1 * style + normal(rng3, 0, 0.04));
+  /** `total` over two parts in proportion to `w`, neither above its cap (total ≤ capA + capB). */
+  const capSplit = (total: number, capA: number, capB: number, w: [number, number]) => {
+    let a = Math.min(capA, Math.round((total * (w[0] + 1e-6)) / (w[0] + w[1] + 2e-6)));
+    let b = total - a;
+    if (b > capB) { b = capB; a = total - b; }
+    return [a, b];
+  };
+  const tempo = (n: number, e: number) => { const a = Math.round(n * unit(e)); return [a, n - a]; };
+  // Own third: the 1.7 funnel's own numbers, so the Sankey and its rows agree.
+  const est1 = Math.round(starts * settle(0.47));
+  const fast1 = starts - est1;
+  const [mE, mF] = capSplit(Math.min(mid, starts), est1, fast1, [est1 * 0.68, fast1 * 0.56]);
+  const e2 = settle(0.48);
+  const fromE1 = tempo(mE, e2 + 0.06);
+  const fromF1 = tempo(mF, e2 - 0.06);
+  const midStart = tempo(Math.round(pos(15 + 3 * style + normal(rng3, 0, 3), 4)), e2 - 0.1);
+  const midE = fromE1[0] + fromF1[0] + midStart[0];
+  const midF = fromE1[1] + fromF1[1] + midStart[1];
+  const reachF = Math.min(midE + midF, Math.min(fin, mid) + Math.round((midStart[0] + midStart[1]) * pos(0.42 + 0.04 * f + normal(rng3, 0, 0.05), 0.1)));
+  const [fE, fF] = capSplit(reachF, midE, midF, [midE * 0.42, midF * 0.62]);
+  const e3 = settle(0.42) + 0.03 * f;
+  const fromE2 = tempo(fE, e3 + 0.05);
+  const fromF2 = tempo(fF, e3 - 0.08);
+  const finalStart = tempo(Math.round(pos(5 + normal(rng3, 0, 1.5), 1)), e3);
+  const finE = fromE2[0] + fromF2[0] + finalStart[0];
+  const finF = fromE2[1] + fromF2[1] + finalStart[1];
+  const [shE, shF] = capSplit(Math.round((finE + finF) * pos(0.19 + 0.03 * f + normal(rng3, 0, 0.03), 0.05)), finE, finF, [finE * 0.22, finF * 0.17]);
+  const flow: PhaseFlow = {
+    ownTo: [[fromE1[0], fromE1[1], est1 - mE], [fromF1[0], fromF1[1], fast1 - mF]],
+    midStart,
+    midTo: [[fromE2[0], fromE2[1], midE - fE], [fromF2[0], fromF2[1], midF - fF]],
+    finalStart,
+    finalTo: [[shE, finE - shE], [shF, finF - shF]],
+  };
+  const phaseSec = split(p * MATCH_LENGTH * 60 * 0.72, jitter(rng3, [
+    0.27 - 0.04 * style - 0.01 * f, 0.09 + 0.05 * style,
+    0.38 - 0.03 * style, 0.06 + 0.02 * style,
+    0.15 + 0.02 * f - 0.02 * style, 0.04 + 0.01 * style,
+  ], 0.08), false);
+  // What follows each phase (measured league: 5.2 / 4.6 / 9.4 / 8.1 / 21.0 /
+  // 19.2 % to a shot). The final third reads the Sankey's own shots; a
+  // direct style gets more out of the fast phases.
+  const fn = flowNodes(flow);
+  const via = [fn.own[0], fn.own[1], fn.mid[0], fn.mid[1], fn.fin[0], fn.fin[1]];
+  const viaRate = [0.052 * (1 - 0.1 * style), 0.046 * (1 + 0.3 * style), 0.094 * (1 - 0.1 * style), 0.081 * (1 + 0.3 * style)];
+  const viaShot = via.map((n, i) => (i === 4 ? shE : i === 5 ? shF : Math.min(n, Math.round(n * pos(viaRate[i] * (1 + 0.1 * f) + normal(rng3, 0, 0.012))))));
+  const viaXgPerShot = [0.102, 0.117, 0.096, 0.099, 0.109, 0.088 * (1 + 0.25 * style)];
+  const phaseVia = { n: via, shot: viaShot, xg: viaShot.map((n, i) => r1(n * viaXgPerShot[i] * (1 + normal(rng3, 0, 0.15)))) };
+
+  const whole = {
+    flow, phaseSec, phaseVia,
     ...core,
     lenCompleted: { short: lenDone[0], medium: lenDone[1], long: lenDone[2] },
     dirCompleted: { forward: dirDone[0], sideways: dirDone[1], backward: dirDone[2] },
@@ -719,6 +986,11 @@ function makeMatch(season: string, md: number, form: number, style: number, home
     zPassProg: split(core.prog, progW, false).map((v, i) => Math.min(v, zp[i])),
   };
 
+  const t: Totals = {
+    ...whole,
+    st: cutByState(whole, style, longShare, mulberry32(49979687 * (season === "2025-26" ? 1 : 2) + 7919 * md)),
+  };
+
   const date = new Date(start);
   date.setDate(date.getDate() + 7 * (md - 1));
   return {
@@ -732,7 +1004,199 @@ function makeMatch(season: string, md: number, form: number, style: number, home
     goals,
     line: lineMean,
     net,
+    setPieces: makeSetPieces(`${season}-${md}`, sp, style, mulberry32(32452843 * (season === "2025-26" ? 1 : 2) + 7919 * md)),
     t,
+  };
+}
+
+// ─── set pieces, one by one (blocks 4.3, 4.6, 4.7; 16 Dec 2026) ─────────────
+
+/** Invented names: no real player is given invented numbers. */
+const SP_PEOPLE = {
+  f: { takers: { left: "Soler", right: "Vidal" }, spare: "Roig", targets: ["Ferrer", "Puig", "Serra", "Mas", "Albà", "Roca"], targetW: [5, 4, 3, 2, 2, 1] },
+  a: { takers: { left: "Navarro", right: "Ortega" }, spare: "Rubio", targets: ["Molina", "Castro", "Ibáñez", "Vega", "Prieto", "Cano"], targetW: [4, 4, 3, 2, 2, 1] },
+};
+const SP_SHIRTS: Record<string, number> = {
+  Soler: 10, Vidal: 7, Roig: 8, Ferrer: 4, Puig: 5, Serra: 9, Mas: 22, "Albà": 3, Roca: 18,
+  Navarro: 11, Ortega: 14, Rubio: 6, Molina: 2, Castro: 15, "Ibáñez": 9, Vega: 21, Prieto: 5, Cano: 19,
+};
+const SP_IDS: Record<string, number> = Object.fromEntries(Object.keys(SP_SHIRTS).map((k, i) => [k, 9000 + i]));
+
+/** The in-box zones a delivery can reach, with how a team's corners spread over them by swing. */
+const DELIVERED: CornerZone[] = ["near_side", "six_near", "six_far", "spot_near", "spot_far", "edge", "far_side", "rechace", "far_out"];
+const ZONE_W: Record<Swing, number[]> = {
+  in: [0.08, 0.24, 0.14, 0.2, 0.12, 0.08, 0.05, 0.05, 0.04],
+  out: [0.05, 0.08, 0.08, 0.16, 0.2, 0.17, 0.1, 0.1, 0.06],
+};
+/** How likely a corner to each zone is to bring a shot (relative), and the xG of such a shot. */
+const ZONE_SHOT: Record<CornerZone, number> = {
+  short: 0.6, near_side: 0.6, six_near: 1.6, six_far: 1.4, spot_near: 1.5, spot_far: 1.3, edge: 1, far_side: 0.8, rechace: 0.6, far_out: 0.4,
+};
+const ZONE_XG: Record<CornerZone, number> = {
+  short: 0.05, near_side: 0.05, six_near: 0.16, six_far: 0.14, spot_near: 0.11, spot_far: 0.1, edge: 0.06, far_side: 0.06, rechace: 0.04, far_out: 0.04,
+};
+/** Where the sampled end point of a delivery may fall inside its zone (tighter than the zone for the outer ones). */
+const ZONE_SAMPLE: Partial<Record<CornerZone, { u0: number; u1: number; d0: number; d1: number }>> = {
+  short: { u0: 3, u1: 13, d0: 2, d1: 16 },
+  rechace: { u0: 20, u1: 48, d0: 17, d1: 24 },
+  far_out: { u0: 55, u1: 63, d0: 1, d1: 16 },
+};
+
+const KIND_OF: Record<SpType, string> = {
+  corner: "corner", fk_indirect: "free_kick", fk_direct: "direct_free_kick", throw_box: "throw_in", penalty: "penalty",
+};
+
+function pick<T>(rng: Rng, items: readonly T[], weights: readonly number[]): T {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = rng() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+/**
+ * Every set piece of one match, both teams, drawn so the counts agree with
+ * `t.sp` (4.2): per type and side, `taken` plays carrying exactly `shots`
+ * shots, `xg` and `goals` between them. A corner gets a side, a swing (the
+ * team's left-side taker is an in-swinger, the right-side one mostly
+ * out-swings; 3 % of deliveries carry no tag, as in the real data) and a
+ * delivery zone; shots favour the dangerous zones.
+ */
+function makeSetPieces(matchId: string, sp: number[][], style: number, rng: Rng): SpPlay[] {
+  const out: SpPlay[] = [];
+  SP_TYPES.forEach((type, ti) => {
+    for (const f of [true, false]) {
+      const row = sp[ti];
+      const [n, shots, xg, goals] = f ? row.slice(0, 4) : row.slice(4, 8);
+      const who = f ? SP_PEOPLE.f : SP_PEOPLE.a;
+      const plays = Array.from({ length: n }, () => {
+        const side: CornerSide = rng() < 0.5 ? "left" : "right";
+        if (type !== "corner") return { side: null, swing: null, zone: null, w: 1, q: 0.08, side0: side };
+        const short = rng() < (f ? 0.2 + 0.05 * style : 0.18);
+        if (short) return { side, swing: null, zone: "short" as CornerZone, w: ZONE_SHOT.short, q: ZONE_XG.short, side0: side };
+        const pIn = f ? (side === "left" ? 0.72 : 0.38) : side === "left" ? 0.55 : 0.5;
+        const swing: Swing = rng() < pIn ? "in" : "out";
+        const zone = pick(rng, DELIVERED, ZONE_W[swing]);
+        const tagged = rng() > 0.03;
+        return { side, swing: tagged ? swing : null, zone, w: ZONE_SHOT[zone] * (f && side === "left" && swing === "in" ? 1.3 : 1), q: ZONE_XG[zone], side0: side };
+      });
+      // Shots, at most two per play; xG over the shots by zone; goals to the biggest chances first.
+      const nShots = new Array(n).fill(0);
+      for (let k = 0; k < shots && n > 0; k++) {
+        const open = plays.map((p, i) => (nShots[i] < 2 ? p.w * (nShots[i] ? 0.25 : 1) : 0));
+        if (open.every((w) => w === 0)) break;
+        nShots[pick(rng, plays.map((_, i) => i), open)]++;
+      }
+      const raw = plays.map((p, i) => nShots[i] * p.q * (0.5 + rng()));
+      const rawSum = raw.reduce((a, b) => a + b, 0);
+      const pxg = raw.map((v) => (rawSum ? (xg * v) / rawSum : 0));
+      const pGoals = new Array(n).fill(0);
+      for (let g = 0; g < goals; g++) {
+        const open = pxg.map((v, i) => (pGoals[i] < nShots[i] ? v + 1e-6 : 0));
+        if (open.every((w) => w === 0)) break;
+        pGoals[pick(rng, plays.map((_, i) => i), open)]++;
+      }
+      plays.forEach((p, i) => {
+        const minute = 1 + Math.floor(rng() * (MATCH_LENGTH - 1));
+        const second = Math.floor(rng() * 60);
+        const side = p.side0;
+        const taker = rng() < 0.1 ? who.spare : who.takers[side];
+        const target = pick(rng, who.targets, who.targetW);
+        const contact = nShots[i] > 0 || type === "fk_direct" || type === "penalty" ? (type === "fk_direct" || type === "penalty" ? taker : target) : rng() < 0.4 ? target : null;
+        const play = spChain(rng, type, p.side, p.zone, side, taker, contact, nShots[i], pxg[i], pGoals[i], minute, second);
+        out.push({
+          id: `${matchId}-${f ? "f" : "a"}-${type}-${i}`,
+          type, f, minute, second,
+          side: p.side, swing: p.swing, zone: p.zone,
+          taker, contact,
+          shots: nShots[i], xg: pxg[i], goals: pGoals[i],
+          ...play,
+        });
+      });
+    }
+  });
+  return out.sort((a, b) => a.minute - b.minute || a.second - b.second);
+}
+
+function spAction(kind: SequenceAction["kind"], type: string, who: string | null, x: number, y: number, ex: number | null, ey: number | null, ok: boolean, minute: number, second: number, xg?: number): SequenceAction {
+  return {
+    kind, type, minute, second, x, y, end_x: ex, end_y: ey,
+    player_id: who ? SP_IDS[who] : null,
+    surname: who,
+    shirt_number: who ? SP_SHIRTS[who] : null,
+    outcome: ok ? "success" : "fail",
+    ...(xg !== undefined ? { xg } : {}),
+  };
+}
+
+/** The chain of one set piece: the restart, the delivery, then the shots, in the taking team's frame. */
+function spChain(
+  rng: Rng, type: SpType, cornerSide: CornerSide | null, zone: CornerZone | null, side: CornerSide,
+  taker: string, contact: string | null, shots: number, xg: number, goals: number, minute: number, second: number,
+): Pick<SpPlay, "outcome" | "end_action" | "duration" | "xt" | "vaep" | "actions"> {
+  const acts: SequenceAction[] = [];
+  let t = second;
+  const tick = (s: number) => { t += s; return [minute + Math.floor(t / 60), t % 60] as const; };
+  const inZone = (z: CornerZone, s: CornerSide) => {
+    const r = ZONE_SAMPLE[z] ?? CORNER_ZONE_RECT[z];
+    return fromNearFrame(s, r.u0 + rng() * (r.u1 - r.u0), r.d0 + rng() * (r.d1 - r.d0));
+  };
+  let from: { x: number; y: number };
+  if (type === "corner" && cornerSide && zone) {
+    const flag = fromNearFrame(cornerSide, 0.4, 0.4);
+    const end = inZone(zone, cornerSide);
+    if (zone === "short") {
+      const [m1, s1] = tick(0);
+      acts.push(spAction("pass", "pass", taker, flag.x, flag.y, end.x, end.y, true, m1, s1));
+      const cross = inZone(pick(rng, ["six_near", "spot_near", "spot_far", "six_far", "edge"] as CornerZone[], [2, 3, 3, 2, 1]), cornerSide);
+      const [m2, s2] = tick(4);
+      acts.push(spAction("cross", "pass", contact ?? taker, end.x, end.y, cross.x, cross.y, contact !== null, m2, s2));
+      from = cross;
+    } else {
+      const [m1, s1] = tick(0);
+      acts.push(spAction("cross", "pass", taker, flag.x, flag.y, end.x, end.y, contact !== null, m1, s1));
+      from = end;
+    }
+  } else if (type === "penalty") {
+    from = { x: 94, y: 34 };
+  } else if (type === "fk_direct") {
+    from = { x: 78 + rng() * 10, y: 18 + rng() * 32 };
+  } else {
+    const start = type === "throw_box"
+      ? { x: 86 + rng() * 14, y: side === "left" ? 67.8 : 0.2 }
+      : { x: 70 + rng() * 18, y: side === "left" ? 46 + rng() * 18 : 4 + rng() * 18 };
+    const end = inZone(pick(rng, ["six_near", "spot_near", "spot_far", "six_far", "edge"] as CornerZone[], [2, 3, 3, 2, 1]), side);
+    const [m1, s1] = tick(0);
+    acts.push(spAction(type === "throw_box" ? "pass" : "cross", "pass", taker, start.x, start.y, end.x, end.y, contact !== null, m1, s1));
+    from = end;
+  }
+  let outcome = contact === null ? "turnover" : "ball_out";
+  let endAction: string | null = contact === null ? "pass_cross" : null;
+  const shooter = contact ?? taker;
+  for (let k = 0; k < shots; k++) {
+    const last = k === shots - 1;
+    const scored = last && goals > 0;
+    const saved = !scored && rng() < 0.5;
+    const [m, s] = tick(k === 0 ? 2 : 3);
+    const sx = k === 0 ? from.x : Math.max(88, from.x - 2 - rng() * 6);
+    const sy = k === 0 ? from.y : from.y + (rng() - 0.5) * 8;
+    acts.push(spAction("shot", scored ? "goal" : saved ? "attempt_saved" : "miss", shooter, sx, sy, 105, 30.8 + rng() * 6.4, scored, m, s, shots ? xg / shots : 0));
+    outcome = scored ? "goal" : saved ? "shot_saved" : "shot_off_target";
+    endAction = null;
+  }
+  if (shots === 0 && contact !== null && type !== "fk_direct" && type !== "penalty") {
+    const [m, s] = tick(2);
+    acts.push(spAction("other", "ball_touch", contact, from.x, from.y, null, null, false, m, s));
+  }
+  const xt = Math.round((0.01 + 0.02 * rng() + 0.25 * xg) * 1000) / 1000;
+  return {
+    outcome, end_action: endAction,
+    duration: Math.round((2 + acts.length * 1.8 + rng() * 2) * 10) / 10,
+    xt,
+    vaep: Math.round((0.6 * xg + (goals ? 0.3 : 0) + normal(rng, 0, 0.01)) * 1000) / 1000,
+    actions: acts,
   };
 }
 
@@ -775,6 +1239,63 @@ export function sumTotals(matches: LabMatch[]): Totals | null {
   let acc = matches[0].t as unknown as Additive;
   for (const m of matches.slice(1)) acc = add(acc, m.t as unknown as Additive);
   return acc as unknown as Totals;
+}
+
+// ─── corners of a sample (blocks 4.3 and 4.6) ───────────────────────────────
+
+/** What a group of set pieces produced: count, shots, xG and goals of the whole plays. */
+export interface SpCell {
+  n: number;
+  shots: number;
+  xg: number;
+  goals: number;
+}
+
+export interface CornerSideSummary {
+  /** Every corner from this side. */
+  n: number;
+  short: SpCell;
+  /** Delivered with no swing tag: in `n` and in `zones`, in neither swing panel. */
+  untagged: number;
+  /** Delivery end points in the near frame, for the trajectories. */
+  swing: Record<Swing, SpCell & { ends: { u: number; d: number }[] }>;
+  zones: Record<CornerZone, SpCell>;
+}
+
+const cell = (): SpCell => ({ n: 0, shots: 0, xg: 0, goals: 0 });
+const addTo = (c: SpCell, p: SpPlay) => {
+  c.n += 1;
+  c.shots += p.shots;
+  c.xg += p.xg;
+  c.goals += p.goals;
+};
+
+/** The sample's corners for (`f`) or against, by the side they were taken from. */
+export function cornerSummary(matches: LabMatch[], f: boolean): Record<CornerSide, CornerSideSummary> {
+  const make = (): CornerSideSummary => ({
+    n: 0,
+    short: cell(),
+    untagged: 0,
+    swing: { in: { ...cell(), ends: [] }, out: { ...cell(), ends: [] } },
+    zones: Object.fromEntries(CORNER_ZONES.map((z) => [z, cell()])) as Record<CornerZone, SpCell>,
+  });
+  const out: Record<CornerSide, CornerSideSummary> = { left: make(), right: make() };
+  for (const m of matches) {
+    for (const p of m.setPieces) {
+      if (p.type !== "corner" || p.f !== f || !p.side || !p.zone) continue;
+      const s = out[p.side];
+      s.n += 1;
+      addTo(s.zones[p.zone], p);
+      if (p.zone === "short") addTo(s.short, p);
+      else if (!p.swing) s.untagged += 1;
+      else {
+        addTo(s.swing[p.swing], p);
+        const a = p.actions[0];
+        s.swing[p.swing].ends.push(nearFrame(p.side, a.end_x ?? a.x, a.end_y ?? a.y));
+      }
+    }
+  }
+  return out;
 }
 
 /** The median of a histogram, interpolated inside its bin. */
@@ -926,3 +1447,40 @@ export const LEAGUE_VENUE = { home: { pts: 1.6, xgd: 0.3 }, away: { pts: 1.12, x
 
 /** League share of minutes per state, for the ticks on block 5.1. */
 export const LEAGUE_STATE_SHARE: Record<StateKey, number> = { w: 0.3, d: 0.4, l: 0.3 };
+
+/**
+ * La Liga 2025/26 by scoreline, MEASURED (22 Dec 2026, read-only; all 380
+ * matches; 19,503 team-minutes ahead, 36,452 level, 19,503 behind). The team
+ * figures on the page are still invented; these are only the reference marks.
+ * Possession figures: possessions of 3+ actions, state at their start.
+ * Defensive figures: the broad set of `football-metrics` §2, per 90 in the state;
+ * `recov` is block 2.3's set (recoveries, interceptions, tackles won).
+ */
+export const LEAGUE_BY_STATE: Record<StateKey, {
+  xgd: number; shots: number; startX: number; longPct: number; f3Pct: number; lineX: number;
+  def: number; box: number; clearances: number; recov: number; highRecov: number;
+}> = {
+  w: { xgd: 0.01, shots: 9.8, startX: 38.9, longPct: 11.5, f3Pct: 56.5, lineX: 32.1, def: 94.5, box: 23.2, clearances: 29.0, recov: 52.3, highRecov: 4.9 },
+  d: { xgd: 0, shots: 11.4, startX: 42.0, longPct: 11.4, f3Pct: 60.1, lineX: 34.3, def: 90.0, box: 19.5, clearances: 23.9, recov: 53.7, highRecov: 5.2 },
+  l: { xgd: -0.01, shots: 12.7, startX: 44.4, longPct: 10.4, f3Pct: 65.2, lineX: 36.5, def: 79.0, box: 14.0, clearances: 16.2, recov: 51.2, highRecov: 5.6 },
+};
+
+/** Share of each state's plays with a shot by tipo de jugada, `PLAY_TYPES` order, %. Measured, as above. */
+export const LEAGUE_PLAY_BY_STATE: Record<StateKey, number[]> = {
+  w: [1.2, 2.4, 13.3, 3.4, 1.0, 5.7, 7.8, 5.6, 29.3, 28.9, 1.3],
+  d: [1.7, 2.9, 16.0, 4.5, 2.6, 3.0, 7.3, 3.8, 26.9, 30.3, 1.0],
+  l: [1.5, 2.8, 18.6, 4.7, 1.6, 1.9, 6.9, 2.6, 25.3, 33.7, 0.3],
+};
+
+/** % of matches a La Liga team is ahead at a minute (= behind: every lead is someone's deficit). Measured, as above. */
+export const LEAGUE_AHEAD_AT: [number, number][] = [[0, 0], [10, 8.3], [20, 15.9], [30, 20.7], [44, 27.9], [50, 30.3], [60, 32.9], [70, 34.2], [80, 36.3], [89, 38.2]];
+
+/** La Liga: % of matches won / drawn / lost by the team that scored first (365 of 380 matches had a goal). Measured. */
+export const LEAGUE_FIRST_GOAL: Record<StateKey, number> = { w: 66, d: 21.4, l: 12.6 };
+
+/** State of a match at minute `m`: a goal counts from the minute after it. */
+export function stateAt(match: LabMatch, m: number): StateKey {
+  let g = 0;
+  for (const goal of match.goals) if (goal.m < m) g += goal.f ? 1 : -1;
+  return g > 0 ? "w" : g < 0 ? "l" : "d";
+}

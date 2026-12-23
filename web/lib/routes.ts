@@ -44,7 +44,7 @@ export const routes = {
   sequences: (team: string, season: string) => `/${team}/secuencias/${season}`,
   /** Screen 05 — match-group comparison. Phase 5b. */
   compare: (team: string, season: string) => `/${team}/comparar/${season}`,
-  /** What the metrics mean, and where the data comes from. Phase 5b. */
+  /** What the metrics mean, and where the data comes from. */
   methodology: () => "/metodologia",
 } as const;
 
@@ -69,7 +69,7 @@ export const NAV_ITEMS: NavItem[] = [
     key: "methodology",
     label: "Metodología",
     href: () => routes.methodology(),
-    ready: false,
+    ready: true,
   },
 ];
 

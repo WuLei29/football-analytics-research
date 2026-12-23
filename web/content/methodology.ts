@@ -1,0 +1,197 @@
+/**
+ * methodology.ts — the prose of /metodologia.
+ *
+ * Kept out of `lib/labels.ts` because it is text, not labels (as
+ * `narratives.ts`). Every measured figure is passed in from
+ * `model/vaep.json`; only facts that a data refresh cannot change are typed
+ * here. Definitions follow the `football-metrics` skill, and the plays and
+ * phases `md/GOLD_PLAYS.md` and `phases-of-play`.
+ *
+ * Credit rule: say what is the author's (the VAEP and xG models, the
+ * possessions, phases and plays) and what is not (the VAEP method, the xT
+ * grid, the event data).
+ */
+
+export interface AnatomyCopy {
+  actions: Record<string, string>;
+  score: string;
+  concede: string;
+  noXt: string;
+  previous: string;
+  next: string;
+  stripTitle: string;
+  stripNote: string;
+  pitchTitle: (n: number) => string;
+  step: (i: number, n: number, minute: number, second: number) => string;
+  barLabel: (i: number, name: string, score: string, vaep: string) => string;
+}
+
+export const anatomyCopy: AnatomyCopy = {
+  actions: {
+    pass: "Pase",
+    cross: "Centro",
+    carry: "Conducción",
+    take_on: "Regate",
+    clearance: "Despeje",
+    shot: "Tiro",
+    goal: "Gol",
+    keeper_pick_up: "Recogida del portero",
+    other: "Acción",
+  },
+  score: "Marcar pronto",
+  concede: "Encajar pronto",
+  noXt: "no la mide",
+  previous: "Anterior",
+  next: "Siguiente",
+  stripTitle: "Probabilidad de marcar después de cada acción",
+  stripNote:
+    "Una barra por acción: elige una, o recórrelas con las flechas. La altura usa una escala de raíz " +
+    "cuadrada para que se vea el inicio de la jugada, que se mueve por debajo del 1 %.",
+  pitchTitle: (n) => `La jugada completa, ${n} acciones, del portero al gol. El ataque va hacia la derecha.`,
+  step: (i, n, minute, second) => `Acción ${i} de ${n} · ${minute}:${String(second).padStart(2, "0")}`,
+  barLabel: (i, name, score, vaep) => `Acción ${i}, ${name}: probabilidad de marcar ${score}, VAEP ${vaep}`,
+};
+
+export const methodology = {
+  title: "Metodología",
+  description: "Cómo se calcula cada métrica del sitio, qué modelos hay detrás y qué no pueden ver los datos.",
+  h1: ["De los datos al análisis,", "paso a paso"] as const,
+  dek:
+    "Qué mide cada métrica, cómo se calcula, qué es trabajo propio y qué viene de otros. " +
+    "También dónde fallan los modelos.",
+  indexLabel: "Contenido de la página",
+  index: [
+    ["vaep", "VAEP"],
+    ["xg", "xG"],
+    ["xt", "xT"],
+    ["posesiones", "Posesiones y jugadas"],
+    ["comparar", "Comparaciones"],
+    ["datos", "Los datos"],
+    ["limites", "Límites"],
+  ] as const,
+
+  vaep: {
+    heading: "VAEP: cuánto vale cada acción",
+    lead:
+      "Un gol lo marca uno, pero la jugada la hacen varios. El VAEP reparte ese mérito: pone precio a cada " +
+      "acción con balón, sea un pase, una conducción, una entrada o un despeje.",
+    how: (state: number, horizon: number) => [
+      `El modelo mira las últimas ${state} acciones y responde a dos preguntas: qué probabilidad tiene el equipo ` +
+        `de marcar en las próximas ${horizon}, y qué probabilidad tiene de encajar.`,
+      "Lo que cambian esas dos respuestas con cada acción es su valor. Suma quien acerca un gol a favor o aleja uno en contra; resta quien hace lo contrario.",
+    ],
+    formula: "VAEP = lo que sube la opción de marcar + lo que baja la de encajar",
+    anatomyHeading: "Una jugada, por dentro",
+    anatomyDek: (opponent: string, matchday: number, season: string, n: number) =>
+      `Espanyol–${opponent}, jornada ${matchday} de ${season}: ${n} acciones, del portero al gol. ` +
+      "Recórrela y mira cuándo cambia de verdad.",
+    ownHeading: "Qué tiene de propio",
+    own:
+      "El método lo propusieron Tom Decroos y sus colegas de KU Leuven en 2019. El modelo de este sitio está " +
+      "entrenado, calibrado y probado desde cero para este proyecto.",
+    ownFacts: {
+      matches: "partidos para entrenarlo y probarlo",
+      actions: "millones de acciones",
+      features: "variables para describir cada momento",
+      calibration: "partidos de La Liga para ajustarlo a estos datos",
+    },
+    storyHeading: "El primer modelo parecía bueno y no lo era",
+    story: (before: string, after: string, held: number) => [
+      "La primera versión del sitio usaba un modelo público ya entrenado. Sus notas generales eran buenas. " +
+        "Al quitar los goles de la prueba, acertaba casi como una moneda al aire: solo había aprendido a reconocer un gol cuando ya había pasado.",
+      `Hubo que rehacerlo. En esa misma prueba el modelo actual pasa de ${before} a ${after}, donde 0.50 es azar y 1 es perfecto. ` +
+        `Repite el ${after} en ${held} partidos reservados que no se usaron ni para entrenarlo ni para ajustarlo.`,
+    ],
+    storyBefore: "Modelo anterior",
+    storyAfter: "Modelo propio",
+    storyMetric: "Acierto al anticipar un gol, sin contar los goles (AUC)",
+    storyChance: "azar",
+    testsHeading: "Cómo sé que funciona",
+    tests: {
+      failed: "de los pases que acaban en robo restan a quien los falla",
+      interception: "de esas recuperaciones suman a quien roba",
+      calibration: (concede: string) =>
+        `es lo que prevé por cada vez que el gol llega de verdad, en los partidos reservados; 1 sería clavarlo (${concede} al encajar)`,
+    },
+    checkHeading: "Sin sumar un solo tiro, ordena La Liga",
+    check: (vaep: string, xg: string, xt: string, season: string) =>
+      `Sumé el VAEP de los 20 clubes en ${season}, a favor menos en contra, quitando todos los tiros y las acciones del portero. ` +
+      `Su correlación con los puntos es ${vaep}. La de la diferencia de xG es ${xg}; la del xT, ${xt}.`,
+    checkCaveat:
+      "Explica lo que ha pasado, no adivina lo que viene: para anticipar los puntos de la segunda vuelta, en esa temporada no mejoró al xG.",
+    checkTitle: "VAEP sin tiros y puntos, los 20 clubes",
+    checkX: "VAEP neto sin tiros",
+    checkY: "Puntos",
+    checkPoint: (name: string, net: string, points: number) => `${name}: VAEP ${net}, ${points} puntos`,
+    limitsHeading: "Lo que no hace bien",
+    limits: [
+      "Solo ve el balón. Un desmarque que abre el hueco o un defensa bien colocado no suman nada.",
+      "Las faltas confunden: Opta las apunta a los dos equipos y el modelo resta también a quien la recibe. Por eso no salen en los bloques de valor del laboratorio.",
+      "Un gol vale mucho. En muestras cortas, quien marca sube aunque haya hecho poco más.",
+      "Los porteros suman por acciones que un jugador de campo no tiene. No se comparan con el resto.",
+    ],
+    labLink: "Verlo en el laboratorio",
+  },
+
+  xg: {
+    heading: "xG: cuánto vale cada tiro",
+    body: [
+      "La probabilidad de que un tiro acabe en gol, según desde dónde y cómo se hace: distancia, ángulo, parte del cuerpo, tipo de jugada. Un tiro de 0.20 acaba en gol una de cada cinco veces.",
+      "El modelo es propio, entrenado con unos 82,000 tiros de los datos abiertos de StatsBomb. Las faltas directas tienen su propio modelo. Los penaltis valen siempre 0.79.",
+      "No ve dónde están el portero ni los defensas, así que en un tiro concreto puede equivocarse bastante. Funciona mejor sumando muchos.",
+    ],
+  },
+  xt: {
+    heading: "xT: cuánto acerca un pase",
+    body: [
+      "El campo se divide en 96 zonas y cada una vale según lo fácil que es acabar marcando desde ella. Un pase o una conducción vale la diferencia entre la zona de llegada y la de salida. Si falla, cuenta cero.",
+      "Los valores de la rejilla son los que publicó Karun Singh, autor de la idea. Aquí se aplican a cada acción; no es un modelo propio.",
+      "Es fácil de explicar, pero no sabe nada del contexto ni valora tiros, regates o defensa. Para eso está el VAEP.",
+    ],
+  },
+  sequences: {
+    heading: "Posesiones, fases y tipos de jugada",
+    body: [
+      "Opta entrega acciones sueltas. Un clasificador propio las une en posesiones: empiezan cuando el equipo controla el balón y acaban cuando lo pierde o se para el juego.",
+    ],
+    phasesHeading: "Fases del juego",
+    phases:
+      "Dicen por dónde pasa cada tramo de la posesión: tercio propio, medio o último, con calma (tres o más pases o conducciones en la zona) o rápido. Una posesión puede tener varias.",
+    playsHeading: "Tipo de jugada",
+    plays:
+      "Una sola etiqueta para la jugada entera, según cómo empieza y qué hace:",
+    playsNote:
+      "Si el rival toca el balón sin llegar a quedárselo, la jugada continúa. Lo que viene después es la segunda jugada.",
+  },
+  compare: {
+    heading: "Cómo se compara",
+    body: [
+      "Los percentiles de un jugador lo miden contra los de su mismo rol en La Liga: portero, central, lateral derecho e izquierdo, mediocentro, mediapunta, extremo y delantero. Hace falta haber jugado al menos el 25 % de los minutos de su equipo.",
+      "Las cifras «por 90» son por cada 90 minutos jugados. La posesión se mide con el reloj: el tiempo que cada equipo tiene el balón, no los pases que da.",
+    ],
+  },
+  data: {
+    heading: "De dónde salen los datos",
+    body: (matches: string, events: string) => [
+      `Los eventos son de Opta: ${events} acciones de ${matches} partidos de La Liga, cada una con su jugador, minuto y posición.`,
+      "Una base de datos los guarda en tres capas: tal como llegan, ordenados en tablas y resumidos en las cifras que ves aquí. Todo se puede volver a calcular desde el origen.",
+    ],
+    trainingCredit: "El VAEP se entrenó con un conjunto público de acciones que reúne partidos de cinco proveedores, sobre todo StatsBomb y Wyscout.",
+    sourcesHeading: "Fuentes y lecturas",
+    sources: [
+      ["Decroos y otros (2019), «Actions Speak Louder than Goals»", "https://arxiv.org/abs/1802.07127"],
+      ["Karun Singh, «Introducing Expected Threat (xT)»", "https://karun.in/blog/expected-threat.html"],
+      ["StatsBomb Open Data", "https://github.com/statsbomb/open-data"],
+      ["Acciones SPADL para entrenar el VAEP, en Hugging Face", "https://huggingface.co/datasets/luxury-lakehouse/spadl-vaep-action-values"],
+    ] as const,
+  },
+  limits: {
+    heading: "Lo que los datos no ven",
+    items: [
+      ["Los jugadores sin balón.", "Solo se registra lo que pasa donde está el balón. No hay posiciones de los otros 21."],
+      ["La presión.", "Opta no la apunta. El PPDA y la altura de las acciones defensivas la aproximan."],
+      ["Quién recibe.", "El receptor de un pase se deduce de la acción siguiente. Casi siempre acierta, no siempre."],
+      ["Las conducciones.", "Tampoco vienen en los datos: se reconstruyen entre una acción y la siguiente del mismo equipo."],
+    ] as const,
+  },
+};

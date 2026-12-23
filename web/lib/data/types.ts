@@ -887,3 +887,122 @@ export interface PlayerFile extends Envelope {
   percentiles: PlayerPercentiles | null;
   sequences: PlayerSequences;
 }
+
+/* ==========================================================================
+ * teams/{team}/vaep.json and model/vaep.json  (WEB_DATA.md §10b)
+ * ======================================================================== */
+
+export type VaepFamily =
+  | "pass" | "cross" | "carry" | "take_on" | "touch" | "set_piece" | "restart" | "shot"
+  | "tackle" | "interception" | "clearance" | "keeper" | "foul" | "deflection";
+
+export type VaepDelivery = "corner" | "corner_short" | "free_kick";
+
+/** Losses: how many, the scoring chance given up, the danger opened. */
+export type VaepLoss = [n: number, chance: number, risk: number];
+
+/** Thirty figures per key, in `ZONE_IDS` order. */
+export interface VaepZones {
+  play_n: number[];
+  play_v: number[];
+  defend_n: number[];
+  defend_v: number[];
+  loss_n: number[];
+  loss_chance: number[];
+  loss_risk: number[];
+}
+
+export interface VaepMatch {
+  match_id: number;
+  matchday: number;
+  is_home: boolean;
+  /** VAEP and actions per family, in `families` order: own, then the rival's. */
+  f: number[];
+  fn: number[];
+  a: number[];
+  an: number[];
+  loss: VaepLoss;
+  zones: VaepZones;
+  takers: [playerId: number, type: VaepDelivery, n: number, vaep: number][];
+}
+
+export interface VaepClub {
+  abbr: string;
+  name: string;
+  color: string;
+  crest: string | null;
+  matches: number;
+  f: number[];
+  a: number[];
+  loss: VaepLoss;
+}
+
+export interface TeamVaep extends Envelope {
+  families: VaepFamily[];
+  seasons: Record<string, {
+    matches: VaepMatch[];
+    league: VaepClub[];
+    delivery_means: Record<VaepDelivery, number>;
+  }>;
+  /** player_id -> surname. */
+  takers: Record<string, string>;
+}
+
+/** One action of the move on /metodologia, with the model's two answers. */
+export interface AnatomyAction {
+  kind: "pass" | "cross" | "carry" | "take_on" | "shot" | "clearance" | "other";
+  type: string;
+  minute: number;
+  second: number;
+  x: number;
+  y: number;
+  end_x: number | null;
+  end_y: number | null;
+  surname: string | null;
+  outcome: "success" | "fail";
+  /** After the action, from the acting club's side. 0 to 1. */
+  p_score: number;
+  p_concede: number;
+  vaep: number;
+  xt: number | null;
+}
+
+export interface VaepModel extends Envelope {
+  coverage: { matches: number; events: number; valued_actions: number };
+  training: {
+    matches: number;
+    actions: number;
+    matches_fitted: number;
+    features: number;
+    state_actions: number;
+    horizon_actions: number;
+    calibration_matches: number;
+  };
+  tests: {
+    matches: number;
+    actions: number;
+    auc_score: number;
+    auc_score_previous: number;
+    auc_concede: number;
+    calibration_score: number;
+    calibration_concede: number;
+    failed_pass_negative_pct: number;
+    interception_positive_pct: number;
+  };
+  check: {
+    season: string;
+    season_label: string;
+    matches: number;
+    clubs: { abbr: string; name: string; color: string; crest: string | null; points: number; net: number }[];
+    corr_points: { vaep: number; xg: number; xt: number };
+    corr_vaep_xg: number;
+  };
+  anatomy: {
+    match_id: number;
+    season: string;
+    matchday: number;
+    opponent: string;
+    is_home: boolean;
+    actions: AnatomyAction[];
+  };
+}

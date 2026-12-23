@@ -142,7 +142,7 @@ export async function LandingPage({ teamSlug, seasonSlug }: { teamSlug: string; 
       key: "method",
       title: landing.chapters.method.title,
       dek: landing.chapters.method.dek,
-      href: null,
+      href: routes.methodology(),
       thumb: null,
     },
   ];

@@ -81,7 +81,7 @@ export async function PlayerRoute({
       dek: landing.chapters.player.dek(squad?.players.length ?? 0),
       href: squad ? routes.squad(equipo, season) : null,
     },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: null },
+    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
   ];
 
   const file = playerId === null ? null : await getPlayer(equipo, season, playerId);

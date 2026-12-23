@@ -117,7 +117,7 @@ export default async function MatchListPage({ params }: PageProps) {
       dek: landing.chapters.player.dek(squad?.players.length ?? 0),
       href: squad ? routes.squad(equipo, season) : null,
     },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: null },
+    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
   ];
 
   // "Espanyol 1–3 Elche", in home–away order, as a scoreboard reads.

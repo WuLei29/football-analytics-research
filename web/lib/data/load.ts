@@ -33,6 +33,8 @@ import {
   type Overview,
   type PlayerFile,
   type Squad,
+  type TeamVaep,
+  type VaepModel,
 } from "./types";
 
 /** `public/` is served at the site root, so `public/data/x.json` is `/data/x.json`. */
@@ -126,6 +128,12 @@ export const getSquad = cache(async (team: string, season: string) => {
 export const getPlayer = cache((team: string, season: string, playerId: number) =>
   readData<PlayerFile>(`teams/${team}/${season}/players/${playerId}.json`),
 );
+
+/** The lab's VAEP blocks: one club, every published season (§10b). */
+export const getTeamVaep = cache((team: string) => readData<TeamVaep>(`teams/${team}/vaep.json`));
+
+/** /metodologia: the VAEP model's facts, its tests and one move (§10b). */
+export const getVaepModel = cache(() => readData<VaepModel>("model/vaep.json"));
 
 /* --------------------------------------------------------------------------
  * Small lookups over the manifest. These live here rather than in each page

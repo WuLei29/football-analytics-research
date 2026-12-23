@@ -14,7 +14,9 @@
  * each chapter as the three bands of md/DATA_LAB.md §2.1: Cuánto (figures),
  * Dónde (pitches), Cómo (breakdowns). Every block carries its DATA_LAB number.
  * Props: `mode`, `initialChapter` (optional; the render check of every chapter).
- * Data:  `lib/lab/demo.ts` (invented, deterministic) summed in the browser
+ * Data:  `vaep` (teams/{team}/vaep.json, WEB_DATA §10b) is REAL and feeds the
+ *        blocks of `ValueBlocks.tsx` (0.7, 1.16, 2.7, 3.5, 4.4), each marked
+ *        "Datos reales". Everything else: `lib/lab/demo.ts` (invented, deterministic) summed in the browser
  *        per sample (`sumTotals`), the DATA_LAB §5.2 export model.
  *
  * Review of 13 Nov 2026 (the author): the page that mixed both modes behind
@@ -41,14 +43,19 @@ import {
   type LabMatch, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/demo";
 import {
-  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, rank, SP_LABEL, type Chapter,
+  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, rank, SP_LABEL, STATE_LABEL, type Chapter,
 } from "@/lib/lab/metrics";
+import type { TeamVaep } from "@/lib/data/types";
+import { valueSample } from "@/lib/lab/vaep";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
 import {
-  A_COLOR, B_COLOR, Bands, Block, BlockHeight, CornerBox, Figures, fmt, Histogram, LabContext, LanePitch,
-  PhaseTable, Rows, SampleDot, Scatter, SeasonPath, SlotNetwork, Stacked, StateStrips, ThirdsPitch, useLab, ZoneCompare, type ZoneLayer,
+  A_COLOR, B_COLOR, Bands, Block, BlockHeight, Figures, fmt, Histogram, LabContext, LanePitch,
+  PhaseTable, Rows, SampleDot, Scatter, SeasonPath, SlotNetwork, Stacked, StateStrips, PhaseGrid, PhaseSankey, PhaseValueGrid, useLab, ZoneCompare, type ZoneLayer,
 } from "./LabParts";
+import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, STATE_HIDE_MIN, StateShift } from "./GameStates";
+import { Takers, ValueByAction, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
+import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
 
 const SMALL_SAMPLE = 5;
 
@@ -72,7 +79,7 @@ const HEAD: Record<LabMode, { title: string; dek: string }> = {
 
 // ─── the page ───────────────────────────────────────────────────────────────
 
-export function LabWorkbench({ mode, initialChapter = "resumen" }: { mode: LabMode; initialChapter?: Chapter }) {
+export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode: LabMode; vaep: TeamVaep; initialChapter?: Chapter }) {
   const compare = mode === "compare";
   const [a, setA] = useState<SampleSpec>(compare ? COMPARISON_PRESETS[0].a : { seasons: SEASONS.map((x) => x.slug), preset: "all", venue: "all", picked: [] });
   const [b, setB] = useState<SampleSpec>(COMPARISON_PRESETS[0].b);
@@ -83,6 +90,10 @@ export function LabWorkbench({ mode, initialChapter = "resumen" }: { mode: LabMo
   const msB = useMemo(() => (compare ? resolveSample(b) : []), [b, compare]);
   const A = useMemo(() => sumTotals(msA), [msA]);
   const B = useMemo(() => (compare ? sumTotals(msB) : null), [msB, compare]);
+
+  // The VAEP blocks are real: the same matchdays of the sample, from the export.
+  const vA = useMemo(() => valueSample(vaep, a), [vaep, a]);
+  const vB = useMemo(() => (compare ? valueSample(vaep, b) : null), [vaep, b, compare]);
 
   const applyPreset = (i: number) => {
     setA(COMPARISON_PRESETS[i].a);
@@ -100,7 +111,7 @@ export function LabWorkbench({ mode, initialChapter = "resumen" }: { mode: LabMo
         <h1 className="text-[40px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[52px]">{HEAD[mode].title}</h1>
         <p className="max-w-[64ch] text-[17px] text-slate">{HEAD[mode].dek}</p>
         <p className="rounded-row bg-panel px-4 py-3 text-[14px] font-medium text-bad">
-          Demostración de maqueta: todos los números son inventados y deterministas, no salen de la base de datos. Los otros 19 clubes también son ficticios en sus cifras.
+          Demostración de maqueta: los números son inventados y deterministas, no salen de la base de datos, salvo los de los bloques de VAEP, marcados como «Datos reales». Los otros 19 clubes también son ficticios en sus cifras.
         </p>
       </header>
 
@@ -150,12 +161,14 @@ export function LabWorkbench({ mode, initialChapter = "resumen" }: { mode: LabMo
 
           <ChapterHead chapter={chapter} ranked={!compare && msA.length >= SMALL_SAMPLE} reading={reading(chapter, A, B, msA.length < SMALL_SAMPLE)} compareLine={compare ? `A: ${describeSample(a)} · B: ${describeSample(b)}` : `${describeSample(a)} · contra los 20 clubes de La Liga`} />
 
+          <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
           {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
           {chapter === "posesion" && <Posesion msA={msA} msB={msB} />}
           {chapter === "defensa" && <Defensa />}
           {chapter === "transicion" && <Transicion />}
-          {chapter === "balon" && <BalonParado />}
+          {chapter === "balon" && <BalonParado msA={msA} msB={msB} />}
           {chapter === "marcador" && <Marcador msA={msA} msB={msB} />}
+          </ValueContext.Provider>
         </LabContext.Provider>
       )}
     </div>
@@ -367,6 +380,7 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
             : "Los puntos que va sumando, partido a partido, frente a los que merecían sus ocasiones (xP) y frente al ritmo medio de la liga."}>
           <SeasonPath a={msA} b={msB} />
         </Block>
+        <ValueByAction />
       </Band>
 
       <Band title="Cómo">
@@ -488,7 +502,7 @@ function HomeAway() {
           <tr className="text-[12px]">
             <th className="pb-2 text-left font-medium" />
             {groups.flatMap((g) => sub.map((h) => (
-              <th key={`${g}${h}`} className="pb-2 text-right font-medium" style={h === "A" ? { color: A_COLOR } : undefined}>{h}</th>
+              <th key={`${g}${h}`} className="pb-2 text-right font-medium" style={h === "A" ? { color: A_COLOR } : h === "B" ? { color: B_COLOR } : undefined}>{h}</th>
             )))}
           </tr>
         </thead>
@@ -502,7 +516,7 @@ function HomeAway() {
                   const v: Verdict = c.judge ? verdictOf(d) : null;
                   return [
                     <td key={`${i}a`} className="py-2 text-right font-semibold" style={{ color: A_COLOR }}>{r.fmt(c.a)}</td>,
-                    <td key={`${i}b`} className="py-2 text-right text-slate">{r.fmt(c.b)}</td>,
+                    <td key={`${i}b`} className="py-2 text-right" style={{ color: B_COLOR }}>{r.fmt(c.b)}</td>,
                     <td key={`${i}d`} className="py-2 text-right" style={{ color: textOf(v) ?? "var(--color-slate)" }}>
                       {d === null ? "—" : r.label === "Partidos" ? signed(d, 0) : signed(d, 2)}
                     </td>,
@@ -564,6 +578,15 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
     { key: "prog", group: "Avance", label: "Progresivos", noun: "los pases progresivos", a: A.zPassProg, b: B?.zPassProg },
   ];
 
+  const entryBars = (
+    <>
+      <Stacked title="Entradas al último tercio (x = 70 m)" partsA={ftMethod(A)} partsB={B ? ftMethod(B) : undefined}
+        ratesA={ftShot(A)} ratesB={B ? ftShot(B) : undefined} rateLabel="A tiro" />
+      <Stacked title="Entradas al área" partsA={boxMethod(A)} partsB={B ? boxMethod(B) : undefined}
+        ratesA={boxShot(A)} ratesB={B ? boxShot(B) : undefined} rateLabel="A tiro" />
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
@@ -591,6 +614,7 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
       <Block id="1.4" title="Origen de los pases en juego abierto" dek="Parte de los pases de la muestra que salen de cada una de las 30 zonas, con los totales por tercio y por carril. Filtra por tipo de pase para ver de dónde sale cada uno.">
         <ZoneCompare title="Origen de los pases" a={A.zPass} b={B?.zPass} layers={passLayers} allNoun="los pases" />
       </Block>
+      <ValueZones />
       <div className="grid gap-5 lg:grid-cols-2">
         <Pending id="1.5" title="Flujos de pase" text="Pendiente de definir juntos: una flecha por zona con la dirección y longitud media de los pases que salen de ella." />
         <Block id="1.6" title="Red de pases de la muestra" dek="Por puesto de la alineación, no por jugador: la estructura del equipo y cuánto cambia de un partido a otro.">
@@ -598,32 +622,52 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         </Block>
       </div>
 
-      <SubHead title="C · Progresión y entrada" dek="Cómo sale desde atrás y cómo llega arriba." />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Block id="1.7" title="Salida desde el tercio propio" dek="De cada 100 posesiones que empiezan en el tercio propio, cuántas llegan a cada línea.">
-          <ThirdsPitch a={A.buildup} b={B?.buildup} />
-          <div className="mt-5"><Rows keys={["buildup_reach_f3", "buildup_shot"]} /></div>
+      <SubHead title="C · Fases del juego y progresión" dek="Cómo pasa por cada tercio (asentada o rápida), dónde se le acaba, y por dónde cruza cada línea." />
+      <Block id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro. Son fases del juego, no tipos de jugada (esos están en el bloque 1.13).">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <PhaseSankey a={A.flow} b={B?.flow} />
+          <div><Rows keys={["settled_own", "settled_mid", "settled_final", "buildup_reach_f3", "buildup_shot"]} legend /></div>
+        </div>
+      </Block>
+      {/* Review of 22 Dec 2026: in a comparison both blocks take the full width, a sample per column (1.15) and the two lines side by side (1.8). */}
+      <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
+        <Block id="1.15" title="Huella de fases" dek="Dónde pasa el tiempo con el balón y a qué ritmo, y qué le rinde cada fase: las seis fases del juego, tercio por tercio.">
+          <div className="flex flex-col gap-7">
+            <div className="flex flex-col gap-2">
+              <h4 className="text-[14px] font-semibold text-ink">El tiempo en cada fase</h4>
+              <PhaseGrid a={A.phaseSec} b={B?.phaseSec} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h4 className="text-[14px] font-semibold text-ink">Lo que rinde cada fase</h4>
+              <PhaseValueGrid a={A.phaseVia} b={B?.phaseVia} />
+            </div>
+          </div>
         </Block>
         <Block id="1.8" title="Por dónde progresa la salida" dek="Carril por el que la salida cruza cada línea (35 m y 70 m). El ataque sube; la banda derecha, a la derecha.">
-          {/* Review of 16 Nov 2026: one above the other, each the card's full width. */}
-          <div className="flex flex-col gap-6">
+          {/* Review of 16 Nov 2026, team analysis: one above the other, each the card's full width. */}
+          <div className={`grid gap-x-10 gap-y-6 ${B ? "md:grid-cols-2" : ""}`}>
             <LanePitch title="Al tercio medio (x = 35 m)" line={35} from={31} to={56} className="max-w-none" a={sharesOf(A.buildMidCh)} b={B ? sharesOf(B.buildMidCh) : undefined} />
             <LanePitch title="Al último tercio (x = 70 m)" line={70} from={66} to={91} className="max-w-none" a={sharesOf(A.buildF3Ch)} b={B ? sharesOf(B.buildF3Ch) : undefined} />
           </div>
         </Block>
       </div>
       <Block id="1.9" title="Cómo entra en el último tercio y en el área" dek="La acción que cruza la línea, y cuántas de esas entradas acaban en tiro. Un centro casi nunca entra en el último tercio (empieza dentro), así que cuenta como forma de entrar al área.">
-        <div className="grid items-center gap-8 lg:grid-cols-2">
-          <div className="flex flex-col gap-6">
-            <Stacked title="Entradas al último tercio (x = 70 m)" partsA={ftMethod(A)} partsB={B ? ftMethod(B) : undefined}
-              ratesA={ftShot(A)} ratesB={B ? ftShot(B) : undefined} rateLabel="A tiro" />
-            <Stacked title="Entradas al área" partsA={boxMethod(A)} partsB={B ? boxMethod(B) : undefined}
-              ratesA={boxShot(A)} ratesB={B ? boxShot(B) : undefined} rateLabel="A tiro" />
+        {B ? (
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+            {entryBars}
+            <LanePitch title="Por qué carril entra al último tercio (% de las entradas)" className="max-w-none"
+              line={70} from={66} to={105} a={sharesOf(A.entryCh)} b={sharesOf(B.entryCh)} />
+            <LanePitch title="Cuántas acaban en tiro (% de las entradas por ese carril)" className="max-w-none"
+              line={70} from={66} to={105} a={shotShare(A)} b={shotShare(B)} />
           </div>
-          <LanePitch title="Carril de la entrada al último tercio" className="mx-auto max-w-[440px]"
-            line={70} from={B ? 59 : 63} to={105} a={sharesOf(A.entryCh)} b={B ? sharesOf(B.entryCh) : undefined}
-            inner={{ a: shotShare(A), b: B ? shotShare(B) : undefined }} innerLabel="Lleno, y la cifra bajo la línea: % de esas entradas que acaba en tiro" />
-        </div>
+        ) : (
+          <div className="grid items-center gap-8 lg:grid-cols-2">
+            <div className="flex flex-col gap-6">{entryBars}</div>
+            <LanePitch title="Carril de la entrada al último tercio" className="mx-auto max-w-[440px]"
+              line={70} from={63} to={105} a={sharesOf(A.entryCh)}
+              inner={shotShare(A)} innerLabel="Lleno, y la cifra bajo la línea: % de esas entradas que acaba en tiro" />
+          </div>
+        )}
       </Block>
       <Block id="1.10" title="Calidad de la entrada">
         <Rows keys={["ft_entries_pm", "entries_shot_share", "entries_xg", "entries_central", "box_entries_pm"]} columns={2} />
@@ -664,16 +708,31 @@ function Defensa() {
       <Band title="Dónde">
         <Block id="2.2" title="Altura del bloque" dek="Sin tracking, la altura es dónde ocurren las acciones defensivas, no dónde está la línea de cuatro." spot>
           {/* Review of 16 Nov 2026: the per-match strip is gone; the heights and
-              the zone map of the same actions side by side, the figures under. */}
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <BlockHeight a={A} b={B} />
-            <ZoneCompare title="Acciones defensivas" a={A.zDef} b={B?.zDef} allNoun="las acciones defensivas" />
-          </div>
-          <div className="mt-6 rounded-row bg-white p-4"><Rows keys={["def_line", "cb_line", "high_to_pm"]} columns={3} /></div>
+              the zone map of the same actions side by side, the figures under.
+              Review of 22 Dec 2026, comparison: heights and figures on top, the
+              two zone maps under them at the block's full width. */}
+          {B ? (
+            <div className="flex flex-col gap-8">
+              <div className="grid items-center gap-6 lg:grid-cols-2">
+                <BlockHeight a={A} b={B} />
+                <div className="rounded-row bg-white p-4"><Rows keys={["def_line", "cb_line", "high_to_pm"]} legend /></div>
+              </div>
+              <ZoneCompare title="Acciones defensivas" a={A.zDef} b={B.zDef} allNoun="las acciones defensivas" />
+            </div>
+          ) : (
+            <>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <BlockHeight a={A} />
+                <ZoneCompare title="Acciones defensivas" a={A.zDef} allNoun="las acciones defensivas" />
+              </div>
+              <div className="mt-6 rounded-row bg-white p-4"><Rows keys={["def_line", "cb_line", "high_to_pm"]} columns={3} /></div>
+            </>
+          )}
         </Block>
         <Block id="2.3" title="Dónde recupera el balón" dek="Recuperaciones, intercepciones y entradas ganadas por zona.">
           <ZoneCompare title="Recuperaciones" a={A.zRecov} b={B?.zRecov} allNoun="las recuperaciones" />
         </Block>
+        <ValueOfDefending />
       </Band>
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
@@ -689,6 +748,22 @@ function Defensa() {
 }
 
 // ─── Transición ─────────────────────────────────────────────────────────────
+
+/**
+ * The body of 3.2 and 3.3. Team analysis: chart, map and figures stacked in
+ * half a page. Comparison (review of 22 Dec 2026): the block is full width,
+ * chart and figures side by side, the two maps under them.
+ */
+function TransitionBody({ chart, zones, rows }: { chart: ReactNode; zones: ReactNode; rows: ReactNode }) {
+  const { compare } = useLab();
+  if (!compare) return <div className="flex flex-col gap-5">{chart}{zones}{rows}</div>;
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">{chart}{rows}</div>
+      {zones}
+    </div>
+  );
+}
 
 function Transicion() {
   const { A, B } = useLab();
@@ -707,22 +782,21 @@ function Transicion() {
         </Block>
       </Band>
       <Band title="Dónde y cómo">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
           <Block id="3.2" title="Al ganar el balón" dek="Qué pasa en los 15 s siguientes a una recuperación (la ventana del contraataque).">
-            <div className="flex flex-col gap-5">
-              <Stacked title="En los 15 s siguientes" partsA={outcome(A)} partsB={B ? outcome(B) : undefined} />
-              <ZoneCompare title="Dónde se recupera" a={A.zRecov} b={B?.zRecov} allNoun="las recuperaciones" />
-              <Rows keys={["regain_forward", "regain_long_share", "counter_share", "regain_shot_15", "high_trans_pm"]} />
-            </div>
+            <TransitionBody
+              chart={<Stacked title="En los 15 s siguientes" partsA={outcome(A)} partsB={B ? outcome(B) : undefined} />}
+              zones={<ZoneCompare title="Dónde se recupera" a={A.zRecov} b={B?.zRecov} allNoun="las recuperaciones" />}
+              rows={<Rows keys={["regain_forward", "regain_long_share", "counter_share", "regain_shot_15", "high_trans_pm"]} />} />
           </Block>
           <Block id="3.3" title="Al perder el balón" dek="Cuánto tarda en recuperarlo y qué le cuesta.">
-            <div className="flex flex-col gap-5">
-              <Histogram title="Tiempo hasta recuperarlo (el primer tramo es la presión tras pérdida)" labels={regainLabels} a={A.regainBins} b={B?.regainBins} />
-              <ZoneCompare title="Dónde se pierde" a={A.zLoss} b={B?.zLoss} allNoun="las pérdidas" />
-              <Rows keys={["regain_secs", "counterpress_share", "loss_near_share", "opp_xg_after_loss"]} />
-            </div>
+            <TransitionBody
+              chart={<Histogram title="Tiempo hasta recuperarlo (el primer tramo es la presión tras pérdida)" labels={regainLabels} a={A.regainBins} b={B?.regainBins} />}
+              zones={<ZoneCompare title="Dónde se pierde" a={A.zLoss} b={B?.zLoss} allNoun="las pérdidas" />}
+              rows={<Rows keys={["regain_secs", "counterpress_share", "loss_near_share", "opp_xg_after_loss"]} />} />
           </Block>
         </div>
+        <ValueOfLosses />
         <Pending id="3.4" title="Catálogo de contraataques" text="Los mejores contraataques de la muestra por xG, abiertos en el bloque de secuencias que ya existe (lista + pitch acción por acción)." />
       </Band>
     </div>
@@ -731,8 +805,14 @@ function Transicion() {
 
 // ─── Balón parado ───────────────────────────────────────────────────────────
 
-function BalonParado() {
+function BalonParado({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B } = useLab();
+  const [cornerWho, setCornerWho] = useState<"f" | "a">("f");
+  const [cornerSample, setCornerSample] = useState<"A" | "B">("A");
+  const useB = !!B && cornerSample === "B";
+  const cornerMatches = useB ? msB : msA;
+  const cornerInk = cornerWho === "a" ? "var(--color-rival)" : useB ? B_COLOR : A_COLOR;
+  const pill = (on: boolean) => `rounded-pill px-3 py-1.5 text-[13px] font-semibold ${on ? "bg-team text-white" : "bg-panel text-team hover:bg-panel-deep"}`;
   const table = (t: Totals, label: ReactNode) => (
     <div className="overflow-x-auto">
       <p className="mb-2 flex items-center gap-2 text-[14px] font-medium">{label}</p>
@@ -786,28 +866,42 @@ function BalonParado() {
         </Block>
       </Band>
       <Band title="Dónde">
-        <Block id="4.3" title="Córners: adónde va el balón" dek="Destino del envío, con tiros y xG que salen de cada destino.">
-          <div className="grid gap-5 md:grid-cols-2">
-            <CornerBox title="A favor (A)" counts={A.cornerFor} shots={A.cornerForShots} xg={A.cornerForXg} color={A_COLOR} />
-            <CornerBox title="En contra (A)" counts={A.cornerAg} shots={A.cornerAgShots} xg={A.cornerAgXg} color="var(--color-rival)" />
-            {B && <CornerBox title="A favor (B)" counts={B.cornerFor} shots={B.cornerForShots} xg={B.cornerForXg} color={B_COLOR} />}
-            {B && <CornerBox title="En contra (B)" counts={B.cornerAg} shots={B.cornerAgShots} xg={B.cornerAgXg} color="var(--color-rival)" />}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div role="group" aria-label="Córners a favor o en contra" className="flex items-center gap-1">
+            <span className="mr-1 text-[13px] text-slate">Córners</span>
+            <button type="button" aria-pressed={cornerWho === "f"} onClick={() => setCornerWho("f")} className={pill(cornerWho === "f")}>A favor</button>
+            <button type="button" aria-pressed={cornerWho === "a"} onClick={() => setCornerWho("a")} className={pill(cornerWho === "a")}>En contra</button>
           </div>
+          {B && (
+            <div role="group" aria-label="Muestra de los córners" className="flex items-center gap-1">
+              <span className="mr-1 text-[13px] text-slate">Muestra</span>
+              <button type="button" aria-pressed={cornerSample === "A"} onClick={() => setCornerSample("A")} className={pill(cornerSample === "A")}>A</button>
+              <button type="button" aria-pressed={cornerSample === "B"} onClick={() => setCornerSample("B")} className={pill(cornerSample === "B")}>B</button>
+            </div>
+          )}
+        </div>
+        <Block id="4.3" title={cornerWho === "f" ? "Córners: cómo se lanzan" : "Córners en contra: cómo nos los lanzan"} dek="Por lado y por rosca: cuántos, adónde va el envío medio y cuánto peligro sale de cada manera de lanzarlos.">
+          <CornerDeliveries matches={cornerMatches} f={cornerWho === "f"} color={cornerInk} />
+        </Block>
+        <Block id="4.6" title={cornerWho === "f" ? "Córners: adónde llegan y cuánto peligro" : "Córners en contra: adónde llegan y cuánto peligro"} dek="Primero dónde acaba el envío; después, cuánto xG genera cada zona por córner enviado allí.">
+          <CornerZones matches={cornerMatches} f={cornerWho === "f"} color={cornerInk} />
         </Block>
       </Band>
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
           <Block id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
-          <Pending id="4.4" title="Quién" text="Lanzadores (envíos, xA) y rematadores (tiros, xG, duelos aéreos en el área) de la muestra." />
+          <Pending id="4.8" title="Quién remata" text="Rematadores de la muestra: tiros, xG y duelos aéreos en el área." />
         </div>
+        <Takers />
+        <Block id="4.7" title="Explorador de jugadas a balón parado" dek="Cada córner, falta y saque de banda al área de la muestra, filtrable, con la jugada dibujada.">
+          <SetPieceExplorer matchesA={msA} matchesB={B ? msB : undefined} />
+        </Block>
       </Band>
     </div>
   );
 }
 
 // ─── Marcador ───────────────────────────────────────────────────────────────
-
-const STATE_LABEL: Record<StateKey, string> = { w: "Ganando", d: "Empatando", l: "Perdiendo" };
 
 function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B } = useLab();
@@ -825,7 +919,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
     { label: "Altura defensiva", get: (s) => (s.lineN ? s.lineSum / s.lineN : null), f: (x) => `${dec(x, 1)} m` },
   ];
   const cell = (t: Totals, s: StateKey, r: (typeof stateRows)[number]) => {
-    const x = t.st[s].min >= 30 ? r.get(t.st[s]) : null;
+    const x = t.st[s].min >= STATE_HIDE_MIN ? r.get(t.st[s]) : null;
     return x === null ? "—" : r.f(x);
   };
   return (
@@ -838,8 +932,31 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
           <Figures keys={["leads_kept", "pts_dropped_lead", "deficits_recovered", "pts_gained_deficit", "lead_minutes"]} />
         </Block>
       </Band>
-      <Band title="Cómo">
-        <Block id="5.2" title="El equipo según el marcador" dek="Cada cifra, solo con los minutos jugados en ese marcador (por 90 de ese estado). Con menos de 30 minutos en un estado, la celda queda vacía." spot>
+      <Band title="Cuándo">
+        <Block id="5.8" title="El partido, minuto a minuto" dek="En qué parte de sus partidos va ganando, empatando o perdiendo en cada minuto. Línea discontinua: la media de La Liga.">
+          <div className={`grid gap-6 ${B ? "lg:grid-cols-2" : ""}`}>
+            <MinuteAreas matches={msA} which={B ? "A" : undefined} />
+            {B && <MinuteAreas matches={msB} which="B" />}
+          </div>
+        </Block>
+        <Block id="5.9" title="El primer gol" dek="Quién marca primero y cómo acaba el partido.">
+          <div className={`grid gap-6 ${B ? "lg:grid-cols-2" : "mx-auto w-full max-w-[760px]"}`}>
+            <FirstGoal matches={msA} which={B ? "A" : undefined} />
+            {B && <FirstGoal matches={msB} which="B" />}
+          </div>
+        </Block>
+      </Band>
+      <Band title="Cómo cambia">
+        <Block id="5.7" title="Qué cambia con el marcador" dek="El mismo equipo cuando gana, empata y pierde. Cuanto más separados los puntos, más cambia." spot>
+          <StateShift a={A} b={B} />
+        </Block>
+        <Block id="5.11" title="Cómo defiende según el marcador" dek="Dónde defiende y dónde recupera el balón, y cuánto trabajo tiene en su propia área.">
+          <DefenceByState a={A} b={B} />
+        </Block>
+        <Block id="5.10" title="Cómo llegan los tiros según el marcador" dek="El tipo de jugada de sus tiros con cada marcador: el bloque 1.13, partido en tres.">
+          <ShotsByState a={A} b={B} />
+        </Block>
+        <Block id="5.2" title="Todas las cifras por marcador" dek={`Cada cifra, solo con los minutos jugados en ese marcador (por 90 de ese estado). Con menos de ${STATE_HIDE_MIN} minutos la celda queda vacía; con menos de ${STATE_FLOOR_MIN}, en gris: muestra pequeña.`}>
           <div className="overflow-x-auto rounded-row bg-white p-4">
             <table className="w-full min-w-[520px] text-[14px]">
               <thead className="text-slate">
@@ -854,7 +971,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
                     <td className="py-2 text-slate">{r.label}</td>
                     {STATES.map((s) => (
                       <td key={s} className="py-2 text-right">
-                        <span style={{ color: A_COLOR }}>{cell(A, s, r)}</span>
+                        <span style={{ color: A.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : A_COLOR }}>{cell(A, s, r)}</span>
                         {B && <span className="ml-2 text-slate">{cell(B, s, r)}</span>}
                       </td>
                     ))}
@@ -870,14 +987,23 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
               {B && <p className="flex items-center gap-2 text-[13px] text-slate"><SampleDot which="A" /> Muestra A</p>}
               <StateStrips matches={msA} />
               {B && <p className="flex items-center gap-2 text-[13px] text-slate"><SampleDot which="B" /> Muestra B</p>}
-              {B && <StateStrips matches={msB} />}
+              {B && <StateStrips matches={msB} which="B" />}
             </div>
           </Block>
           <div className="flex flex-col gap-5">
             <Block id="5.5" title="Cuándo llegan los goles" dek="Goles y xG por tramo de 15 minutos.">
-              <div className="flex flex-col gap-5">
-                <Bands title={B ? "Muestra A" : "Goles y xG"} gf={A.goalBandsF} ga={A.goalBandsA} xf={A.xgBandsF} xa={A.xgBandsA} />
-                {B && <Bands title="Muestra B" gf={B.goalBandsF} ga={B.goalBandsA} xf={B.xgBandsF} xa={B.xgBandsA} />}
+              <div className="flex flex-col gap-6">
+                {[A, ...(B ? [B] : [])].map((t, i) => {
+                  const max = Math.max(...t.goalBandsF, ...t.goalBandsA, ...t.xgBandsF, ...t.xgBandsA);
+                  return (
+                    <div key={i} className="flex flex-col gap-4">
+                      {B && <p className="flex items-center gap-2 text-[13px] text-slate"><SampleDot which={i ? "B" : "A"} /> Muestra {i ? "B" : "A"}</p>}
+                      <Bands title="A favor" goals={t.goalBandsF} xg={t.xgBandsF} max={max} color={i ? B_COLOR : A_COLOR} />
+                      <Bands title="En contra" goals={t.goalBandsA} xg={t.xgBandsA} max={max} against />
+                    </div>
+                  );
+                })}
+                <p className="text-[12px] text-slate">Lleno: goles · contorno: xG. {B ? "Azul (A) o malva (B)" : "Azul"} a favor, rojo en contra. Los dos gráficos usan la misma escala.</p>
               </div>
             </Block>
             <Block id="5.6" title="Superioridad e inferioridad numérica">

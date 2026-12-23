@@ -8,8 +8,10 @@
  * stacked bars, the lane pitch (one third, its five lanes, a bar per lane),
  * the 30-zone heat pitch (single, pair, difference), scatters (club crests
  * in the team analysis, A/B dots in a comparison), the season path, the
- * thirds pitch (build-up reach), the defensive-line pitch, phase bars,
- * histograms, match state strips, the corner box and 15-minute bands.
+ * phase Sankey and the phase grid (fases del juego), the defensive-line
+ * pitch, phase bars,
+ * histograms, match state strips and 15-minute bands (the corner blocks moved to
+ * SetPieces.tsx, 16 Dec 2026).
  * Props: each takes the sample sums already formed (`Totals`) or plain
  *        numbers; the mode (league or comparison) comes from `LabContext`.
  * Data:  `lib/lab/demo.ts` (invented) through `lib/lab/metrics.ts`.
@@ -17,8 +19,9 @@
  * Deviations, deliberate for a layout demo: copy is in `lib/lab/metrics.ts`
  * and inline here rather than `lib/labels.ts`; the charts are static images
  * (no roving tab stop or readout yet) — the interaction model of MatchMap is
- * added when a block is built for real. Sample B is drawn in slate, not
- * rival (DATA_LAB decision Q8), because B is often the same club.
+ * added when a block is built for real. Sample B is drawn in mauve
+ * (`sample-b`, DATA_LAB Q8 revised 22 Dec 2026): not rival, because B is
+ * often the same club, and not slate, which reads as disabled.
  *
  * Review of 13 Nov 2026 (the author): definitions open on hover and on
  * keyboard focus, not on click; shares of the pitch (thirds, lanes) are drawn
@@ -28,10 +31,10 @@
  * small pitches (as the zone numbers already were): the pitch is the axis.
  */
 
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
-import { crestHref, FORMATIONS, seasonLabel, type LabMatch, type Totals, MATCH_LENGTH } from "@/lib/lab/demo";
+import { crestHref, flowNodes, FORMATIONS, PHASE_GRID, seasonLabel, type LabMatch, type PhaseFlow, type Totals, MATCH_LENGTH } from "@/lib/lab/demo";
 import { AVAIL_COPY, METRIC, rank, type Avail, type LabMetric, type Unit } from "@/lib/lab/metrics";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
@@ -57,7 +60,7 @@ export function useLab(): LabCtx {
 }
 
 export const A_COLOR = "var(--color-team)";
-export const B_COLOR = "var(--color-slate)";
+export const B_COLOR = "var(--color-sample-b)";
 
 // ─── formatting and verdicts ────────────────────────────────────────────────
 
@@ -320,7 +323,7 @@ function DumbbellRow({ m }: { m: LabMetric }) {
         <dt className="text-slate"><MetricName m={m} /></dt>
         <dd className="flex shrink-0 items-baseline gap-2">
           <span className="font-medium" style={{ color: A_COLOR }}>{fmt(m.unit, a)}</span>
-          <span className="text-slate">{fmt(m.unit, b)}</span>
+          <span style={{ color: B_COLOR }}>{fmt(m.unit, b)}</span>
           {a !== null && b !== null && (
             <span className="text-[13px] font-semibold" style={{ color: deltaColor(m, a - b) }}>{fmtDelta(m.unit, a - b)}</span>
           )}
@@ -332,8 +335,9 @@ function DumbbellRow({ m }: { m: LabMetric }) {
         {a !== null && b !== null && (
           <line x1={xs(a)} y1="5" x2={xs(b)} y2="5" stroke="var(--color-slate)" strokeOpacity="0.5" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         )}
-        {b !== null && <circle cx={xs(b)} cy="5" r="3.6" fill={B_COLOR} />}
-        {a !== null && <circle cx={xs(a)} cy="5" r="3.6" fill={A_COLOR} />}
+        {/* Zero-length round-capped strokes: dots that stay round when the row stretches. */}
+        {b !== null && <line x1={xs(b)} y1="5" x2={xs(b)} y2="5" stroke={B_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+        {a !== null && <line x1={xs(a)} y1="5" x2={xs(a)} y2="5" stroke={A_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
       </svg>
     </div>
   );
@@ -497,8 +501,8 @@ export function LanePitch({ title, line, from, to, a, b, inner, innerLabel = "",
   to: number;
   a: number[];
   b?: number[];
-  /** Per lane, % of the crossings that ended in a shot (A, and B in a comparison). */
-  inner?: { a: number[]; b?: number[] };
+  /** Team analysis only: per lane, % of the crossings that ended in a shot (a comparison draws them on a second pitch). */
+  inner?: number[];
   /** Key line for the inner fill. */
   innerLabel?: string;
   className?: string;
@@ -506,8 +510,11 @@ export function LanePitch({ title, line, from, to, a, b, inner, innerLabel = "",
   const max = Math.max(...a, ...(b ?? []), 1e-9);
   // Labels stack above the taller bar of the lane: A, then B.
   const labelLines = 1 + (b ? 1 : 0);
+  // Review of 22 Dec 2026: two smaller lines in a comparison, inside the narrow lanes.
+  const size = b ? 2.6 : 3.6;
+  const step = b ? 3.2 : 4.4;
   // Review of 16 Nov 2026 (2nd): short, slim bars, so the pitch reads first.
-  const room = Math.min(9, to - line - 2 - 4.4 * labelLines);
+  const room = Math.min(9, to - line - 2 - step * labelLines);
   const vb = `-2.5 ${105 - to - 2.5} 73 ${to - from + 3.5}`;
   const ys = ZONE_Y_BOUNDARIES;
   const halo = { stroke: "var(--viz-ground, #fff)", strokeWidth: 0.9, paintOrder: "stroke" as const };
@@ -529,22 +536,21 @@ export function LanePitch({ title, line, from, to, a, b, inner, innerLabel = "",
       );
     };
     const top = line + Math.max(len(va), vb_ === undefined ? 0 : len(vb_)) + 1.6;
-    const at = (k: number) => project("vertical", top + 4.4 * k, mid);
+    const at = (k: number) => project("vertical", top + step * k, mid);
     const lines: ReactNode[] = [
-      <text key="a" x={at(0).x} y={at(0).y} textAnchor="middle" fontSize="3.6" fontWeight="600" fill={A_COLOR} {...halo}>{b ? `A ${pct(va, 0)}` : pct(va, 0)}</text>,
+      <text key="a" x={at(0).x} y={at(0).y} textAnchor="middle" fontSize={size} fontWeight="600" fill={A_COLOR} {...halo}>{b ? `A ${pct(va, 0)}` : pct(va, 0)}</text>,
     ];
-    if (vb_ !== undefined) lines.push(<text key="b" x={at(1).x} y={at(1).y} textAnchor="middle" fontSize="3.2" fontWeight="600" fill={B_COLOR} {...halo}>{`B ${pct(vb_, 0)}`}</text>);
-    // The inner rates, under the line: A first, then B.
-    const below = (k: number) => project("vertical", line - 3.4 - 4 * k, mid);
+    if (vb_ !== undefined) lines.push(<text key="b" x={at(1).x} y={at(1).y} textAnchor="middle" fontSize={size} fontWeight="600" fill={B_COLOR} {...halo}>{`B ${pct(vb_, 0)}`}</text>);
+    // The inner rate, under the line.
     if (inner) {
-      lines.push(<text key="ia" x={below(0).x} y={below(0).y} textAnchor="middle" fontSize="3.2" fontWeight="600" fill={A_COLOR}>{b ? `A ${pct(inner.a[i], 0)}` : pct(inner.a[i], 0)}</text>);
-      if (inner.b) lines.push(<text key="ib" x={below(1).x} y={below(1).y} textAnchor="middle" fontSize="3" fontWeight="600" fill={B_COLOR}>{`B ${pct(inner.b[i], 0)}`}</text>);
+      const below = project("vertical", line - 3.4, mid);
+      lines.push(<text key="ia" x={below.x} y={below.y} textAnchor="middle" fontSize="3.2" fontWeight="600" fill={A_COLOR}>{pct(inner[i], 0)}</text>);
     }
     return (
       <g key={i}>
         {vb_ === undefined
-          ? rect(va, lo, hi, A_COLOR, inner?.a[i])
-          : <>{rect(va, mid + 0.35, hi, A_COLOR, inner?.a[i])}{rect(vb_, lo, mid - 0.35, B_COLOR, inner?.b?.[i])}</>}
+          ? rect(va, lo, hi, A_COLOR, inner?.[i])
+          : <>{rect(va, mid + 0.35, hi, A_COLOR)}{rect(vb_, lo, mid - 0.35, B_COLOR)}</>}
         {lines}
       </g>
     );
@@ -773,7 +779,7 @@ export function ZoneCompare({ title, a, b, layers, allNoun = "los eventos de la 
               ) : null;
             })}
           </Pitch>
-          <p className="mt-2 text-[12px] text-slate">Puntos porcentuales: azul, la zona pesa más en A; gris, más en B.</p>
+          <p className="mt-2 text-[12px] text-slate">Puntos porcentuales: azul, la zona pesa más en A; malva, más en B.</p>
         </div>
       )}
     </div>
@@ -1175,68 +1181,434 @@ export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
   );
 }
 
-// ─── build-up reach: the thirds pitch ───────────────────────────────────────
+// ─── fases del juego: the phase Sankey (1.7) and the phase grid (1.15) ──────
+
+type FlowKind = "est" | "fast" | "start" | "end" | "shot" | "noshot";
+interface FlowNode { id: string; col: number; kind: FlowKind; label: string; v: number }
+interface FlowLink { from: string; to: string; v: number }
+
+const FLOW_COLUMNS = ["Tercio propio", "Tercio medio", "Último tercio", "Final"];
+
+/** Nodes in drawing order (top to bottom within a column) and the links between them. */
+function flowGraph(f: PhaseFlow): { nodes: FlowNode[]; links: FlowLink[]; n: number } {
+  const t = flowNodes(f);
+  const nodes: FlowNode[] = [
+    { id: "o0", col: 0, kind: "est", label: "Asentada", v: t.own[0] },
+    { id: "o1", col: 0, kind: "fast", label: "Rápida", v: t.own[1] },
+    { id: "sm", col: 0, kind: "start", label: "Empieza en el medio", v: t.midStart },
+    { id: "m0", col: 1, kind: "est", label: "Asentada", v: t.mid[0] },
+    { id: "m1", col: 1, kind: "fast", label: "Rápida", v: t.mid[1] },
+    { id: "eo", col: 1, kind: "end", label: "Se acaba en su tercio", v: t.endOwn },
+    { id: "sf", col: 1, kind: "start", label: "Empieza arriba", v: t.finalStart },
+    { id: "f0", col: 2, kind: "est", label: "Asentada", v: t.fin[0] },
+    { id: "f1", col: 2, kind: "fast", label: "Rápida", v: t.fin[1] },
+    { id: "em", col: 2, kind: "end", label: "Se acaba en el medio", v: t.endMid },
+    { id: "sh", col: 3, kind: "shot", label: "Tiro", v: t.shot },
+    { id: "ns", col: 3, kind: "noshot", label: "Sin tiro", v: t.noShot },
+  ];
+  const to = (from: string, targets: string[], row: number[]): FlowLink[] => targets.map((id, k) => ({ from, to: id, v: row[k] }));
+  const links = [
+    ...to("o0", ["m0", "m1", "eo"], f.ownTo[0]),
+    ...to("o1", ["m0", "m1", "eo"], f.ownTo[1]),
+    ...to("sm", ["m0", "m1"], f.midStart),
+    ...to("m0", ["f0", "f1", "em"], f.midTo[0]),
+    ...to("m1", ["f0", "f1", "em"], f.midTo[1]),
+    ...to("sf", ["f0", "f1"], f.finalStart),
+    ...to("f0", ["sh", "ns"], f.finalTo[0]),
+    ...to("f1", ["sh", "ns"], f.finalTo[1]),
+  ].filter((l) => l.v > 0);
+  return { nodes: nodes.filter((d) => d.v > 0), links, n: t.n };
+}
+
+/** A node's name with its place, for the readout: "Asentada en el tercio medio". */
+const FLOW_PLACE = ["en su tercio", "en el tercio medio", "en el último tercio", ""];
+const fullName = (d: FlowNode) => (d.kind === "est" || d.kind === "fast" ? `${d.label} ${FLOW_PLACE[d.col]}` : d.label);
+
+type FlowFocus = { kind: "link"; i: number } | { kind: "node"; id: string } | null;
 
 /**
- * Block 1.7. A horizontal pitch cut into its thirds; in each third a bar
- * standing on the bottom touchline: of every 100 possessions that start in
- * the own third, how many reach that third; by the goal, how many end in a
- * shot. The pitch is the axis, so the drop-off reads as distance.
+ * One Sankey of the fases del juego, left to right as the attack goes: in
+ * each third the possession is asentada or rápida, or it ends there; the
+ * last column is whether it ends in a shot. Hand-rolled (four columns, a
+ * dozen nodes): a layout library would be heavier than the drawing.
+ *
+ * Review of 16 Dec 2026 (the author): hovering a link or a node opens its
+ * distribution in the white readout under the chart (where the possessions
+ * of the link's source go, the hovered exit marked; for an end node, where
+ * they come from). The links are one roving tab stop, arrows move between
+ * them, Escape leaves: the keyboard model of MatchMap, without the click.
  */
-export function ThirdsPitch({ a, b }: { a: Totals["buildup"]; b?: Totals["buildup"] }) {
-  const steps = [
-    { k: "starts", name: "Tercio propio", cx: 17.5 },
-    { k: "mid", name: "Tercio medio", cx: 52.5 },
-    { k: "final", name: "Último tercio", cx: 79.25 },
-    { k: "shot", name: "Tiro", cx: 96.5 },
-  ] as const;
-  const H = 52;
-  const share = (t: Totals["buildup"], k: (typeof steps)[number]["k"]) => (100 * t[k]) / (t.starts || 1);
-  const height = (t: Totals["buildup"], k: (typeof steps)[number]["k"]) => Math.max(0.8, (H * share(t, k)) / 100);
-  const halo = { stroke: "var(--viz-ground, #fff)", strokeWidth: 1, paintOrder: "stroke" as const };
-  /** The bars of one step and their labels, stacked above the taller bar (A nearest). */
-  const step = (k: (typeof steps)[number]["k"], cx: number, w: number) => {
-    const rect = (t: Totals["buildup"], x0: number, x1: number, color: string) => {
-      const r = projectRect("horizontal", x0, 0, x1, height(t, k));
-      return <rect x={r.x} y={r.y} width={r.width} height={r.height} rx="0.8" fill={color} />;
-    };
-    const top = project("horizontal", cx, Math.max(height(a, k), b ? height(b, k) : 0)).y;
-    return (
-      <g key={k}>
-        {b ? <>{rect(a, cx - w / 2, cx - 0.4, A_COLOR)}{rect(b, cx + 0.4, cx + w / 2, B_COLOR)}</> : rect(a, cx - w / 2, cx + w / 2, A_COLOR)}
-        <text x={cx} y={top - 1.4} textAnchor="middle" fontSize={b ? 3.2 : 3.9} fontWeight="600" fill={A_COLOR} {...halo}>{b ? `A ${pct(share(a, k), 0)}` : pct(share(a, k), 0)}</text>
-        {b && <text x={cx} y={top - 5.2} textAnchor="middle" fontSize="2.9" fontWeight="600" fill={B_COLOR} {...halo}>{`B ${pct(share(b, k), 0)}`}</text>}
-      </g>
-    );
+function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
+  const W = 760;
+  const TOP = 26;
+  const H = 300;
+  const NODE_W = 96;
+  const GAP = 10;
+  const colX = (c: number) => c * ((W - NODE_W) / 3);
+  const { nodes, links, n } = flowGraph(flow);
+  const per100 = (v: number) => Math.round((100 * v) / (n || 1));
+  const [focus, setFocus] = useState<FlowFocus>(null);
+  const [stop, setStop] = useState(0);
+  const refs = useRef<(SVGPathElement | null)[]>([]);
+
+  // One scale for every column, set by the column that needs the most room.
+  const k = Math.min(...[0, 1, 2, 3].map((c) => {
+    const col = nodes.filter((d) => d.col === c);
+    const total = col.reduce((a, d) => a + d.v, 0);
+    return total ? (H - GAP * (col.length - 1)) / total : Infinity;
+  }));
+  const pos = new Map<string, { x: number; y: number; h: number; node: FlowNode }>();
+  for (const c of [0, 1, 2, 3]) {
+    let y = TOP;
+    for (const d of nodes.filter((d) => d.col === c)) {
+      const h = Math.max(1.5, d.v * k);
+      pos.set(d.id, { x: colX(c), y, h, node: d });
+      y += h + GAP;
+    }
+  }
+  const node = (id: string) => pos.get(id)!.node;
+
+  const tone = (kind: FlowKind) =>
+    kind === "est" ? color
+      : kind === "fast" ? `color-mix(in srgb, ${color} 42%, white)`
+        : kind === "start" ? "var(--color-panel-deep)"
+          : kind === "shot" ? "var(--color-ink)"
+            : "var(--color-chalk)";
+  const ink = (kind: FlowKind) => (kind === "est" || kind === "shot" ? "white" : "var(--color-ink)");
+  const isSink = (d: FlowNode) => d.kind === "end" || d.kind === "noshot";
+
+  /** Is link i part of what is in focus (the link itself, or any link of the node)? */
+  const lit = (i: number) =>
+    focus === null ? null
+      : focus.kind === "link" ? focus.i === i
+        : links[i].from === focus.id || links[i].to === focus.id;
+  const describe = (l: FlowLink) => {
+    const out = node(l.from).v;
+    return `${fullName(node(l.from))} → ${fullName(node(l.to))}: ${per100(l.v)} de cada 100 posesiones; ${pct((100 * l.v) / (out || 1), 0)} de «${fullName(node(l.from))}»`;
   };
-  const third = (x0: number, x1: number) => projectRect("horizontal", x0, 0, x1, 68);
-  const mid = third(35, 70);
+  const move = (i: number) => {
+    const j = (i + links.length) % links.length;
+    setStop(j);
+    refs.current[j]?.focus();
+  };
+  const onKey = (e: KeyboardEvent<SVGPathElement>, i: number) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); move(i + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(i - 1); }
+    else if (e.key === "Home") { e.preventDefault(); move(0); }
+    else if (e.key === "End") { e.preventDefault(); move(links.length - 1); }
+    else if (e.key === "Escape") { setFocus(null); e.currentTarget.blur(); }
+  };
+
+  // Ribbons: leave a node in its targets' order, arrive in their sources' order.
+  const outY = new Map<string, number>();
+  const inY = new Map<string, number>();
+  const ribbons = links.map((l, i) => {
+    const s = pos.get(l.from)!;
+    const t = pos.get(l.to)!;
+    const h = l.v * k;
+    const y0 = outY.get(l.from) ?? s.y;
+    const y1 = inY.get(l.to) ?? t.y;
+    outY.set(l.from, y0 + h);
+    inY.set(l.to, y1 + h);
+    const x0 = s.x + NODE_W;
+    const x1 = t.x;
+    const xm = (x0 + x1) / 2;
+    const sink = isSink(t.node);
+    const on = lit(i);
+    const fill = sink ? (on ? "var(--color-slate)" : "var(--color-chalk)") : tone(s.node.kind);
+    const rest = sink ? 0.55 : s.node.kind === "start" ? 0.9 : 0.3;
+    const opacity = on === null ? rest : on ? (sink ? 0.45 : s.node.kind === "start" ? 1 : 0.7) : rest * 0.35;
+    return (
+      <path key={`${l.from}-${l.to}`} ref={(el) => { refs.current[i] = el; }}
+        d={`M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + h} C${xm},${y1 + h} ${xm},${y0 + h} ${x0},${y0 + h} Z`}
+        fill={fill} fillOpacity={opacity}
+        stroke={focus?.kind === "link" && focus.i === i ? color : "none"} strokeWidth="1.5"
+        role="button" tabIndex={i === stop ? 0 : -1} aria-label={describe(l)}
+        className="cursor-pointer outline-none"
+        onMouseEnter={() => setFocus({ kind: "link", i })}
+        onFocus={() => { setStop(i); setFocus({ kind: "link", i }); }}
+        onKeyDown={(e) => onKey(e, i)} />
+    );
+  });
+
+  const halo = { stroke: "white", strokeWidth: 3, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
+  const summary = FLOW_COLUMNS.slice(0, 3).map((name, c) =>
+    `${name}: ${nodes.filter((d) => d.col === c).map((d) => `${d.label.toLowerCase()} ${per100(d.v)}`).join(", ")}`,
+  ).join("; ") + `; tiro ${per100(nodes.find((d) => d.id === "sh")?.v ?? 0)}`;
+
+  // The readout: one node's distribution. A link reads its source's exits;
+  // a node reads its exits, or (an end node, a shot) where it comes from.
+  const readout = (() => {
+    if (!focus) return null;
+    const hereId = focus.kind === "link" ? links[focus.i].from : focus.id;
+    const here = node(hereId);
+    const outgoing = links.filter((l) => l.from === hereId);
+    const incoming = outgoing.length === 0;
+    const rows = incoming ? links.filter((l) => l.to === hereId) : outgoing;
+    const total = rows.reduce((a, l) => a + l.v, 0) || 1;
+    const marked = focus.kind === "link" ? links[focus.i] : null;
+    const target = marked ? node(marked.to) : null;
+    const inflow = target ? links.filter((l) => l.to === target.id).reduce((a, l) => a + l.v, 0) : 0;
+    return {
+      title: incoming ? `${fullName(here)}: de dónde vienen` : `${fullName(here)}: adónde van`,
+      lead: `${per100(here.v)} de cada 100 posesiones${incoming ? "" : ". De ellas:"}`,
+      rows: rows.map((l) => ({
+        key: `${l.from}-${l.to}`,
+        name: fullName(node(incoming ? l.from : l.to)),
+        share: (100 * l.v) / total,
+        on: marked === l,
+      })),
+      note: marked && target && !isSink(target) && target.kind !== "shot"
+        ? `Y son el ${pct((100 * marked.v) / (inflow || 1), 0)} de todas las que llegan a «${fullName(target)}».`
+        : marked && target?.kind === "shot" ? `Y son el ${pct((100 * marked.v) / (inflow || 1), 0)} de los tiros.` : null,
+    };
+  })();
+
   return (
-    <figure className="flex w-full max-w-[560px] flex-col gap-2">
-      <Pitch
-        title={`Salida desde el tercio propio: ${steps.map((s) => `${s.name} ${pct(share(a, s.k), 0)}`).join(", ")}`}
-        lineColor="var(--color-ink)"
-        lineOpacity={0.3}
-        underlay={
-          <g>
-            <rect x={mid.x} y={mid.y} width={mid.width} height={mid.height} fill="var(--color-ink)" fillOpacity="0.03" />
-            {[35, 70].map((x) => {
-              const p0 = project("horizontal", x, 0);
-              const p1 = project("horizontal", x, 68);
-              return <line key={x} x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} stroke="var(--color-ink)" strokeOpacity="0.35" strokeWidth="0.35" strokeDasharray="1.4 1" />;
-            })}
-          </g>
-        }
-      >
-        {steps.map((s) => (
-          <text key={s.k} x={s.cx} y="4.6" textAnchor="middle" fontSize="2.7" fill="var(--color-slate)">{s.name}</text>
+    <div className="flex flex-col gap-3" onMouseLeave={() => {
+      if (!(document.activeElement instanceof SVGPathElement && refs.current.includes(document.activeElement))) setFocus(null);
+    }}>
+      <svg viewBox={`0 0 ${W} ${TOP + H + 4}`} className="h-auto w-full min-w-[600px]" role="group"
+        aria-label={`Fases del juego, de cada 100 posesiones. ${summary}. Recorre las conexiones con las flechas.`}>
+        {FLOW_COLUMNS.map((name, c) => (
+          <text key={name} x={colX(c)} y="13" fontSize="13" fontWeight="600" fill="var(--color-slate)">{name}</text>
         ))}
-        {steps.map((s) => step(s.k, s.cx, s.k === "shot" ? 7 : 11))}
-      </Pitch>
-      <p className="text-[12px] text-slate">
-        De cada 100 posesiones que empiezan en su tercio, cuántas llegan a cada tercio y, junto a la portería, cuántas acaban en tiro. El ataque va hacia la derecha.
-        {b ? " Azul, muestra A; gris, muestra B." : ""}
-      </p>
+        {ribbons}
+        {[...pos.values()].map(({ x, y, h, node: d }) => {
+          const value = per100(d.v);
+          const inside = h >= 30 ? "two" : h >= 17 ? "one" : "none";
+          const outsideLeft = d.col === 3;
+          const dim = focus !== null && !(focus.kind === "node" ? focus.id === d.id : links[focus.i].from === d.id || links[focus.i].to === d.id);
+          return (
+            <g key={d.id} opacity={dim ? 0.55 : 1} onMouseEnter={() => setFocus({ kind: "node", id: d.id })} className="cursor-default">
+              <rect x={x} y={y} width={NODE_W} height={h} rx="3" fill={tone(d.kind)} />
+              {inside === "two" && (
+                <>
+                  <text x={x + 8} y={y + 16} fontSize="12" fill={ink(d.kind)}>{d.label}</text>
+                  <text x={x + 8} y={y + 32} fontSize="15" fontWeight="600" fill={ink(d.kind)}>{value}</text>
+                </>
+              )}
+              {inside === "one" && (
+                <text x={x + 8} y={y + h / 2 + 4} fontSize="12" fill={ink(d.kind)}>
+                  {d.label} <tspan fontWeight="600">{value}</tspan>
+                </text>
+              )}
+              {inside === "none" && (
+                <text x={outsideLeft ? x - 6 : x + NODE_W + 6} y={y + h / 2 + 4} textAnchor={outsideLeft ? "end" : "start"}
+                  fontSize="11.5" fill="var(--color-ink)" {...halo}>
+                  {d.label} <tspan fontWeight="600">{value}</tspan>
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <div aria-live="polite" className="sticky left-0 min-h-[118px] max-w-[560px] rounded-row bg-panel px-4 py-3 text-[13px]">
+        {readout ? (
+          <div className="flex flex-col gap-1.5">
+            <p className="font-semibold text-ink">{readout.title}</p>
+            <p className="text-slate">{readout.lead}</p>
+            <ul className="flex flex-col gap-1">
+              {readout.rows.map((r) => (
+                <li key={r.key} className={`grid grid-cols-[minmax(0,13rem)_1fr_3rem] items-center gap-2 ${r.on ? "font-semibold text-ink" : "text-slate"}`}>
+                  <span className="truncate">{r.name}</span>
+                  <span className="h-1.5 rounded-pill bg-chalk">
+                    <span className="block h-full rounded-pill" style={{ width: `${r.share}%`, background: r.on || !readout.rows.some((x) => x.on) ? color : `color-mix(in srgb, ${color} 40%, white)` }} />
+                  </span>
+                  <span className="text-right tabular-nums">{pct(r.share, 0)}</span>
+                </li>
+              ))}
+            </ul>
+            {readout.note && <p className="text-slate">{readout.note}</p>}
+          </div>
+        ) : (
+          <p className="text-slate">Pasa el ratón por una conexión o una caja (o entra con el tabulador y usa las flechas) para ver cómo se reparten esas posesiones.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Block 1.7. The fases del juego as a flow: of every 100 open-play
+ * possessions (3+ actions), how many settle or go fast in each third, where
+ * they end, and how many end in a shot. In a comparison, A above B, each
+ * on its own 100. Replaces the thirds pitch of 13 Nov 2026 (its reach
+ * figures are the left half of this chart and stay as rows beside it).
+ */
+export function PhaseSankey({ a, b }: { a: PhaseFlow; b?: PhaseFlow }) {
+  const chart = (flow: PhaseFlow, color: string) => (
+    <div className="overflow-x-auto rounded-row bg-white px-3 py-4 sm:px-5">
+      <FlowChart flow={flow} color={color} />
+    </div>
+  );
+  return (
+    <figure className="flex min-w-0 flex-col gap-3">
+      {b ? (
+        <>
+          <div className="flex flex-col gap-1.5"><span className="flex items-center gap-2 text-[13px] font-medium text-ink"><SampleDot which="A" /> Muestra A</span>{chart(a, A_COLOR)}</div>
+          <div className="flex flex-col gap-1.5"><span className="flex items-center gap-2 text-[13px] font-medium text-ink"><SampleDot which="B" /> Muestra B</span>{chart(b, B_COLOR)}</div>
+        </>
+      ) : chart(a, A_COLOR)}
+      <figcaption className="text-[12px] text-slate">
+        Cifras de cada 100 posesiones en juego abierto con 3 acciones o más; el ataque va hacia la derecha. Asentada: 3 o más pases o conducciones en ese tercio; rápida: menos antes de salir de él. Cuenta la primera visita a cada tercio: un balón devuelto atrás no es otra visita. Gris claro: posesiones que empiezan más arriba (sobre todo recuperaciones) o que se acaban en ese tercio.
+      </figcaption>
+    </figure>
+  );
+}
+
+const PHASE_THIRDS = ["Tercio propio", "Tercio medio", "Último tercio"];
+const PHASE_TEMPOS = ["Asentada", "Rápida"];
+
+/** A's grid on the left and B's on the right (review of 22 Dec 2026); one grid in a team analysis. */
+function SamplePair({ a, b }: { a: ReactNode; b: ReactNode | null }) {
+  if (!b) return a;
+  return (
+    <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+      {([["A", a], ["B", b]] as const).map(([which, grid]) => (
+        <div key={which} className="flex min-w-0 flex-col gap-2">
+          <p className="flex items-center gap-2 text-[13px] font-medium text-ink"><SampleDot which={which} /> Muestra {which}</p>
+          {grid}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The gap to the other sample, on a tile: "+2,1 pp vs B". */
+function TileDelta({ d, vs, color }: { d: number | null; vs: "A" | "B"; color?: string }) {
+  if (d === null) return null;
+  if (Math.abs(d) < 0.05) return <span className="text-[12px] leading-tight">igual que {vs}</span>;
+  return <span className="text-[12px] leading-tight" style={{ color }}><span className="font-semibold">{fmtDelta("pct", d)}</span> vs {vs}</span>;
+}
+
+/**
+ * Block 1.15, "Huella de fases": the share of possession time in each of the
+ * six zone × tempo phases, as a grid of thirds (columns, in the order of
+ * the attack) by tempo (rows). Tiles are a heat of the share, one scale for
+ * all of them; the league position chip in a team analysis; in a comparison
+ * a grid per sample, A left and B right, each tile with its gap to the
+ * other (review of 22 Dec 2026: both samples in one tile could not be read).
+ * Not drawn on a pitch on purpose: a top / bottom split of the pitch would
+ * read as the flanks.
+ */
+export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
+  const { smallA } = useLab();
+  const sa = toShares(a);
+  const sb = b ? toShares(b) : null;
+  const max = Math.max(...sa, ...(sb ?? []));
+  const grid = (s: number[], color: string, other: number[] | null, vs: "A" | "B") => (
+    <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-1.5 text-[13px] sm:gap-2">
+      <span />
+      {PHASE_THIRDS.map((name, c) => (
+        <span key={name} className="flex flex-col pb-1 text-slate">
+          <span className="font-semibold text-ink">{name}</span>
+          <span>{pct(s[2 * c] + s[2 * c + 1], 0)} del tiempo</span>
+        </span>
+      ))}
+      {PHASE_TEMPOS.map((tname, r) => (
+        <Fragment key={tname}>
+          <span className="flex flex-col justify-center pr-2 text-slate">
+            <span className="font-semibold text-ink">{tname}</span>
+            <span>{pct(s[r] + s[2 + r] + s[4 + r], 0)}</span>
+          </span>
+          {PHASE_THIRDS.map((_, c) => {
+            const i = 2 * c + r;
+            const m = METRIC[`phase_time_${PHASE_GRID[i]}`];
+            const strength = Math.round(100 * heatOpacity(s[i], max));
+            return (
+              <div key={i} role="group" aria-label={m.label} className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3"
+                style={{ background: `color-mix(in srgb, ${color} ${strength}%, white)`, color: strength >= 55 ? "white" : "var(--color-ink)" }}>
+                <span className="text-[19px] leading-none font-light sm:text-[24px]">{pct(s[i], 1)}</span>
+                {other ? <TileDelta d={s[i] - other[i]} vs={vs} />
+                  : !smallA && <span className="self-start"><RankChip m={m} v={s[i]} /></span>}
+              </div>
+            );
+          })}
+        </Fragment>
+      ))}
+    </div>
+  );
+  return (
+    <figure className="flex flex-col gap-3">
+      <SamplePair a={grid(sa, A_COLOR, sb, "B")} b={sb && grid(sb, B_COLOR, sa, "A")} />
+      <figcaption className="text-[12px] text-slate">
+        Parte del tiempo de posesión (juego abierto, posesiones de 3 acciones o más) que pasa en cada fase del juego. Asentada: 3 o más pases o conducciones en el tercio; rápida: menos antes de salir de él. {sb ? "Más oscuro, más tiempo: la misma escala en las dos muestras." : "Posición en la liga: más alta, más tiempo en esa fase (rasgo de estilo, sin veredicto)."}
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Block 1.15, second grid (16 Dec 2026, the author): what follows each
+ * phase. Same 3 × 2 layout as `PhaseGrid`, so the thirds line up: each tile
+ * is the share of the possessions passing through that phase that end in a
+ * shot (league position, a verdict: more is better), with their xG per 100
+ * possessions under it. Over each third, which tempo pays more in xG; that
+ * tile is raised, the other flat. Not a heat: the final third is always the
+ * richest, and the shade would only repeat the pitch. In a comparison, a
+ * grid per sample, as in `PhaseGrid`.
+ */
+export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["phaseVia"] }) {
+  const { smallA } = useLab();
+  const rate = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.shot[i]) / v.n[i] : null);
+  const xg100 = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.xg[i]) / v.n[i] : null);
+  /** Settled minus fast, xG per 100 possessions, in third c. */
+  const edge = (v: Totals["phaseVia"], c: number) => {
+    const s = xg100(v, 2 * c);
+    const f = xg100(v, 2 * c + 1);
+    return s === null || f === null ? null : s - f;
+  };
+  const EVEN = 0.05;
+  const verdict = (d: number | null) => (
+    <span className="flex flex-col leading-snug">
+      <span>{d === null ? "—" : Math.abs(d) < EVEN ? "Rinden igual" : `Rinde más ${d > 0 ? "asentada" : "rápida"}`}</span>
+      {d !== null && Math.abs(d) >= EVEN && <span className="font-semibold text-ink">+{dec(Math.abs(d), 2)} xG / 100</span>}
+    </span>
+  );
+  const grid = (t: Totals["phaseVia"], other: Totals["phaseVia"] | undefined, vs: "A" | "B") => (
+    <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-1.5 text-[13px] sm:gap-2">
+      <span />
+      {PHASE_THIRDS.map((name, c) => (
+        <span key={name} className="flex flex-col gap-0.5 pb-1 text-slate">
+          <span className="font-semibold text-ink">{name}</span>
+          {verdict(edge(t, c))}
+        </span>
+      ))}
+      {PHASE_TEMPOS.map((tname, r) => (
+        <Fragment key={tname}>
+          <span className="flex flex-col justify-center pr-2 font-semibold text-ink">{tname}</span>
+          {PHASE_THIRDS.map((_, c) => {
+            const i = 2 * c + r;
+            const m = METRIC[`phase_shot_${PHASE_GRID[i]}`];
+            const d = edge(t, c);
+            const raised = d !== null && Math.abs(d) >= EVEN && (r === 0 ? d > 0 : d < 0);
+            const v = rate(t, i);
+            const o = other ? rate(other, i) : null;
+            const gap = v === null || o === null ? null : v - o;
+            const x = xg100(t, i);
+            return (
+              <div key={i} role="group" aria-label={`${m.label}${raised ? " (el ritmo que más rinde en este tercio)" : ""}`}
+                className={`flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3 ${raised ? "bg-white shadow-[var(--shadow-raised)]" : "bg-panel-deep"}`}>
+                <span className="flex flex-col gap-1">
+                  <span className="text-[19px] leading-none font-light text-ink sm:text-[24px]">{fmt("pct", v)}</span>
+                  <span className="text-[12px] leading-tight text-slate">{x === null ? "—" : `${dec(x, 2)} xG / 100`}</span>
+                </span>
+                {other ? <TileDelta d={gap} vs={vs} color={deltaColor(m, gap ?? 0)} />
+                  : !smallA && <span className="self-start"><RankChip m={m} v={v} /></span>}
+              </div>
+            );
+          })}
+        </Fragment>
+      ))}
+    </div>
+  );
+  return (
+    <figure className="flex flex-col gap-3">
+      <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
+      <figcaption className="text-[12px] text-slate">
+        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. {b ? "La diferencia va en verde si esa muestra acaba más en tiro que la otra." : "La posición en la liga es sobre el % a tiro."}
+      </figcaption>
     </figure>
   );
 }
@@ -1273,6 +1645,7 @@ export function BlockHeight({ a, b }: { a: Totals; b?: Totals | null }) {
     <div className="flex flex-col gap-3">
       <Pitch title="Altura de las acciones defensivas" underlay={<>{b && lines(b, B_COLOR, "b")}{lines(a, A_COLOR, "a")}</>} />
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-slate">
+        {b && (["A", "B"] as const).map((w) => <li key={w} className="flex items-center gap-1.5"><SampleDot which={w} /> Muestra {w}</li>)}
         <li><Key dash="" /> Todas las acciones defensivas (media)</li>
         <li><Key dash="2 1.4" /> Centrales (media; la banda es el 50% central de sus acciones)</li>
         <li><Key dash="0.4 1.2" /> Fueras de juego provocados</li>
@@ -1354,7 +1727,7 @@ export function Histogram({ title, labels, a, b, highlight = 0 }: { title: strin
             </div>
             <span className="text-[12px] text-ink">
               <span style={{ color: A_COLOR }}>{pct(sa[i], 0)}</span>
-              {sb && <span className="ml-1 text-slate">{pct(sb[i], 0)}</span>}
+              {sb && <span className="ml-1" style={{ color: B_COLOR }}>{pct(sb[i], 0)}</span>}
             </span>
             <span className="text-center text-[12px] text-slate">{l}</span>
           </div>
@@ -1366,9 +1739,9 @@ export function Histogram({ title, labels, a, b, highlight = 0 }: { title: strin
 
 // ─── match state strips ─────────────────────────────────────────────────────
 
-const STATE_FILL = { w: "var(--color-good)", d: "var(--color-fair-fill)", l: "var(--color-bad)" } as const;
+export const STATE_FILL = { w: "var(--color-good)", d: "var(--color-fair-fill)", l: "var(--color-bad)" } as const;
 
-export function StateStrips({ matches }: { matches: LabMatch[] }) {
+export function StateStrips({ matches, which = "A" }: { matches: LabMatch[]; which?: "A" | "B" }) {
   return (
     <div className="flex flex-col gap-1">
       {matches.map((m) => {
@@ -1386,80 +1759,70 @@ export function StateStrips({ matches }: { matches: LabMatch[] }) {
             <span className="truncate text-slate">J{m.md} · {m.opp} {m.home ? "(C)" : "(F)"}</span>
             <svg viewBox={`0 0 ${MATCH_LENGTH} 4`} preserveAspectRatio="none" className="h-3 w-full" aria-label={`Jornada ${m.md}, ${m.gf}-${m.ga}`}>
               {segs.map((s, i) => <rect key={i} x={s.from} y="0" width={Math.max(0, s.to - s.from)} height="4" fill={STATE_FILL[s.s]} fillOpacity="0.75" />)}
-              {m.goals.map((goal, i) => <rect key={`g${i}`} x={goal.m - 0.35} y="0" width="0.7" height="4" fill={goal.f ? A_COLOR : "var(--color-ink)"} />)}
+              {m.goals.map((goal, i) => <rect key={`g${i}`} x={goal.m - 0.35} y="0" width="0.7" height="4" fill={goal.f ? (which === "B" ? B_COLOR : A_COLOR) : "var(--color-ink)"} />)}
             </svg>
             <span className="text-right text-ink">{m.gf}–{m.ga}</span>
           </div>
         );
       })}
-      <p className="mt-2 text-[12px] text-slate">Verde: ganando · ámbar: empatando · rojo: perdiendo. Rayas: goles (azul a favor, negro en contra). Cada fila enlazará a su partido.</p>
+      <p className="mt-2 text-[12px] text-slate">Verde: ganando · ámbar: empatando · rojo: perdiendo. Rayas: goles ({which === "B" ? "malva" : "azul"} a favor, negro en contra). Cada fila enlazará a su partido.</p>
     </div>
-  );
-}
-
-// ─── corners: the box ───────────────────────────────────────────────────────
-
-/** The attacking box seen from the halfway line, delivery targets as cells. */
-export function CornerBox({ title, counts, shots, xg, color }: { title: string; counts: number[]; shots: number[]; xg: number[]; color: string }) {
-  const total = counts.reduce((a, b) => a + b, 0) || 1;
-  const max = Math.max(...counts.map((c) => c / total), 1e-9);
-  // x across the pitch width (0-68), y depth from the goal line (0-30).
-  const cells = [
-    { x: 13.84, y: 0, w: 11, h: 10 }, // near post
-    { x: 24.84, y: 0, w: 18.32, h: 12 }, // centre
-    { x: 43.16, y: 0, w: 11, h: 10 }, // far post
-    { x: 20, y: 16.5, w: 28, h: 9 }, // edge
-    { x: 0, y: 0, w: 13.84, h: 14 }, // short
-  ];
-  const labels = ["Primer palo", "Centro", "Segundo palo", "Frontal", "En corto"];
-  return (
-    <figure>
-      <figcaption className="mb-2 text-[14px] font-medium text-ink">{title}</figcaption>
-      <svg viewBox="-2 -3 72 32" className="w-full rounded-row bg-white" role="img" aria-label={title}>
-        {cells.map((c, i) => (
-          <rect key={i} x={c.x} y={c.y} width={c.w} height={c.h} fill={color} fillOpacity={0.08 + (0.7 * counts[i]) / total / max} rx="0.6" />
-        ))}
-        <g fill="none" stroke="var(--color-ink)" strokeOpacity="0.5" strokeWidth="0.3">
-          <line x1="0" y1="0" x2="68" y2="0" />
-          <rect x="13.84" y="0" width="40.32" height="16.5" />
-          <rect x="24.84" y="0" width="18.32" height="5.5" />
-          <rect x="30.34" y="-2" width="7.32" height="2" />
-        </g>
-        {cells.map((c, i) => (
-          <text key={`t${i}`} x={c.x + c.w / 2} y={c.y + c.h / 2 + 0.5} textAnchor="middle" fontSize="2.2" fill="var(--color-ink)">
-            <tspan x={c.x + c.w / 2}>{labels[i]} {pct((100 * counts[i]) / total, 0)}</tspan>
-            <tspan x={c.x + c.w / 2} dy="2.8" fill="var(--color-slate)">{num(shots[i])} tiros · {dec(xg[i], 2)} xG</tspan>
-          </text>
-        ))}
-        <circle cx="0" cy="0" r="0.8" fill="var(--color-ink)" />
-      </svg>
-      <p className="mt-1 text-[12px] text-slate">Córner lanzado desde la esquina superior izquierda (en la versión real: separado por lado y, si el calificador es fiable, cerrado o abierto).</p>
-    </figure>
   );
 }
 
 // ─── goals by 15-minute band ────────────────────────────────────────────────
 
-export function Bands({ title, gf, ga, xf, xa }: { title: string; gf: number[]; ga: number[]; xf: number[]; xa: number[] }) {
-  const max = Math.max(...gf, ...ga, ...xf, ...xa, 1);
+/**
+ * Block 5.5, one side of it: goals (filled) and xG (outline) by 15-minute
+ * band, either for or against. Review of 22 Dec 2026 (the author): the four
+ * bars per band of one chart read poorly, so the block draws two of these,
+ * "A favor" in the sample's ink (team, or mauve for B) and "En contra" in rival ink, on one shared `max` so
+ * a taller bar in either chart is a bigger number. Each bar carries its value.
+ */
+export function Bands({ title, goals, xg, against = false, color = A_COLOR, max }: {
+  title: string;
+  goals: number[];
+  xg: number[];
+  /** Draw in rival ink: the opponent's goals. */
+  against?: boolean;
+  /** The sample's ink, for its own goals. */
+  color?: string;
+  /** Shared top of the scale (both sides of a sample). */
+  max: number;
+}) {
   const labels = ["0–15", "15–30", "30–45", "45–60", "60–75", "75–90+"];
+  const ink = against ? "var(--color-rival)" : color;
+  const text = against ? "var(--color-rival-ink)" : color;
+  const top = Math.max(max, 1e-9);
+  const total = goals.reduce((s, v) => s + v, 0);
+  const totalXg = xg.reduce((s, v) => s + v, 0);
+  const noun = against ? "en contra" : "a favor";
   return (
     <figure>
-      <figcaption className="mb-2 text-[14px] font-medium text-ink">{title}</figcaption>
-      <div className="flex h-36 items-end gap-2 rounded-row bg-white px-3 pt-3 pb-2">
+      <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[14px]">
+        <span className="font-medium text-ink">{title}</span>
+        <span className="text-slate"><span className="font-semibold" style={{ color: text }}>{total}</span> goles · {dec(totalXg, 1)} xG</span>
+      </figcaption>
+      <div className="flex h-40 items-end gap-2 rounded-row bg-white px-3 pt-3 pb-2">
         {labels.map((l, i) => (
-          <div key={l} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <div className="flex w-full flex-1 items-end justify-center gap-[3px]">
-              <div className="w-1/5 rounded-t-[4px]" style={{ height: `${(100 * gf[i]) / max}%`, background: A_COLOR }} title={`Goles a favor ${gf[i]}`} />
-              <div className="w-1/5 rounded-t-[4px] border border-team" style={{ height: `${(100 * xf[i]) / max}%` }} title={`xG a favor ${dec(xf[i], 1)}`} />
-              <div className="w-1/5 rounded-t-[4px]" style={{ height: `${(100 * ga[i]) / max}%`, background: "var(--color-rival)" }} title={`Goles en contra ${ga[i]}`} />
-              <div className="w-1/5 rounded-t-[4px] border border-rival" style={{ height: `${(100 * xa[i]) / max}%` }} title={`xG en contra ${dec(xa[i], 1)}`} />
+          <div key={l} className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+            role="img" aria-label={`${l}: ${goals[i]} goles y ${dec(xg[i], 1)} xG ${noun}`}>
+            <div className="flex w-full flex-1 items-end justify-center gap-1" aria-hidden="true">
+              {[
+                { v: goals[i], label: String(goals[i]), filled: true },
+                { v: xg[i], label: dec(xg[i], 1), filled: false },
+              ].map((bar) => (
+                <div key={String(bar.filled)} className="flex h-full w-[38%] max-w-7 flex-col items-center justify-end gap-0.5">
+                  <span className="text-[11px] leading-none font-semibold tabular-nums" style={{ color: bar.filled ? text : "var(--color-slate)" }}>{bar.label}</span>
+                  <div className="w-full rounded-t-[4px]"
+                    style={{ height: `${(88 * bar.v) / top}%`, ...(bar.filled ? { background: ink } : { border: `1.5px solid ${ink}`, background: `color-mix(in srgb, ${ink} 10%, white)` }) }} />
+                </div>
+              ))}
             </div>
             <span className="text-[12px] text-slate">{l}</span>
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[12px] text-slate">Lleno: goles · contorno: xG. Azul a favor, rojo en contra (el rival, como en el resto del sitio).</p>
     </figure>
   );
 }

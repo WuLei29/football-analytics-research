@@ -61,7 +61,9 @@ export async function PillNav({
   const club = await getTeam(team);
   const home = await getHomeSeason(team);
   const onLanding = active === "home";
-  const sectionHref = NAV_ITEMS.find((item) => item.key === active)?.href ?? routes.season;
+  // Metodología is the same page for every season: its menu opens the season.
+  const sectionHref =
+    (active !== "methodology" && NAV_ITEMS.find((item) => item.key === active)?.href) || routes.season;
 
   const options = manifest.seasons
     .filter((s) => {

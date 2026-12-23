@@ -6,9 +6,9 @@
  * and a way in: "Análisis de un equipo" (one sample against La Liga),
  * "Comparar dos muestras" (A against B), and "Laboratorio de secuencias",
  * which is not built and is shown inert with "Próximamente" so the landing
- * already has the shape it will grow into.
- * Props: none.
- * Data:  none.
+ * already has the shape it will grow into; under them, the VAEP strip.
+ * Props: `model`, for the strip.
+ * Data:  `model/vaep.json` (WEB_DATA §10b), real.
  *
  * Why a landing (author's review of 13 Nov 2026): the first demo put both
  * modes behind a "La Liga / Otra muestra" switch in one sample bar, and it
@@ -21,6 +21,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Pitch } from "@/components/viz/Pitch";
+import type { VaepModel } from "@/lib/data/types";
+import { dec, num } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { project, zoneRect } from "@/lib/viz/pitch"; // zone ids: strip·10 + channel (11..65)
 
@@ -118,7 +120,40 @@ const TOOLS: Tool[] = [
   },
 ];
 
-export function LabLanding() {
+/** The VAEP strip (22 Dec 2026): the model is the author's own work, and the
+    lab is where it is used, so the front door says so. Real figures. */
+function ModelStrip({ model }: { model: VaepModel }) {
+  const facts: [string, string][] = [
+    [num(model.training.matches), "partidos para entrenarlo y probarlo"],
+    [num(model.coverage.valued_actions), "acciones valoradas en esta base de datos"],
+    [dec(model.check.corr_points.vaep, 2), `de correlación con los puntos de La Liga ${model.check.season.replace("-", "/")}, sin contar ningún tiro`],
+  ];
+  return (
+    <section aria-labelledby="modelo" className="grid gap-6 rounded-panel bg-spot p-5 sm:p-7 lg:grid-cols-[1fr_1.35fr] lg:items-center">
+      <div className="flex flex-col items-start gap-3">
+        <h2 id="modelo" className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+          Un modelo propio: <span className="text-team">VAEP</span>
+        </h2>
+        <p className="max-w-[48ch] text-[15px] text-spot-text">
+          Pone precio a cada acción con balón, no solo a los tiros: cuánto acerca un gol a favor y cuánto aleja uno en contra.
+        </p>
+        <Link href={`${routes.methodology()}#vaep`} className="rounded-pill bg-team px-4 py-2 text-[14px] font-semibold text-white hover:bg-team-deep">
+          Cómo funciona →
+        </Link>
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {facts.map(([value, label]) => (
+          <div key={label} className="flex flex-col-reverse justify-end gap-2 rounded-row bg-white p-4">
+            <dt className="text-[13px] text-slate">{label}</dt>
+            <dd className="text-[30px] leading-none font-light tracking-[-0.03em] text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function LabLanding({ model }: { model: VaepModel }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
@@ -127,7 +162,7 @@ export function LabLanding() {
           Herramientas para leer al equipo por tramos: elige qué quieres saber y con qué partidos.
         </p>
         <p className="self-start rounded-row bg-panel px-4 py-2.5 text-[14px] font-medium text-bad">
-          Demostración de maqueta: las cifras de dentro son inventadas.
+          Demostración de maqueta: las cifras de dentro son inventadas, salvo las de VAEP, marcadas como «Datos reales».
         </p>
       </header>
 
@@ -165,6 +200,8 @@ export function LabLanding() {
           );
         })}
       </ul>
+
+      <ModelStrip model={model} />
     </div>
   );
 }

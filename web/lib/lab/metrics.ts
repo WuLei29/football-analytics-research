@@ -10,10 +10,11 @@
  * in `lib/labels.ts`. The lab's copy lives here, beside the definitions it
  * describes, while the page is a layout to iterate on; it moves into
  * `labels.ts` (and the definitions into the `football-metrics` skill) when the
- * page is built for real. The league means and spreads are INVENTED.
+ * page is built for real. The league means and spreads are INVENTED, except
+ * the fases del juego ones (measured on La Liga 2025/26, 16 Dec 2026).
  */
 
-import { binMedian, LEN_EDGES, REGAIN_EDGES, SEC_EDGES, type Totals } from "./demo";
+import { binMedian, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type StateKey, type Totals } from "./demo";
 
 export type Avail = "G" | "E" | "N";
 export type Chapter = "resumen" | "posesion" | "defensa" | "transicion" | "balon" | "marcador";
@@ -98,6 +99,54 @@ export const METRICS: LabMetric[] = [
   { key: "buildup_shot", chapter: "posesion", label: "Salidas que acaban en tiro", unit: "pct", avail: "E", better: "up", league: [7, 2],
     def: "Posesiones que empiezan en el tercio propio y terminan en tiro.",
     get: (t) => share(t.buildup.shot, t.buildup.starts) },
+
+  // ── Posesión: fases del juego (16 Dec 2026; blocks 1.7 and 1.15). The league
+  // means are the MEASURED La Liga 2025/26 values (open play, 3+ actions);
+  // the spreads are read off the 20 clubs' range. Style traits: no verdict. ─
+  { key: "settled_own", chapter: "posesion", label: "Posesiones que se asientan en su tercio", unit: "pct", avail: "E", better: null, league: [47, 6],
+    def: "De las posesiones en juego abierto (3+ acciones) que empiezan en el tercio propio, las que dan 3 o más pases o conducciones en él antes de salir: la fase «Salida de balón» frente a la «Salida rápida» (phases-of-play). Cuenta la primera visita al tercio.",
+    get: (t) => { const n = flowNodes(t.flow); return share(n.own[0], n.own[0] + n.own[1]); } },
+  { key: "settled_mid", chapter: "posesion", label: "Posesiones que se asientan en el tercio medio", unit: "pct", avail: "E", better: null, league: [48, 3.5],
+    def: "De las posesiones en juego abierto (3+ acciones) que pasan por el tercio medio, las que dan 3 o más pases o conducciones en él. Cuenta la primera visita al tercio.",
+    get: (t) => { const n = flowNodes(t.flow); return share(n.mid[0], n.mid[0] + n.mid[1]); } },
+  { key: "settled_final", chapter: "posesion", label: "Posesiones que se asientan en el último tercio", unit: "pct", avail: "E", better: null, league: [42, 4],
+    def: "De las posesiones en juego abierto (3+ acciones) que llegan al último tercio, las que dan 3 o más pases o conducciones en él; las demás tiran, centran o la pierden antes. Cuenta la primera visita al tercio.",
+    get: (t) => { const n = flowNodes(t.flow); return share(n.fin[0], n.fin[0] + n.fin[1]); } },
+  ...PHASE_GRID.map((key, i): LabMetric => ({
+    key: `phase_time_${key}`,
+    chapter: "posesion",
+    label: `Tiempo ${i % 2 === 0 ? "asentado" : "rápido"} en ${["su tercio", "el tercio medio", "el último tercio"][Math.floor(i / 2)]}`,
+    unit: "pct",
+    avail: "E",
+    better: null,
+    league: [[27, 3.5], [9, 4], [38, 3], [6, 1.3], [15, 3], [4, 0.7]][i] as [number, number],
+    def: "Parte del tiempo de posesión (posesiones en juego abierto de 3+ acciones) que el equipo pasa en esta fase del juego: suma de la duración de sus tramos (gold.sequence_phase_segments). Asentado: 3 o más pases o conducciones en el tercio; rápido: menos antes de salir.",
+    get: (t) => share(t.phaseSec[i], sum(t.phaseSec)),
+  })),
+  // What follows each phase (block 1.15, second grid). Measured league means
+  // and the sd across the 20 clubs, La Liga 2025/26.
+  ...PHASE_GRID.map((key, i): LabMetric => ({
+    key: `phase_shot_${key}`,
+    chapter: "posesion",
+    label: `A tiro tras pasar ${i % 2 === 0 ? "asentada" : "rápida"} por ${["su tercio", "el tercio medio", "el último tercio"][Math.floor(i / 2)]}`,
+    unit: "pct",
+    avail: "E",
+    better: "up",
+    league: [[5.2, 1.4], [4.6, 1.9], [9.4, 1.5], [8.1, 2], [21, 2.5], [19.2, 2.4]][i] as [number, number],
+    def: "De las posesiones en juego abierto (3+ acciones) que pasan por esta fase (su primera visita al tercio), las que acaban en tiro, en esta fase o en otra posterior. Una posesión cuenta en cada fase por la que pasa.",
+    get: (t) => share(t.phaseVia.shot[i], t.phaseVia.n[i]),
+  })),
+  ...PHASE_GRID.map((key, i): LabMetric => ({
+    key: `phase_xg_${key}`,
+    chapter: "posesion",
+    label: `xG por 100 posesiones que pasan ${i % 2 === 0 ? "asentadas" : "rápidas"} por ${["su tercio", "el tercio medio", "el último tercio"][Math.floor(i / 2)]}`,
+    unit: "dec2",
+    avail: "E",
+    better: "up",
+    league: [[0.53, 0.19], [0.54, 0.25], [0.9, 0.22], [0.8, 0.29], [2.28, 0.5], [1.69, 0.35]][i] as [number, number],
+    def: "xG de los tiros con los que acaban las posesiones que pasan por esta fase, por cada 100 de esas posesiones: lo que sigue a la fase, no lo que crea dentro de ella.",
+    get: (t) => (t.phaseVia.n[i] ? (100 * t.phaseVia.xg[i]) / t.phaseVia.n[i] : null),
+  })),
   { key: "ft_entries_pm", chapter: "posesion", label: "Entradas al último tercio", unit: "dec1", avail: "G", better: "up", league: [38, 7],
     def: "Posesiones que cruzan la línea de x = 70 m, por partido (final_third_entries).",
     get: (t) => per(t.entries.short + t.entries.long + t.entries.carry, t) },
@@ -261,6 +310,8 @@ export const CHAPTERS: { key: Chapter; label: string; question: string }[] = [
   { key: "marcador", label: "Marcador", question: "¿Cómo cambia según el resultado?" },
 ];
 
+export const STATE_LABEL: Record<StateKey, string> = { w: "Ganando", d: "Empatando", l: "Perdiendo" };
+
 export const SP_LABEL: Record<string, string> = {
   corner: "Córners",
   fk_indirect: "Faltas indirectas",
@@ -269,13 +320,25 @@ export const SP_LABEL: Record<string, string> = {
   penalty: "Penaltis",
 };
 
+/** The ten delivery zones of a corner (`CORNER_ZONES`, DATA_LAB §4.4); near / far relative to the taker. */
 export const CORNER_ZONE_LABEL: Record<string, string> = {
-  near: "Primer palo",
-  centre: "Centro del área",
-  far: "Segundo palo",
-  edge: "Frontal",
   short: "En corto",
+  near_side: "Lateral del área, lado cercano",
+  six_near: "Área pequeña, primer palo",
+  six_far: "Área pequeña, segundo palo",
+  spot_near: "Hasta el penalti, primer palo",
+  spot_far: "Hasta el penalti, segundo palo",
+  edge: "Frontal dentro del área",
+  far_side: "Lateral del área, lado lejano",
+  rechace: "Rechace, fuera del área",
+  far_out: "Lado lejano, fuera del área",
 };
+
+/** The corner a corner is taken from, from the taking team's view. */
+export const CORNER_SIDE_LABEL: Record<string, string> = { left: "Desde la izquierda", right: "Desde la derecha" };
+
+/** Opta's swing tag on a corner: Q223 in-swinger, Q224 out-swinger. */
+export const SWING_LABEL: Record<string, string> = { in: "Cerrado", out: "Abierto" };
 
 export const CHANNEL_LABEL = ["Banda derecha", "Intervalo derecho", "Centro", "Intervalo izquierdo", "Banda izquierda"];
 

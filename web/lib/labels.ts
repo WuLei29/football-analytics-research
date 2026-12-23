@@ -175,7 +175,7 @@ export const metricDefinitions: Record<
   vaep: {
     abbr: "VAEP",
     name: "Valor de la acción",
-    short: "Cuánto aumenta la acción la probabilidad de la jugada de acabar en gol.",
+    short: "Cuánto acerca la acción un gol a favor y cuánto aleja uno en contra.",
     long:
       "Un modelo estima, antes y después de cada acción, la probabilidad de " +
       "marcar y de encajar en las próximas diez. El VAEP es la diferencia. " +
@@ -372,8 +372,8 @@ const sequencePhaseLabels: Record<string, string> = {
   fast_buildup: "Salida rápida",
   midblock: "Zona media",
   fast_midblock: "Zona media rápida",
-  attacking: "Ataque posicional",
-  fast_attacking: "Ataque rápido",
+  attacking: "Último tercio",
+  fast_attacking: "Último tercio rápido",
   set_piece: "Balón parado",
   counter_attack: "Contraataque",
   high_transition: "Transición alta",

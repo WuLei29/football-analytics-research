@@ -401,6 +401,10 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   `sequences[]`, null for an opponent's event or a chain under 3 actions);
   since 24 Oct 2026 (Pizarra) `components/match/MatchMap` (keyboard-reachable,
   labelled marks) + `SequenceLink` + `MatchSequences` (the spot panel).
+  **`/metodologia` is built (22 Dec 2026)**: prose in
+  `web/content/methodology.ts`, figures from `model/vaep.json`; the lab demo's
+  VAEP blocks (0.7, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
+  (WEB_DATA §10b, `python -m src.export --only vaep`).
   Brief `web/design_handoff_espanyol_analytics/README-PLAYER.md`. Its percentile
   spine is **settled (15 Oct 2026)**: per-role cards (README-PLAYER §4), roles
   `GK CB RB LB MID AM W ST` (`role_group`, AM = midfielder with ≥ 30% of
@@ -417,5 +421,5 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
 
 ### Future Scope
 - Segunda Division (zero schema changes needed)
-- Screens 03–05 of the site (player, sequence lab, comparison) and methodology
+- Screens 04–05 of the site still open: the sequence lab and the comparison
 - Sequence & phase clustering (unsupervised ML): proposal and roadmaps in `md/SEQUENCE_CLUSTERING.md`

@@ -10,6 +10,36 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 22 Dec 2026 — Lab comparison: blocks relaid at full width
+
+Detail: `md/DATA_LAB.md` §8.7. Comparison only: 1.15 a grid per sample, 1.8 and
+1.9 two pitches side by side, 2.2 / 3.2 / 3.3 zone maps at full width. No data
+change. **Sample B is mauve**, token `sample-b` `#9c4093` (was slate, Q8):
+5.0:1 on panel, 4.7:1 on spot; OKLab distance to team blue 22 / 17 / 8 in
+normal / deutan / protan vision (petrol `#0b7285`: 16 / 15 / 16, dropped as a
+second blue). Protan is the weak case, so the A / B labels are not optional.
+
+## 22 Dec 2026 — VAEP in the lab, and /metodologia
+
+- New export step `vaep` (`src/export/vaep.py`): `teams/{team}/vaep.json` and
+  `model/vaep.json`. Contract: `WEB_DATA.md` §10b. No database change.
+- Lab demo: blocks 0.7, 1.16, 2.7, 3.5 and 4.4 on real data, plus a strip on
+  the lab landing (`DATA_LAB.md` §8.6).
+- `/metodologia` built and switched on in the nav, the landing index and every
+  page's exits. Its spot panel walks one goal action by action with P(score)
+  and P(concede) (`viz/VaepAnatomy`). New `viz/ClubScatter`. Neither has a
+  `/demo` fixture card: the page is their only caller.
+- Measured, La Liga 2025/26, 20 clubs, net VAEP without shots, keeper, fouls
+  and deflections: correlation 0.93 with points (xG difference 0.91, xT 0.71)
+  and 0.96 with xG difference. Not better at predicting: first half against
+  second-half points 0.61, xG 0.63 (that split still counted fouls and
+  deflections).
+- Espanyol 2025/26: carries 18th for and 19th against; set-piece deliveries
+  3rd for and 20th against.
+- Found, not fixed: the model charges the fouled player (WEB_DATA §10b), which
+  also reaches `vaep_per_90` on the player pages.
+- `metricDefinitions.vaep.short` now names both halves, scoring and conceding.
+
 ## 22 Dec 2026 — Weekend update, 2026-27 up to match 4847 (+31 matches)
 
 - Scrape: 31 new files (141 -> 172), 0 failed; matches of 4-21 Dec. Run from
@@ -34,6 +64,66 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 - Export 113 files: 3 new Espanyol matches (4818 Alavés 2-2, 4832 Celta 1-1,
   4847 Valencia 0-2), the rest table, manifest, overview, squad and player
   files; older match files changed only in `generated_at`.
+
+## 22 Dec 2026 — Lab demo: Marcador chapter filled out (5.7 to 5.11)
+
+Detail and the measured tables: `md/DATA_LAB.md` §8.5. New file
+`web/components/lab/GameStates.tsx`.
+- **5.7** what changes with the scoreline (six traits, a dot per state; the
+  chapter's spot panel, was 5.2); **5.8** % of matches ahead / level / behind
+  by minute; **5.9** first goal → result; **5.10** tipo de jugada of the shots
+  by state; **5.11** where it defends and recovers by state, own box marked.
+- **Measured** (La Liga 2025/26, read-only): defensive actions in the own box
+  per 90, ahead / level / behind: league 23.2 / 19.5 / 14.0, Espanyol 26.5 /
+  19.7 / 12.8. Espanyol's xGD per 90 ahead: -0.87, the league's lowest.
+- The league marks of these blocks are measured; the team's figures are still
+  invented. Nothing exported.
+- **5.2**: under 270 minutes in a state the figures go grey (DATA_LAB §2.2).
+- **5.5** (the author, same day): split into two charts, "A favor" (team ink) and
+  "En contra" (rival ink), goals filled and xG outlined, each bar labelled, one
+  shared scale per sample. It was four bars per band in one chart.
+
+## 16 Dec 2026 — Lab demo: corners by side and swing, set-piece explorer (4.3, 4.6, 4.7)
+
+Detail: `md/DATA_LAB.md` §8.4; definitions: `football-metrics` §5 "Corners".
+- **Measured** (La Liga 2025/26, read-only): Opta's swing tag (Q223 / Q224)
+  is on 96.5% of corners delivered into the box, 9% of short ones, so
+  in-swing / out-swing is reliable.
+- **4.3**: corners from the left / right in two halves, cerrado and abierto
+  panels per side (delivery curves, mean arrow; share, xG per corner, shots,
+  goals), short corners in one line; a favor / en contra switch.
+- **4.6**: distribution and danger (xG per corner) over ten box zones per
+  side, keyboard-reachable with a readout.
+- **4.7**: set-piece explorer: filters, a list by xG or date, the play in
+  `ChainCard` (rival ink for the opponent's).
+- xG per corner is the whole play until the opponent has the ball
+  (`gold.plays.xg`), segunda jugada included. Invented demo data only, drawn
+  to agree with the 4.2 table; nothing exported. `CornerBox` removed.
+
+## 16 Dec 2026 — Lab demo: fases del juego (blocks 1.7 and 1.15)
+
+The phases of play get their own view in the lab, beside the tipo de jugada.
+Detail and the measured league values: `md/DATA_LAB.md` §8.3.
+- **1.7 "Flujo por fases del juego"**: a Sankey of open-play possessions (3+
+  actions) through the thirds, asentada / rápida in each, where they end, and
+  shot or not. Replaces the thirds pitch (`ThirdsPitch`, removed).
+- **Hover on the Sankey**: a link or a box opens its distribution in a white
+  readout under the chart ("Asentada en su tercio: adónde van" → 35 / 29 /
+  36%); the links are keyboard-reachable (one tab stop, arrows).
+- **1.15 "Huella de fases"**: share of possession time in the six zone × tempo
+  phases, a 3 × 2 heat grid with league position per cell; under it a second
+  grid, "Lo que rinde cada fase": % of the possessions through each phase that
+  end in a shot and their xG per 100 (league: settled final third 2.28 vs fast
+  1.69; Real Madrid and Betis get more from the fast phases).
+- **Measured** (La Liga 2025/26, read-only): settled 47 / 48 / 42% in the own /
+  middle / final third; own-third starts reach the final third 25% of the time,
+  4.9% end in a shot. Invented demo data only; nothing exported.
+- **Labels**: `lib/labels.ts` named the phase `attacking` "Ataque posicional",
+  the same words as the tipo de jugada `positional` (CLAUDE.md: never share).
+  Renamed, with the author's OK: `attacking` → "Último tercio",
+  `fast_attacking` → "Último tercio rápido" (was "Ataque rápido"), following
+  the other phases' pattern (Salida de balón / rápida, Zona media / rápida).
+  Only shown as the fallback name of a chain with no tipo de jugada.
 
 ## 6 Dec 2026 — Plays and the tipo de jugada (live)
 
