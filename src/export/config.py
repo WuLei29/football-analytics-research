@@ -584,3 +584,26 @@ RECEPTION_MAX_GAP_M = 5.0
 
 # The sequence block: the ten best chains by xT and by VAEP.
 PLAYER_TOP_SEQUENCES = 10
+
+
+# ---------------------------------------------------------------------------
+# VAEP files: the lab's value blocks and /metodologia (WEB_DATA §10b)
+# ---------------------------------------------------------------------------
+
+# The season whose 20 clubs carry the "net VAEP against points" check on the
+# methodology page. It must be complete: half a season is not a table.
+VAEP_CHECK_SEASON = 1
+
+# The move /metodologia walks through action by action. Anchored on match,
+# team and clock, never on sequence_id, which renumbers on every rebuild.
+# Espanyol-Levante, matchday 1 of 2026/27: 18 valued actions, goalkeeper to goal.
+VAEP_ANATOMY = {
+    "match_id": 1543, "team_id": 8, "period": 1,
+    "start_minute": 38, "start_second": 54,
+}
+
+# AUC of the model that ran before, goal actions excluded, over the 427 La Liga
+# matches of the August 2026 extract (vaep-model PLAN.md, gate 4). The current
+# model reads 0.7548 there and 0.7465 on the 64 held-out matches. The old
+# bundle is not in this repo, so the figure is recorded, not recomputed.
+VAEP_PREVIOUS_AUC_EXCL_GOALS = 0.5222

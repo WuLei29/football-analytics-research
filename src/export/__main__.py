@@ -29,7 +29,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, league_table, manifest, match, overview, player, squad
+from . import db, league_table, manifest, match, overview, player, squad, vaep
 from .player_percentiles import player_kpi_bands, player_percentiles
 from .config import DEFAULT_OUT, EXPORT_TEAMS
 from .io import Writer
@@ -38,7 +38,7 @@ from .seasons import load_seasons
 log = logging.getLogger("export")
 
 # Order matters only for readability of the log; the files are independent.
-STEPS = ["manifest", "table", "overview", "match", "squad", "player"]
+STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep"]
 
 # Specified in WEB_DATA.md §10 but not yet implemented (§14 item 1).
 PLANNED_STEPS = ["sequences"]
@@ -177,6 +177,14 @@ def main(argv: list[str] | None = None) -> int:
                         max((int(m["matchday"]) for m in matches), default=None),
                         generated_at,
                     )
+
+        # The lab's value blocks and /metodologia. Both files span seasons, so
+        # like the manifest they ignore --season.
+        if "vaep" in steps:
+            published = load_seasons(conn)
+            for team_cfg in EXPORT_TEAMS:
+                vaep.build_team(conn, writer, team_cfg, published, generated_at)
+            vaep.build_model(conn, writer, published, generated_at)
     finally:
         conn.close()
 

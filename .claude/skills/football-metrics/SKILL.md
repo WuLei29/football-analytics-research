@@ -206,6 +206,24 @@ sweeper actions, `gk_long_ball_pct`.
 - **Segunda jugada** = a sequence that continues an earlier sequence of its
   play (`gold.sequences.is_second_play`); per play `second_play_shot_count`,
   `second_play_xg`. About 32% of league xG (2025/26).
+- **Corners** (lab blocks 4.3, 4.6, 4.7; DATA_LAB §4.4, agreed 16 Dec 2026).
+  A corner is a pass with Q6. **Side** is the taking team's view: from the
+  left = start `y > 34` (low y is the right flank). **Swing**: Q223
+  in-swinger = *cerrado*, Q224 out-swinger = *abierto*; Q225 (straight, 10
+  in 2025/26) counts as untagged. 2025/26: 96.5% of deliveries ending in the
+  box carry Q223 / Q224 (2,723 / 2,822); short corners almost never do (80 /
+  850), so a short corner is its own row, not a swing. **Delivery zone**: the
+  pass end in the corner's near frame (`u` = metres across from the taker's
+  touchline, `d` = metres from the goal line), ten zones on the box markings:
+  *en corto* (`u` < 13.84), *lado lejano fuera* (`u` > 54.16), *rechace*
+  (outside the box, `d` > 16.5), the two box sides (13.84–24.84,
+  43.16–54.16), *frontal* (`d` 11–16.5), and the six-yard box and the strip
+  to the penalty spot each split at the centre into *primer* / *segundo palo*
+  (near / far relative to the taker). **xG per corner** = Σ `gold.plays.xg`
+  of the corner plays / corners: the whole play until the opponent has the
+  ball, its segunda jugada included. Shots and goals the same way. The
+  delivery curves on the site are drawn from start, end and swing, not
+  tracked.
 - **xG of a play**: totals use Σ xG (`gold.plays.xg`, reconciles with team
   xG); the value of ONE play is 1 − Π(1 − xG) (`gold.plays.xg_play`), since a
   rebound exists only because the first shot missed. "Plays ending in a shot"
@@ -218,6 +236,7 @@ sweeper actions, `gk_long_ball_pct`.
 | **xG** | XGBoost on StatsBomb open data (~82k shots). Open-play model Platt-calibrated, free-kick model raw. Penalties fixed at **0.79**. Own goals never scored. | `src/silver/events/xg.py` |
 | **xT** | `end_zone − start_zone` on a fixed 12×8 grid, passes and carries only. **A failed action earns 0** (since 16 Sep 2026). | `src/silver/events/xt.py` |
 | **VAEP** | Retrained, calibrated scores/concedes classifiers; `vaep = offensive + defensive`. Set on SPADL-mappable actions only. | `vaep-model` skill. Keepers inflate per-90 VAEP; leaders exclude GK. |
+| **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). | `src/export/vaep.py`, WEB_DATA §10b |
 
 ## 7. Normalisation and percentiles
 

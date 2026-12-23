@@ -1216,3 +1216,165 @@ def _player_params(cs_id: int, team_id: int, player_id: int,
     if limit is not None:
         params["limit"] = limit
     return params
+
+
+# ---------------------------------------------------------------------------
+# VAEP: the lab's value blocks and /metodologia (WEB_DATA §10b)
+# ---------------------------------------------------------------------------
+
+# One family per SPADL type. Two rows are set apart because the value is an
+# artefact of how Opta logs them, not of what the player did: `foul` (Opta
+# writes one row per side, so the fouled player is charged too) and
+# `deflection` (Ball touch with outcome 'success'). The site shows neither.
+VAEP_FAMILY = """
+CASE WHEN e.spadl_type_id = 0             THEN 'pass'
+     WHEN e.spadl_type_id = 1             THEN 'cross'
+     WHEN e.spadl_type_id = 21            THEN 'carry'
+     WHEN e.spadl_type_id = 7             THEN 'take_on'
+     WHEN e.spadl_type_id IN (3, 4, 5, 6) THEN 'set_piece'
+     WHEN e.spadl_type_id IN (2, 22)      THEN 'restart'
+     WHEN e.spadl_type_id IN (11, 12, 13) THEN 'shot'
+     WHEN e.spadl_type_id = 9             THEN 'tackle'
+     WHEN e.spadl_type_id = 10            THEN 'interception'
+     WHEN e.spadl_type_id = 18            THEN 'clearance'
+     WHEN e.spadl_type_id BETWEEN 14 AND 17 THEN 'keeper'
+     WHEN e.spadl_type_id = 8             THEN 'foul'
+     WHEN e.spadl_type_id = 19 AND e.outcome = 'success' THEN 'deflection'
+     WHEN e.spadl_type_id = 19            THEN 'touch'
+END"""
+
+# A loss: an open-play pass, cross, take-on or touch that failed. A player
+# robbed while carrying is not here: Dispossessed has no SPADL type, and the
+# model credits the opponent's tackle instead.
+VAEP_IS_LOSS = """(e.spadl_type_id IN (0, 1, 7) AND e.spadl_result_id = 0
+                   OR e.spadl_type_id = 19 AND e.outcome <> 'success')"""
+
+VAEP_FAMILIES_SQL = f"""
+SELECT e.match_id, e.team_id, {VAEP_FAMILY} AS family,
+       COUNT(*)              AS n,
+       SUM(e.vaep_value)     AS v,
+       COUNT(*)              FILTER (WHERE {VAEP_IS_LOSS}) AS loss_n,
+       -SUM(e.vaep_offensive) FILTER (WHERE {VAEP_IS_LOSS}) AS loss_chance,
+       -SUM(e.vaep_defensive) FILTER (WHERE {VAEP_IS_LOSS}) AS loss_risk
+FROM silver.events e
+JOIN silver.matches m ON m.match_id = e.match_id
+WHERE m.competition_season_id = %(cs_id)s
+  AND e.vaep_value IS NOT NULL
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3
+"""
+
+
+def fetch_vaep_families(conn, cs_id: int) -> list[dict[str, Any]]:
+    """Every club's VAEP per match and action family, with its losses."""
+    return _rows(conn, VAEP_FAMILIES_SQL, {"cs_id": cs_id})
+
+
+VAEP_ZONES_SQL = f"""
+SELECT e.match_id, gold.zone_id(e.x, e.y) AS zone_id,
+       COUNT(*)          FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)) AS play_n,
+       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)) AS play_v,
+       COUNT(*)          FILTER (WHERE e.spadl_type_id IN (9, 10, 18))   AS defend_n,
+       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (9, 10, 18))   AS defend_v,
+       COUNT(*)          FILTER (WHERE {VAEP_IS_LOSS})                   AS loss_n,
+       -SUM(e.vaep_offensive) FILTER (WHERE {VAEP_IS_LOSS})              AS loss_chance,
+       -SUM(e.vaep_defensive) FILTER (WHERE {VAEP_IS_LOSS})              AS loss_risk
+FROM silver.events e
+JOIN silver.matches m ON m.match_id = e.match_id
+WHERE m.competition_season_id = %(cs_id)s
+  AND e.team_id = %(team_id)s
+  AND e.vaep_value IS NOT NULL
+  AND e.x IS NOT NULL AND e.y IS NOT NULL
+GROUP BY 1, 2
+ORDER BY 1, 2
+"""
+
+
+def fetch_vaep_zones(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, VAEP_ZONES_SQL, {"cs_id": cs_id, "team_id": team_id})
+
+
+# Deliveries: crossed free kicks, crossed corners, short corners. Short free
+# kicks are left out: most are a restart anywhere on the pitch.
+VAEP_TAKERS_SQL = """
+SELECT e.match_id, e.player_id, e.spadl_type_id AS type_id,
+       COALESCE(p.short_last_name, p.last_name) AS surname,
+       COUNT(*) AS n, SUM(e.vaep_value) AS v
+FROM silver.events e
+JOIN silver.matches m ON m.match_id = e.match_id
+JOIN silver.players p ON p.player_id = e.player_id
+WHERE m.competition_season_id = %(cs_id)s
+  AND e.team_id = %(team_id)s
+  AND e.spadl_type_id IN (3, 5, 6)
+  AND e.vaep_value IS NOT NULL
+GROUP BY 1, 2, 3, 4
+ORDER BY 1, 2, 3
+"""
+
+
+def fetch_vaep_takers(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, VAEP_TAKERS_SQL, {"cs_id": cs_id, "team_id": team_id})
+
+
+def fetch_vaep_delivery_means(conn, cs_id: int) -> list[dict[str, Any]]:
+    """The league's mean VAEP of each delivery type, a taker's baseline."""
+    return _rows(conn, """
+        SELECT e.spadl_type_id AS type_id, COUNT(*) AS n, AVG(e.vaep_value) AS mean
+        FROM silver.events e
+        JOIN silver.matches m ON m.match_id = e.match_id
+        WHERE m.competition_season_id = %(cs_id)s
+          AND e.spadl_type_id IN (3, 5, 6)
+          AND e.vaep_value IS NOT NULL
+        GROUP BY 1 ORDER BY 1""", {"cs_id": cs_id})
+
+
+def fetch_league_opponents(conn, cs_id: int) -> list[dict[str, Any]]:
+    """Who played whom, for the "against" side, with the season's checks."""
+    return _rows(conn, """
+        SELECT match_id, team_id, opponent_team_id, points, xg_difference, xt_net
+        FROM gold.team_match_stats
+        WHERE competition_season_id = %(cs_id)s
+        ORDER BY match_id, team_id""", {"cs_id": cs_id})
+
+
+def fetch_coverage(conn) -> dict[str, Any]:
+    """What /metodologia says the database holds."""
+    row = _one(conn, """
+        SELECT (SELECT COUNT(DISTINCT match_id) FROM gold.team_match_stats) AS matches,
+               (SELECT COUNT(*) FROM silver.events)              AS events,
+               (SELECT COUNT(vaep_value) FROM silver.events)     AS valued_actions""")
+    if row is None:
+        raise LookupError("silver.events is empty")
+    return row
+
+
+def fetch_sequence_at(conn, match_id: int, team_id: int, period: int,
+                      start_minute: int, start_second: int) -> str:
+    """The sequence_id of the chain that starts at this clock. Raises if gone."""
+    found = _rows(conn, """
+        SELECT sequence_id FROM gold.sequences
+        WHERE match_id = %(match_id)s AND team_id = %(team_id)s
+          AND period = %(period)s
+          AND start_minute = %(minute)s AND start_second = %(second)s
+        ORDER BY sequence_id""", {
+        "match_id": match_id, "team_id": team_id, "period": period,
+        "minute": start_minute, "second": start_second,
+    })
+    if len(found) != 1:
+        raise LookupError(
+            f"expected one sequence of team {team_id} in match {match_id} at "
+            f"{start_minute}:{start_second:02d}, found {len(found)}; "
+            "see VAEP_ANATOMY in src/export/config.py")
+    return found[0]["sequence_id"]
+
+
+def fetch_match_spadl(conn, match_id: int) -> list[dict[str, Any]]:
+    """A match's SPADL actions: the input `calculate_vaep` scored, in order."""
+    return _rows(conn, """
+        SELECT event_id, json_index, team_id, period, minute, second,
+               x, y, end_x, end_y, sequence_id, xt,
+               spadl_type_id, spadl_result_id, spadl_bodypart_id,
+               vaep_value, vaep_offensive, vaep_defensive
+        FROM silver.events
+        WHERE match_id = %(match_id)s AND spadl_type_id IS NOT NULL
+        ORDER BY json_index, event_id""", {"match_id": match_id})
