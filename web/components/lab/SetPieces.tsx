@@ -20,11 +20,12 @@
  *     chosen one drawn with the site's `ChainCard`.
  * Props: the sample's matches; `f` (for or against) and the ink; the explorer
  *        takes sample B too, behind its own A / B switch.
- * Data:  `LabMatch.setPieces` (`lib/lab/demo.ts`, invented). The real build
- *        reads one row per set-piece play (`gold.plays`, its chain from the
- *        match file), with side, Opta swing tag (Q223 / Q224) and the
- *        delivery's end zone. xG, shots and goals are the whole play's, until
- *        the opponent wins the ball (decision of 16 Dec 2026).
+ * Data:  `LabMatch.setPieces` (`lib/lab/data.ts`): one row per set-piece play
+ *        (`gold.plays`), with side, Opta swing tag (Q223 / Q224) and where the
+ *        delivery ended. xG, shots and goals are the whole play's, until the
+ *        opponent wins the ball (decision of 16 Dec 2026). The drawn chain is
+ *        not in the page: the explorer fetches its season's
+ *        `lab-set-pieces.json` (WEB_DATA §10c) the first time it opens one.
  *
  * Deviations: copy inline (the lab demo's rule, LabDemo header). The box
  * view is `<Pitch orientation="vertical">` cropped to the box: goal at the
@@ -38,15 +39,16 @@
  * the shot arrowhead (a shared marker) stays team ink.
  */
 
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { dec, num, pct } from "@/lib/format";
 import type { SequenceEntry } from "@/lib/data/sequences";
+import type { LabSetPieceChain, LabSetPieceChains } from "@/lib/data/types";
 import { sequenceEnding } from "@/lib/labels";
 import {
   CORNER_ZONE_RECT, CORNER_ZONES, cornerSummary, fromNearFrame, seasonLabel, SP_TYPES,
   type CornerSide, type CornerSideSummary, type CornerZone, type LabMatch, type SpCell, type SpPlay, type SpType, type Swing,
-} from "@/lib/lab/demo";
+} from "@/lib/lab/data";
 import { CORNER_SIDE_LABEL, CORNER_ZONE_LABEL, SP_LABEL, SWING_LABEL } from "@/lib/lab/metrics";
 import { project, projectRect } from "@/lib/viz/pitch";
 
@@ -354,12 +356,41 @@ export function CornerZones({ matches, f, color }: { matches: LabMatch[]; f: boo
 
 // ─── 4.7: the set-piece explorer ────────────────────────────────────────────
 
-const KIND: Record<SpType, string> = {
-  corner: "corner", fk_indirect: "free_kick", fk_direct: "direct_free_kick", throw_box: "throw_in", penalty: "penalty",
-};
-const START: Record<SpType, string> = {
-  corner: "corner", fk_indirect: "free_kick", fk_direct: "free_kick", throw_box: "throw_in", penalty: "penalty",
-};
+type Chains = LabSetPieceChains["chains"];
+
+/** One promise per season file for the whole visit. */
+const chainFiles = new Map<string, Promise<Chains>>();
+
+function loadChains(team: string, season: string): Promise<Chains> {
+  const url = `/data/teams/${team}/${season}/lab-set-pieces.json`;
+  let pending = chainFiles.get(url);
+  if (!pending) {
+    pending = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return (r.json() as Promise<LabSetPieceChains>).then((f) => f.chains);
+    });
+    // A failed fetch is not cached: the next selection retries it.
+    pending.catch(() => chainFiles.delete(url));
+    chainFiles.set(url, pending);
+  }
+  return pending;
+}
+
+/** The chain of one set piece: undefined while its file loads, null if it cannot be read. */
+function useChain(team: string, season: string | null, id: string | null): LabSetPieceChain | null | undefined {
+  const [got, setGot] = useState<{ season: string; chains: Chains | null } | null>(null);
+  useEffect(() => {
+    if (!season) return;
+    let live = true;
+    loadChains(team, season).then(
+      (chains) => { if (live) setGot({ season, chains }); },
+      () => { if (live) setGot({ season, chains: null }); },
+    );
+    return () => { live = false; };
+  }, [team, season, id]);
+  if (!got || got.season !== season || !id) return undefined;
+  return got.chains?.[id] ?? null;
+}
 
 type Row = { p: SpPlay; m: LabMatch; context: string };
 
@@ -382,22 +413,22 @@ function Pills<T extends string>({ label, value, options, onChange }: { label: s
   );
 }
 
-function entryOf({ p, context }: Row): SequenceEntry {
+function entryOf({ p, context }: Row, chain: LabSetPieceChain): SequenceEntry {
   return {
     sequence_id: p.id,
     primary_phase: "set_piece",
-    kind: KIND[p.type],
+    kind: p.type,
     second_play: false,
-    outcome: p.outcome,
-    start_kind: START[p.type],
-    end_action: p.end_action,
+    outcome: chain.outcome,
+    start_kind: p.type === "direct_free_kick" ? "free_kick" : p.type,
+    end_action: chain.end_action,
     start_minute: p.minute,
     start_second: p.second,
-    duration_s: p.duration,
-    event_count: p.actions.length,
-    xt: p.xt,
-    vaep: p.vaep,
-    actions: p.actions,
+    duration_s: chain.duration,
+    event_count: chain.actions.length,
+    xt: chain.xt,
+    vaep: chain.vaep,
+    actions: chain.actions,
     context,
   };
 }
@@ -409,7 +440,7 @@ function cornerTag(p: SpPlay): string | null {
   return `${side} · ${how}`;
 }
 
-export function SetPieceExplorer({ matchesA, matchesB }: { matchesA: LabMatch[]; /** Comparison mode: sample B, behind an A / B switch. */ matchesB?: LabMatch[] }) {
+export function SetPieceExplorer({ team, matchesA, matchesB }: { team: string; matchesA: LabMatch[]; /** Comparison mode: sample B, behind an A / B switch. */ matchesB?: LabMatch[] }) {
   const [sample, setSample] = useState<"A" | "B">("A");
   const matches = matchesB && sample === "B" ? matchesB : matchesA;
   const [type, setType] = useState<"all" | SpType>("corner");
@@ -441,6 +472,7 @@ export function SetPieceExplorer({ matchesA, matchesB }: { matchesA: LabMatch[];
       : out.sort((a, b) => a.m.season.localeCompare(b.m.season) || a.m.md - b.m.md || a.p.minute - b.p.minute);
   }, [all, type, who, corner, side, swing, zone, result, order]);
   const chosen = rows.find((r) => r.p.id === picked) ?? rows[0] ?? null;
+  const chain = useChain(team, chosen?.m.season ?? null, chosen?.p.id ?? null);
   const tot = rows.reduce((a, { p }) => ({ shots: a.shots + p.shots, xg: a.xg + p.xg, goals: a.goals + p.goals }), { shots: 0, xg: 0, goals: 0 });
   const rival = { "--color-team": "var(--color-rival)" } as CSSProperties;
 
@@ -498,7 +530,7 @@ export function SetPieceExplorer({ matchesA, matchesB }: { matchesA: LabMatch[];
                     </span>
                     <span className="text-[14px] whitespace-nowrap text-slate tabular-nums">{r.p.minute}&apos;</span>
                     <span className="truncate text-[13px] text-slate">
-                      {r.context} · {r.p.taker}{r.p.contact && r.p.contact !== r.p.taker ? ` → ${r.p.contact}` : ""}
+                      {r.context} · {r.p.taker ?? "—"}{r.p.contact && r.p.contact !== r.p.taker ? ` → ${r.p.contact}` : ""}
                     </span>
                     <span className={`text-[13px] font-medium tabular-nums ${r.p.goals ? "text-good" : "text-slate"}`}>
                       {r.p.goals ? "Gol · " : r.p.shots ? `${r.p.shots} tiro${r.p.shots > 1 ? "s" : ""} · ` : ""}{dec(r.p.xg, 2)} xG
@@ -513,11 +545,15 @@ export function SetPieceExplorer({ matchesA, matchesB }: { matchesA: LabMatch[];
         <div style={chosen && !chosen.p.f ? rival : undefined}>
           {chosen ? (
             <>
-              <ChainCard chain={entryOf(chosen)} />
+              {chain ? <ChainCard chain={entryOf(chosen, chain)} /> : (
+                <p role="status" className="rounded-row bg-white p-6 text-[14px] text-slate">
+                  {chain === null ? "No se ha podido cargar esta jugada. Elige otra y vuelve a ella para reintentarlo." : "Cargando la jugada…"}
+                </p>
+              )}
               <p className="mt-2 px-1 text-[13px] text-slate">
-                Lanza {chosen.p.taker}
+                Lanza {chosen.p.taker ?? "—"}
                 {chosen.p.contact ? (chosen.p.contact !== chosen.p.taker ? `; primer contacto: ${chosen.p.contact}` : "") : "; el primer contacto es del rival"}
-                {" · "}{sequenceEnding(chosen.p.outcome, chosen.p.end_action)}
+                {chain ? ` · ${sequenceEnding(chain.outcome, chain.end_action)}` : ""}
                 {chosen.p.zone ? ` · llega a: ${CORNER_ZONE_LABEL[chosen.p.zone].toLowerCase()}` : ""}
               </p>
             </>

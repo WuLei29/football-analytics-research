@@ -607,3 +607,41 @@ VAEP_ANATOMY = {
 # model reads 0.7548 there and 0.7465 on the 64 held-out matches. The old
 # bundle is not in this repo, so the figure is recorded, not recomputed.
 VAEP_PREVIOUS_AUC_EXCL_GOALS = 0.5222
+
+
+# ---------------------------------------------------------------------------
+# The lab (WEB_DATA §10c)
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class NamedPeriod:
+    """A stretch of a club's calendar with a name: a coach, an injury, a run.
+
+    Not in any feed, so written by hand. Each end is (season slug, matchday),
+    both included; a period may cross a summer.
+    """
+    label: str
+    start: tuple[str, int]
+    end: tuple[str, int]
+
+
+# {team slug: [NamedPeriod, ...]}, in calendar order; the lab offers each one as
+# a preset of the match list. Coaches from the author (24 Dec 2026): Manolo
+# Gonzalez dismissed on 28 Oct 2026, Sergio Garcia for Villarreal away only.
+# The current coach runs to matchday 38; close the period when they leave.
+LAB_PERIODS: dict[str, list[NamedPeriod]] = {
+    "espanyol": [
+        NamedPeriod("Manolo González", ("2025-26", 1), ("2026-27", 10)),
+        NamedPeriod("Sergio García", ("2026-27", 11), ("2026-27", 11)),
+        NamedPeriod("Eder Sarabia", ("2026-27", 12), ("2026-27", 38)),
+    ],
+}
+
+# Opta's formation code (Q130) as it is written. The slots of each code are in
+# gold.formation_slot_positions.
+FORMATION_LABELS = {
+    "2": "4-4-2", "3": "4-1-2-1-2", "4": "4-3-3", "5": "4-5-1", "6": "4-4-1-1",
+    "7": "4-1-4-1", "8": "4-2-3-1", "9": "4-3-2-1", "10": "5-3-2", "11": "5-4-1",
+    "12": "3-5-2", "13": "3-4-3", "15": "4-2-2-2", "16": "3-5-1-1", "17": "3-4-2-1",
+    "18": "3-4-1-2", "19": "3-1-4-2", "21": "4-1-3-2", "23": "4-3-1-2",
+}

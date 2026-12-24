@@ -229,6 +229,16 @@ sweeper actions, `gk_long_ball_pct`.
   rebound exists only because the first shot missed. "Plays ending in a shot"
   is not the same count as "shots".
 
+- **Lab metrics** (`src/export/lab_totals.py`; settled 23 Dec 2026, DATA_LAB
+  §9.1). *Entry* = first completed open-play pass or carry over x = 70 (or into
+  the box); not gold's `final_third_entries`. *Loss* = open-play possession of
+  3+ actions ending in `turnover`; *time to regain* = to our next possession of
+  the same half. *Direct speed* = metres gained per second in open-play
+  possessions (3+ actions) that gain 20 m or more. *xP* = exact scoreline from
+  each shot's xG. *Salida rival cortada* = rival build-up that never leaves its
+  own third. Before ranking clubs on a lab metric, check its reliability band
+  in DATA_LAB §9.2: 18 of the 87 are mostly luck over half a season.
+
 ## 6. Model values
 
 | Model | One line | Detail |

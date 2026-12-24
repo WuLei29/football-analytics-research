@@ -92,8 +92,8 @@ const TOOLS: Tool[] = [
     key: "team",
     title: "Análisis de un equipo",
     question: "¿Cómo juega y cómo le va, comparado con La Liga?",
-    text: "Elige una o varias temporadas y qué partidos leer. Cada cifra se pone frente a los 20 clubes: puesto en la liga y escudos en los mapas.",
-    choices: ["Temporadas (una o varias)", "Toda la muestra, una vuelta, los últimos partidos o un entrenador", "En casa o fuera", "Partido a partido"],
+    text: "Elige una o varias temporadas y qué partidos leer. Cada cifra se pone frente a los demás clubes: puesto en la liga y escudos en los mapas.",
+    choices: ["Temporadas (una o varias)", "Toda la muestra, una vuelta o los últimos partidos", "En casa o fuera", "Partido a partido"],
     href: routes.labDemoTeam(),
     cta: "Analizar el Espanyol",
     art: <TeamArt />,
@@ -103,7 +103,7 @@ const TOOLS: Tool[] = [
     title: "Comparar dos muestras",
     question: "¿Qué ha cambiado de un tramo a otro?",
     text: "Dos muestras del mismo equipo frente a frente, con los mismos controles para cada una. Las diferencias más grandes salen primero.",
-    choices: ["Primera y segunda vuelta", "Un entrenador y otro", "En casa y fuera", "Una temporada y otra"],
+    choices: ["Primera y segunda vuelta", "En casa y fuera", "Una temporada y otra"],
     href: routes.labDemoCompare(),
     cta: "Comparar",
     art: <CompareArt />,
@@ -160,9 +160,6 @@ export function LabLanding({ model }: { model: VaepModel }) {
         <h1 className="text-[44px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[60px]">Laboratorio</h1>
         <p className="max-w-[62ch] text-[18px] text-slate">
           Herramientas para leer al equipo por tramos: elige qué quieres saber y con qué partidos.
-        </p>
-        <p className="self-start rounded-row bg-panel px-4 py-2.5 text-[14px] font-medium text-bad">
-          Demostración de maqueta: las cifras de dentro son inventadas, salvo las de VAEP, marcadas como «Datos reales».
         </p>
       </header>
 

@@ -1,16 +1,12 @@
 /**
- * vaep.ts — the lab's real VAEP samples (teams/{team}/vaep.json, WEB_DATA §10b).
+ * vaep.ts — the VAEP of a lab sample (teams/{team}/vaep.json, WEB_DATA §10b).
  *
- * The rest of the lab runs on invented matches (`demo.ts`); these figures are
- * real. A sample picks the SAME matchdays the page's controls picked, and the
- * venue filter uses the real venue, so the count can differ by a few matches
- * from the invented one. When the lab is built for real both come from one
- * list and this mapping goes away.
+ * The figures live in their own file, matched to the sample by `match_id`.
  */
 
 import type { TeamVaep, VaepClub, VaepDelivery, VaepFamily, VaepZones } from "@/lib/data/types";
 
-import { resolveSample, type SampleSpec } from "./demo";
+import { CLUB, type LabMatch } from "./data";
 
 /** What the reader sees: SPADL families merged into nine football ones. */
 export const VALUE_GROUPS = [
@@ -58,22 +54,18 @@ export interface ValueSample {
 }
 
 const SMALL_SAMPLE = 5;
-const CLUB = "ESP";
 
-export function valueSample(data: TeamVaep, spec: SampleSpec): ValueSample | null {
-  const wanted = new Set(resolveSample({ ...spec, venue: "all" }).map((m) => `${m.season}-${m.md}`));
-  const picked = spec.seasons.flatMap((slug) =>
-    (data.seasons[slug]?.matches ?? [])
-      .filter((m) => wanted.has(`${slug}-${m.matchday}`))
-      .filter((m) => spec.venue === "all" || m.is_home === (spec.venue === "home"))
-      .map((m) => ({ slug, m })));
+export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[]): ValueSample | null {
+  const wanted = new Set(sample.map((m) => m.matchId));
+  const picked = seasons.flatMap((slug) =>
+    (data.seasons[slug]?.matches ?? []).filter((m) => wanted.has(m.match_id)).map((m) => ({ slug, m })));
   const n = picked.length;
   if (n === 0) return null;
 
   // The other clubs, over the chosen seasons. A promoted club counts for the
   // seasons it was there, so two seasons give more than 20 clubs.
   const rivals = new Map<string, VaepClub[]>();
-  for (const slug of spec.seasons)
+  for (const slug of seasons)
     for (const club of data.seasons[slug]?.league ?? [])
       if (club.abbr !== CLUB) rivals.set(club.abbr, [...(rivals.get(club.abbr) ?? []), club]);
 

@@ -33,6 +33,7 @@ import {
   type Overview,
   type PlayerFile,
   type Squad,
+  type TeamLab,
   type TeamVaep,
   type VaepModel,
 } from "./types";
@@ -131,6 +132,9 @@ export const getPlayer = cache((team: string, season: string, playerId: number) 
 
 /** The lab's VAEP blocks: one club, every published season (§10b). */
 export const getTeamVaep = cache((team: string) => readData<TeamVaep>(`teams/${team}/vaep.json`));
+
+/** The lab: one club's matches as sums, and the league's (§10c). */
+export const getTeamLab = cache((team: string) => readData<TeamLab>(`teams/${team}/lab.json`));
 
 /** /metodologia: the VAEP model's facts, its tests and one move (§10b). */
 export const getVaepModel = cache(() => readData<VaepModel>("model/vaep.json"));

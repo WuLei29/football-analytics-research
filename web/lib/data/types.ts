@@ -1006,3 +1006,312 @@ export interface VaepModel extends Envelope {
     actions: AnatomyAction[];
   };
 }
+
+/* --------------------------------------------------------------------------
+ * §10c teams/{team}/lab.json and teams/{team}/{season}/lab-set-pieces.json
+ *
+ * `LabTotals` is a bag of ADDITIVE ingredients (counts, sums, histogram bins,
+ * never a rate), built by src/export/lab_totals.py: the lab adds the bags of
+ * a sample and forms every ratio from the sums.
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Block 1.7, the phase Sankey: counts of open-play possessions with 3+
+ * actions (the style filter), by link. A possession's tempo in a third is
+ * that of its FIRST zone × tempo segment there, so a ball played back to an
+ * earlier third is not a second visit and every path runs left to right.
+ * Rows of a `…To` table are the tempo it comes from (0 asentada, 1 rápida);
+ * columns are where it goes: [asentada, rápida, ends in this third] into the
+ * next third, or [shot, no shot] out of the final third.
+ */
+export interface LabPhaseFlow {
+  /** Starts in its own third, then: */
+  ownTo: number[][];
+  /** Starts in the middle third (a regain, mostly): [asentada, rápida] there. */
+  midStart: number[];
+  midTo: number[][];
+  /** Starts in the final third: [asentada, rápida] there. */
+  finalStart: number[];
+  finalTo: number[][];
+}
+
+interface LabStateBase {
+  min: number;
+  xg: number;
+  xga: number;
+  shots: number;
+  possSec: number;
+  clockSec: number;
+  tiltF: number;
+  tiltA: number;
+  ppdaP: number;
+  ppdaA: number;
+  lineSum: number;
+  lineN: number;
+  dirM: number;
+  dirSec: number;
+}
+
+/** What a club did did while at one scoreline (chapter Marcador). All of it adds. */
+export interface LabStateTotals extends LabStateBase {
+  /** Block 5.7: possessions of 3+ actions, the sum of their start x, and those reaching the final third. */
+  seqN: number;
+  startXSum: number;
+  f3N: number;
+  /** Block 5.7: passes in possessions of 3+ actions, and those of 30 m or longer. */
+  passN: number;
+  longN: number;
+  /** Block 5.10: shots by tipo de jugada, `PLAY_TYPES` order; over the three states they sum to `playTypeShots`. */
+  playShots: number[];
+  /** Block 5.11: `zDef` and `zRecov` cut by state; zone by zone the three states sum to the whole. */
+  zDef: number[];
+  zRecov: number[];
+  clearances: number;
+}
+
+/** Everything a match contributes to a sample. All of it adds. */
+export interface LabTotals {
+  matches: number;
+  minutes: number;
+  pts: number;
+  xp: number;
+  gf: number;
+  ga: number;
+  xg: number;
+  xga: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  homeM: number;
+  homePts: number;
+  homeXgd: number;
+  awayM: number;
+  awayPts: number;
+  awayXgd: number;
+  possSec: number;
+  oppPossSec: number;
+  passes: number;
+  passesCompleted: number;
+  len: { short: number; medium: number; long: number };
+  dir: { forward: number; sideways: number; backward: number };
+  lenBins: number[];
+  /** Completed passes by length / direction bucket (block 1.2's accuracy bars). */
+  lenCompleted: { short: number; medium: number; long: number };
+  dirCompleted: { forward: number; sideways: number; backward: number };
+  switches: number;
+  prog: number;
+  crosses: number;
+  opPoss: number;
+  opPasses: number;
+  f3Touches: number;
+  f3TouchesOpp: number;
+  seqDistance: number;
+  seqProgression: number;
+  directProgM: number;
+  directSec: number;
+  regainShotBins: number[];
+  boxSecBins: number[];
+  entries: { short: number; long: number; carry: number };
+  entriesShot: number;
+  entriesXg: number;
+  entryCh: number[];
+  entryChShot: number[];
+  /** Entries whose possession ends in a shot, by the action that entered. */
+  entriesShotBy: { short: number; long: number; carry: number };
+  boxEntries: { pass: number; cross: number; carry: number };
+  boxEntriesShot: { pass: number; cross: number; carry: number };
+  /** Open-play possessions (any length) and those with a direct-long-play phase. */
+  opSeqs: number;
+  directLongSeqs: number;
+  /** Goal kicks, and those ending before x = 35 m. */
+  goalKicks: number;
+  goalKicksShort: number;
+  buildup: { starts: number; mid: number; final: number; shot: number };
+  /** Block 1.7: the links of the phase Sankey (fases del juego). */
+  flow: LabPhaseFlow;
+  /** Block 1.15: seconds of possession in each zone × tempo phase, `PHASE_GRID` order. */
+  phaseSec: number[];
+  /**
+   * Block 1.15, second grid: per phase (`PHASE_GRID` order) the possessions
+   * that pass through it (their first visit to that third, as in the
+   * Sankey), those that end in a shot, and the xG of those shots. A
+   * possession counts in every phase it passes through.
+   */
+  phaseVia: { n: number[]; shot: number[]; xg: number[] };
+  buildMidCh: number[];
+  buildF3Ch: number[];
+  playTypeShots: number[];
+  playTypeXg: number[];
+  oppPlayTypeShots: number[];
+  oppPlayTypeXg: number[];
+  ppdaPasses: number;
+  ppdaActs: number;
+  lineSum: number;
+  lineN: number;
+  cbBins: number[];
+  offsideSum: number;
+  offsideN: number;
+  highTO: number;
+  highTOShots: number;
+  shotsAg: number;
+  boxEntriesAg: number;
+  /** The rival's possessions from its own third, and those that never leave it. */
+  oppBuildup: { starts: number; stopped: number };
+  aerialW: number;
+  aerialL: number;
+  tackles: number;
+  tacklesW: number;
+  clearances: number;
+  counters: number;
+  counterXg: number;
+  highTrans: number;
+  turnovers: number;
+  regainBins: number[];
+  oppXgAfterLoss: number;
+  regains: number;
+  regainsForward: number;
+  regainOutcome: { shot: number; entry: number; kept: number; lost: number };
+  /** Per `SP_TYPES` (lib/lab/data.ts): [taken, shots, xg, goals, conceded, shots against, xg against, goals against]. */
+  sp: number[][];
+  spSecondXg: number;
+  zPass: number[];
+  /** zPass split by length (short, medium, long) and direction (forward, sideways, backward); each set sums to zPass zone by zone. */
+  zPassLen: number[][];
+  zPassDir: number[][];
+  /** Progressive passes by origin zone (a subset of zPass). */
+  zPassProg: number[];
+  zRecov: number[];
+  /** Defensive actions (broad set: tackle, interception, clearance, blocked pass, recovery) by zone. Zones 1-3 (first strip, channels 1-3) are exactly the own box. */
+  zDef: number[];
+  /** Won possessions whose first pass is 30 m or longer. */
+  regainsLong: number;
+  /** Open-play losses won back within 5 m of the loss point and 10 s. */
+  lossesNear: number;
+  zLoss: number[];
+  st: Record<"w" | "d" | "l", LabStateTotals>;
+  led: number;
+  leadKept: number;
+  trailed: number;
+  recovered: number;
+  ptsDroppedWinning: number;
+  ptsGainedLosing: number;
+  leadMinutes: number;
+  leadSpells: number;
+  minAdv: number;
+  minDis: number;
+  xgdAdv: number;
+  xgdDis: number;
+  goalBandsF: number[];
+  goalBandsA: number[];
+  xgBandsF: number[];
+  xgBandsA: number[];
+}
+
+/**
+ * One match's pass network by formation slot, never by player: the starting
+ * eleven's mean touch position (team frame, low y = right flank), touches,
+ * and passes between each of the 55 pairs of slots, both directions summed
+ * ([1,2], [1,3] … [10,11]; the receiver is inferred, gold.pass_receptions).
+ */
+export interface LabNetwork {
+  /** Opta's formation code, a key of `TeamLab.formations`. */
+  formation: string;
+  x: number[];
+  y: number[];
+  touches: number[];
+  pairs: number[];
+  /** Starters who did not start the club's previous match of the season; null on its first. */
+  changes: number | null;
+}
+
+export type LabSetPieceType = "corner" | "free_kick" | "direct_free_kick" | "throw_in" | "penalty";
+
+/**
+ * One set-piece play (`gold.plays`), either side's. xG, shots and goals are
+ * the whole play's, until the opponent has the ball, so its segunda jugada is
+ * in. Not additive, so it lives beside `t`; it agrees with `t.sp`.
+ */
+export interface LabSetPiece {
+  id: string;
+  type: LabSetPieceType;
+  /** Taken by the team (`true`) or against it. */
+  f: boolean;
+  minute: number;
+  second: number;
+  taker: string | null;
+  /** First team-mate on the ball after it; null when the opponent got there first. */
+  contact: string | null;
+  shots: number;
+  xg: number;
+  goals: number;
+  /** Corners only: which corner, from the taking team's view. */
+  side?: "left" | "right";
+  /** Corners only: Opta Q223 (in) / Q224 (out); null when untagged. */
+  swing?: "in" | "out" | null;
+  /** Corners only: where the delivery ended, in the taking team's frame. */
+  end?: [number, number];
+}
+
+export interface LabMatchRow {
+  match_id: number;
+  matchday: number;
+  date: string;
+  is_home: boolean;
+  opponent: string;
+  opponent_abbr: string;
+  /** Minute of each goal, as printed (first-half stoppage held at 45); `f` = for the team. */
+  goals: { m: number; f: boolean }[];
+  net: LabNetwork;
+  set_pieces: LabSetPiece[];
+  t: LabTotals;
+}
+
+export interface LabClub {
+  abbr: string;
+  name: string;
+  crest: string | null;
+  /** The club's whole season. */
+  t: LabTotals;
+}
+
+export interface LabLeague {
+  clubs: LabClub[];
+  /** Two per match: what the two counts below are over. */
+  team_matches: number;
+  /** Per minute 0-90, the matches in which one side is ahead. */
+  ahead_at: number[];
+  /** Results of the club that scores first. */
+  first_goal: Record<"w" | "d" | "l", number>;
+}
+
+export interface LabCalendarPoint {
+  season: string;
+  matchday: number;
+}
+
+export interface TeamLab extends Envelope {
+  seasons: Record<string, {
+    label: string;
+    complete: boolean;
+    /** In the order they were played. */
+    matches: LabMatchRow[];
+    league: LabLeague;
+  }>;
+  /** Opta formation code -> how it is written, and the position of slots 1-11. */
+  formations: Record<string, { label: string; slots: string[] }>;
+  /** Hand-written stretches of the calendar (config.LAB_PERIODS); may be empty. */
+  periods: { label: string; from: LabCalendarPoint; to: LabCalendarPoint }[];
+}
+
+export interface LabSetPieceChain {
+  outcome: string;
+  end_action: string | null;
+  duration: number;
+  xt: number;
+  vaep: number;
+  actions: MatchSequence["actions"];
+}
+
+export interface LabSetPieceChains extends Envelope {
+  chains: Record<string, LabSetPieceChain>;
+}

@@ -206,6 +206,7 @@ src/
     squad.py player.py            #   screen 03: squad.json + players/{id}.json (per match, filterable)
     player_percentiles.py         #   screen-03 percentile ranking (pure; site gate)
     crests.py                     #   web/resources/crests -> public/brand/crests (trim, 128 px); not part of the export run
+    lab.py lab_totals.py          #   the Laboratorio: additive sums per club and match, set-piece chains (WEB_DATA §10c)
     player_photos.py              #   web/resources/players -> public/players/{player_id}.jpg; not part of the export run
 sql/
   ddl/                            # gold DDL + gold_functions.sql (geometry helpers: zone_id, in_box, is_progressive…)
@@ -405,6 +406,9 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   `web/content/methodology.ts`, figures from `model/vaep.json`; the lab demo's
   VAEP blocks (0.7, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
   (WEB_DATA §10b, `python -m src.export --only vaep`).
+  **The lab runs on real data (23 Dec 2026)**, still at `/demo/laboratorio`:
+  `teams/{team}/lab.json` (WEB_DATA §10c, `--only lab`), definitions and which
+  metrics are reliable enough to rank: `md/DATA_LAB.md` §9.
   Brief `web/design_handoff_espanyol_analytics/README-PLAYER.md`. Its percentile
   spine is **settled (15 Oct 2026)**: per-role cards (README-PLAYER §4), roles
   `GK CB RB LB MID AM W ST` (`role_group`, AM = midfielder with ≥ 30% of

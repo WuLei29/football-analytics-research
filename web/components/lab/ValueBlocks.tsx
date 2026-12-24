@@ -10,7 +10,6 @@
  * than the league. In a comparison every block puts A beside B.
  * Props: none; the samples come from `ValueContext`.
  * Data:  `teams/{team}/vaep.json` (WEB_DATA §10b) through `lib/lab/vaep.ts`.
- *        REAL figures, unlike the rest of the lab demo, hence the pill.
  *
  * Not here on purpose: VAEP by scoreline (the score is an input of the model,
  * so the cut would partly read itself back) and VAEP of shots as a verdict
@@ -43,7 +42,7 @@ function useValue() {
 
 // ─── shared pieces ──────────────────────────────────────────────────────────
 
-/** A block with its "real data" line; hands its body two non-empty samples. */
+/** A block with its link to the method; hands its body two non-empty samples. */
 function ValueBlock({ id, title, dek, children }: {
   id: string; title: string; dek: string;
   children: (A: ValueSample, B: ValueSample | null) => ReactNode;
@@ -52,12 +51,10 @@ function ValueBlock({ id, title, dek, children }: {
   return (
     <Block id={id} title={title} dek={dek}>
       {!A || (compare && !B) ? (
-        <p className="text-[14px] text-slate">La muestra no tiene ningún partido real con esos filtros.</p>
+        <p className="text-[14px] text-slate">La muestra no tiene ningún partido con esos filtros.</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate">
-            <span className="rounded-pill bg-spot px-2.5 py-0.5 text-[12px] font-semibold text-team">Datos reales</span>
-            <span>{B ? `A: ${A.matches} partidos · B: ${B.matches} partidos` : `${A.matches} partidos`}, las mismas jornadas de la muestra</span>
+          <p className="text-[13px]">
             <Link href={`${routes.methodology()}#vaep`} className="font-semibold text-team hover:underline">Qué es el VAEP</Link>
           </p>
           {children(A, B)}

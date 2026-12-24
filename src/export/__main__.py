@@ -29,7 +29,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, league_table, manifest, match, overview, player, squad, vaep
+from . import db, lab, league_table, manifest, match, overview, player, squad, vaep
 from .player_percentiles import player_kpi_bands, player_percentiles
 from .config import DEFAULT_OUT, EXPORT_TEAMS
 from .io import Writer
@@ -38,7 +38,7 @@ from .seasons import load_seasons
 log = logging.getLogger("export")
 
 # Order matters only for readability of the log; the files are independent.
-STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep"]
+STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep", "lab"]
 
 # Specified in WEB_DATA.md §10 but not yet implemented (§14 item 1).
 PLANNED_STEPS = ["sequences"]
@@ -185,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
             for team_cfg in EXPORT_TEAMS:
                 vaep.build_team(conn, writer, team_cfg, published, generated_at)
             vaep.build_model(conn, writer, published, generated_at)
+
+        # The rest of the lab: every club's sums, once per season.
+        if "lab" in steps:
+            lab.build(conn, writer, load_seasons(conn), generated_at)
     finally:
         conn.close()
 

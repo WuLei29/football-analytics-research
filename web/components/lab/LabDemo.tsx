@@ -1,23 +1,23 @@
 "use client";
 
 /**
- * LabWorkbench — the Laboratorio's two work pages, drawn from invented data.
+ * LabWorkbench — the Laboratorio's two work pages, drawn from the club's real matches.
  *
  * Renders, by `mode`:
  *   "team"    — one sample of matches (one or more seasons, a preset or a
  *               hand-picked list, home / away), always read against the 20
- *               clubs of La Liga in the same seasons: ranks, percentiles,
- *               crests on the scatters.
+ *               clubs of La Liga in the same seasons: places, crests on the scatters.
  *   "compare" — sample A against sample B, same controls for each, plus the
  *               ready-made comparisons; dumbbells, deltas, A / B dots.
  * Then a sticky strip (the sample in one line + the six chapter tabs), and
  * each chapter as the three bands of md/DATA_LAB.md §2.1: Cuánto (figures),
  * Dónde (pitches), Cómo (breakdowns). Every block carries its DATA_LAB number.
- * Props: `mode`, `initialChapter` (optional; the render check of every chapter).
- * Data:  `vaep` (teams/{team}/vaep.json, WEB_DATA §10b) is REAL and feeds the
- *        blocks of `ValueBlocks.tsx` (0.7, 1.16, 2.7, 3.5, 4.4), each marked
- *        "Datos reales". Everything else: `lib/lab/demo.ts` (invented, deterministic) summed in the browser
- *        per sample (`sumTotals`), the DATA_LAB §5.2 export model.
+ * Props: `mode`, `team` (slug, for the chain files), `initialChapter`
+ *        (optional; the render check of every chapter).
+ * Data:  `file` = teams/{team}/lab.json (WEB_DATA §10c), opened and summed in
+ *        the browser per sample (`lib/lab/data.ts`): the second exception to
+ *        "no client-side aggregation", after screen 03's match filter.
+ *        `vaep` = teams/{team}/vaep.json (§10b), the blocks of ValueBlocks.
  *
  * Review of 13 Nov 2026 (the author): the page that mixed both modes behind
  * a "La Liga / Otra muestra" switch is split in two, reached from the
@@ -38,14 +38,14 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { dec, num, pct, signed } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
 import {
-  COMPARISON_PRESETS, describeSample, LEAGUE_DOTS, LEAGUE_STATE_SHARE, LEAGUE_VENUE, PLAY_TYPES, presetOptions, REGAIN_EDGES,
-  resolveSample, SEASONS, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
-  type LabMatch, type SampleSpec, type StateKey, type Totals, type Venue,
-} from "@/lib/lab/demo";
+  CLUB, comparisonPresets, describeSample, leagueOf, openLab, PLAY_TYPES, presetOptions, presetSeasons, REGAIN_EDGES,
+  resolveSample, sampleOf, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
+  type Lab, type LabMatch, type League, type SampleSpec, type StateKey, type Totals, type Venue,
+} from "@/lib/lab/data";
 import {
-  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, rank, SP_LABEL, STATE_LABEL, type Chapter,
+  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, rank, SP_LABEL, spread, STATE_LABEL, type Chapter,
 } from "@/lib/lab/metrics";
-import type { TeamVaep } from "@/lib/data/types";
+import type { TeamLab, TeamVaep } from "@/lib/data/types";
 import { valueSample } from "@/lib/lab/vaep";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
@@ -69,40 +69,47 @@ export type LabMode = "team" | "compare";
 const HEAD: Record<LabMode, { title: string; dek: string }> = {
   team: {
     title: "Análisis de un equipo",
-    dek: "Elige una o varias temporadas y qué partidos leer. Cada cifra se compara con los 20 clubes de La Liga en esas mismas temporadas.",
+    dek: "Elige una o varias temporadas y qué partidos leer. Cada cifra se compara con los clubes de La Liga en esas mismas temporadas.",
   },
   compare: {
     title: "Comparar dos muestras",
-    dek: "Dos tramos frente a frente, con los mismos controles: dos entrenadores, dos vueltas, en casa y fuera, dos temporadas.",
+    dek: "Dos tramos frente a frente, con los mismos controles: dos vueltas, en casa y fuera, dos temporadas o los partidos que elijas.",
   },
 };
 
 // ─── the page ───────────────────────────────────────────────────────────────
 
-export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode: LabMode; vaep: TeamVaep; initialChapter?: Chapter }) {
+export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen" }: { mode: LabMode; team: string; file: TeamLab; vaep: TeamVaep; initialChapter?: Chapter }) {
   const compare = mode === "compare";
-  const [a, setA] = useState<SampleSpec>(compare ? COMPARISON_PRESETS[0].a : { seasons: SEASONS.map((x) => x.slug), preset: "all", venue: "all", picked: [] });
-  const [b, setB] = useState<SampleSpec>(COMPARISON_PRESETS[0].b);
+  const lab = useMemo(() => openLab(file), [file]);
+  const presets = useMemo(() => comparisonPresets(lab), [lab]);
+  const [a, setA] = useState<SampleSpec>(compare ? presets[0].a : sampleOf(lab.seasons.map((x) => x.slug)));
+  const [b, setB] = useState<SampleSpec>(presets[0].b);
   const [chapter, setChapter] = useState<Chapter>(initialChapter);
   const panel = useRef<HTMLElement>(null);
 
-  const msA = useMemo(() => resolveSample(a), [a]);
-  const msB = useMemo(() => (compare ? resolveSample(b) : []), [b, compare]);
+  const msA = useMemo(() => resolveSample(lab, a), [lab, a]);
+  const msB = useMemo(() => (compare ? resolveSample(lab, b) : []), [lab, b, compare]);
   const A = useMemo(() => sumTotals(msA), [msA]);
   const B = useMemo(() => (compare ? sumTotals(msB) : null), [msB, compare]);
 
-  // The VAEP blocks are real: the same matchdays of the sample, from the export.
-  const vA = useMemo(() => valueSample(vaep, a), [vaep, a]);
-  const vB = useMemo(() => (compare ? valueSample(vaep, b) : null), [vaep, b, compare]);
+  // The league of the seasons in play: both samples' in a comparison.
+  const league = useMemo(
+    () => leagueOf(lab, lab.seasons.map((s) => s.slug).filter((s) => a.seasons.includes(s) || (compare && b.seasons.includes(s)))),
+    [lab, a.seasons, b.seasons, compare],
+  );
+
+  const vA = useMemo(() => valueSample(vaep, msA, a.seasons), [vaep, msA, a.seasons]);
+  const vB = useMemo(() => (compare ? valueSample(vaep, msB, b.seasons) : null), [vaep, msB, b.seasons, compare]);
 
   const applyPreset = (i: number) => {
-    setA(COMPARISON_PRESETS[i].a);
-    setB(COMPARISON_PRESETS[i].b);
+    setA(presets[i].a);
+    setB(presets[i].b);
   };
   const toPanel = () => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const summary = compare
-    ? `A: ${describeSample(a)} (${msA.length}) · B: ${describeSample(b)} (${msB.length})`
-    : `Espanyol · ${describeSample(a)} · ${msA.length} partidos · contra La Liga`;
+    ? `A: ${describeSample(lab, a)} (${msA.length}) · B: ${describeSample(lab, b)} (${msB.length})`
+    : `Espanyol · ${describeSample(lab, a)} · ${msA.length} ${msA.length === 1 ? "partido" : "partidos"} · contra La Liga`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -110,19 +117,16 @@ export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode:
         <Link href={routes.labDemo()} className="self-start text-[14px] font-semibold text-team hover:underline">← Laboratorio</Link>
         <h1 className="text-[40px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[52px]">{HEAD[mode].title}</h1>
         <p className="max-w-[64ch] text-[17px] text-slate">{HEAD[mode].dek}</p>
-        <p className="rounded-row bg-panel px-4 py-3 text-[14px] font-medium text-bad">
-          Demostración de maqueta: los números son inventados y deterministas, no salen de la base de datos, salvo los de los bloques de VAEP, marcados como «Datos reales». Los otros 19 clubes también son ficticios en sus cifras.
-        </p>
       </header>
 
       {/* ── sample panel (scrolls with the page) ───────────────────────── */}
       <section ref={panel} aria-label="Muestras" className="flex scroll-mt-[120px] flex-col gap-4 rounded-panel bg-spot p-4 sm:p-5">
-        <SampleRow which={compare ? "A" : null} spec={a} onChange={setA} n={msA.length} />
-        {compare && <SampleRow which="B" spec={b} onChange={setB} n={msB.length} />}
+        <SampleRow which={compare ? "A" : null} lab={lab} spec={a} onChange={setA} sample={msA} />
+        {compare && <SampleRow which="B" lab={lab} spec={b} onChange={setB} sample={msB} />}
         {compare ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-spot-line/40 pt-3">
             <span className="text-[13px] text-spot-text">Comparaciones listas:</span>
-            {COMPARISON_PRESETS.map((p, i) => (
+            {presets.map((p, i) => (
               <button key={p.label} type="button" onClick={() => applyPreset(i)}
                 className="rounded-pill bg-white px-3 py-1 text-[13px] font-semibold text-team hover:bg-spot-deep">
                 {p.label}
@@ -131,7 +135,7 @@ export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode:
           </div>
         ) : (
           <p className="border-t border-spot-line/40 pt-3 text-[13px] text-spot-text">
-            Referencia: los 20 clubes de La Liga en {a.seasons.map(seasonLabel).join(" y ")}, sobre todos sus partidos de esas temporadas. Pasa el ratón por el nombre de una métrica para ver su definición.
+            Referencia: los {league.clubs.length} clubes de La Liga en {a.seasons.map(seasonLabel).join(" y ")}, cada uno con todos sus partidos{a.seasons.length > 1 ? " de las temporadas en que ha estado (por los ascensos son más de 20)" : ""}. Pasa el ratón por el nombre de una métrica para ver su definición.
           </p>
         )}
       </section>
@@ -139,7 +143,7 @@ export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode:
       {!A || (compare && !B) ? (
         <p className="rounded-panel bg-panel p-6 text-[15px] text-slate">La muestra está vacía: elige al menos un partido.</p>
       ) : (
-        <LabContext.Provider value={{ compare, A, B, smallA: msA.length < SMALL_SAMPLE, smallB: msB.length < SMALL_SAMPLE }}>
+        <LabContext.Provider value={{ compare, league, A, B, smallA: msA.length < SMALL_SAMPLE, smallB: msB.length < SMALL_SAMPLE }}>
           {/* ── sticky strip: the sample in one line + the chapters ───── */}
           <div className="sticky z-30 -mx-4 flex flex-col gap-2 border-b border-chalk bg-board/95 px-4 py-2.5 backdrop-blur-md sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10"
             style={{ top: DOCKED_NAV_HEIGHT }}>
@@ -159,14 +163,14 @@ export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode:
             </nav>
           </div>
 
-          <ChapterHead chapter={chapter} ranked={!compare && msA.length >= SMALL_SAMPLE} reading={reading(chapter, A, B, msA.length < SMALL_SAMPLE)} compareLine={compare ? `A: ${describeSample(a)} · B: ${describeSample(b)}` : `${describeSample(a)} · contra los 20 clubes de La Liga`} />
+          <ChapterHead chapter={chapter} ranked={!compare && msA.length >= SMALL_SAMPLE} reading={reading(chapter, A, B, league, msA.length < SMALL_SAMPLE)} compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : `${describeSample(lab, a)} · contra los ${league.clubs.length} clubes de La Liga`} of={league.clubs.length} />
 
           <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
           {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
-          {chapter === "posesion" && <Posesion msA={msA} msB={msB} />}
+          {chapter === "posesion" && <Posesion lab={lab} msA={msA} msB={msB} />}
           {chapter === "defensa" && <Defensa />}
           {chapter === "transicion" && <Transicion />}
-          {chapter === "balon" && <BalonParado msA={msA} msB={msB} />}
+          {chapter === "balon" && <BalonParado team={team} msA={msA} msB={msB} />}
           {chapter === "marcador" && <Marcador msA={msA} msB={msB} />}
           </ValueContext.Provider>
         </LabContext.Provider>
@@ -180,15 +184,16 @@ export function LabWorkbench({ mode, vaep, initialChapter = "resumen" }: { mode:
 const pill = (on: boolean) =>
   `rounded-pill px-3 py-1.5 text-[13px] font-semibold ${on ? "bg-team text-white" : "text-team hover:bg-spot"}`;
 
-function SampleRow({ which, spec, onChange, n }: { which: "A" | "B" | null; spec: SampleSpec; onChange: (s: SampleSpec) => void; n: number }) {
-  const options = presetOptions(spec.seasons);
-  const pool = selectionMatches(spec.seasons);
+function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A" | "B" | null; spec: SampleSpec; onChange: (s: SampleSpec) => void; sample: LabMatch[] }) {
+  const options = presetOptions(lab, spec.seasons);
+  const pool = selectionMatches(lab, spec.seasons);
+  const n = sample.length;
   const [hidden, setHidden] = useState<string[]>([]);
   const name = which ? ` de la muestra ${which}` : "";
   const selectCls = "cursor-pointer appearance-none rounded-pill bg-white py-2 pr-8 pl-4 text-[14px] font-semibold text-ink hover:bg-spot-deep";
   const toggleSeason = (slug: string) => {
     const next = spec.seasons.includes(slug) ? spec.seasons.filter((x) => x !== slug) : [...spec.seasons, slug];
-    if (next.length) onChange(withSeasons(spec, next));
+    if (next.length) onChange(withSeasons(lab, spec, next));
   };
   const setPicked = (ids: string[]) => onChange({ ...spec, picked: ids });
   return (
@@ -197,7 +202,7 @@ function SampleRow({ which, spec, onChange, n }: { which: "A" | "B" | null; spec
         {which && <SampleDot which={which} />}
         <span className="rounded-pill bg-white px-4 py-2 text-[14px] font-semibold text-ink" title="Solo el Espanyol en la v1 (decisión Q1)">Espanyol</span>
         <div className="flex gap-1 rounded-pill bg-spot-deep p-1" role="group" aria-label={`Temporadas${name}`}>
-          {SEASONS.map((x) => {
+          {lab.seasons.map((x) => {
             const on = spec.seasons.includes(x.slug);
             return (
               <button key={x.slug} type="button" aria-pressed={on} onClick={() => toggleSeason(x.slug)}
@@ -210,7 +215,10 @@ function SampleRow({ which, spec, onChange, n }: { which: "A" | "B" | null; spec
         <label>
           <span className="sr-only">Partidos{name}</span>
           <select className={selectCls} value={spec.preset}
-            onChange={(e) => onChange({ ...spec, preset: e.target.value, picked: e.target.value === "custom" ? pool.map((m) => m.id) : [] })}>
+            onChange={(e) => {
+              const next = { ...spec, preset: e.target.value, picked: e.target.value === "custom" ? pool.map((m) => m.id) : [] };
+              onChange({ ...next, seasons: presetSeasons(lab, next) });
+            }}>
             {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
         </label>
@@ -222,7 +230,7 @@ function SampleRow({ which, spec, onChange, n }: { which: "A" | "B" | null; spec
           ))}
         </div>
         <span className="text-[14px] text-spot-text">
-          {n} partidos · {num(n * 94)} min
+          {n} {n === 1 ? "partido" : "partidos"} · {num(sample.reduce((s, m) => s + m.t.minutes, 0))} min
           {n > 0 && n < SMALL_SAMPLE && <span className="ml-2 rounded-pill bg-white px-2 py-0.5 text-[12px] font-semibold text-fair">muestra pequeña: sin colores de veredicto</span>}
         </span>
       </div>
@@ -267,7 +275,7 @@ function SampleRow({ which, spec, onChange, n }: { which: "A" | "B" | null; spec
 
 // ─── chapter head and templated reading ─────────────────────────────────────
 
-function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapter; reading: string; compareLine: string; ranked: boolean }) {
+function ChapterHead({ chapter, reading, compareLine, ranked, of }: { chapter: Chapter; reading: string; compareLine: string; ranked: boolean; of: number }) {
   const c = CHAPTERS.find((x) => x.key === chapter)!;
   return (
     <div className="flex flex-col gap-2">
@@ -276,7 +284,7 @@ function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapt
       <p className="max-w-[80ch] rounded-row bg-white px-4 py-3 text-[16px] text-ink shadow-[var(--shadow-raised)]">
         {reading}
         <span className="mt-1 block text-[12px] text-slate">
-          {ranked && "Entre paréntesis, su puesto entre los 20 clubes (1.º = el mejor, o el que más en un rasgo de estilo). "}
+          {ranked && `Entre paréntesis, su puesto entre los ${of} clubes (1.º = el mejor, o el que más en un rasgo de estilo). `}
           Lectura generada con plantilla, solo con cifras de esta pantalla (decisión Q6).
         </span>
       </p>
@@ -287,12 +295,12 @@ function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapt
 const v = (key: string, t: Totals) => METRIC[key].get(t);
 const f = (key: string, t: Totals) => fmt(METRIC[key].unit, v(key, t));
 
-function reading(chapter: Chapter, A: Totals, B: Totals | null, small: boolean): string {
+function reading(chapter: Chapter, A: Totals, B: Totals | null, league: League, small: boolean): string {
   // Review of 16 Nov 2026: every figure carries its league position in
   // brackets ("45,7 % (16.º)"); none below the sample floor, as elsewhere.
   const p = (key: string) => {
-    const r = small ? null : rank(METRIC[key], v(key, A));
-    return r === null ? "" : ` (${r}.º)`;
+    const r = small ? null : rank(METRIC[key], v(key, A), league);
+    return r === null ? "" : ` (${r.rank}.º)`;
   };
   const fr = (key: string) => `${f(key, A)}${p(key)}`;
   const vs = (key: string) => {
@@ -323,13 +331,12 @@ function reading(chapter: Chapter, A: Totals, B: Totals | null, small: boolean):
       return `Tras perder el balón tarda una mediana de ${fr("regain_secs")} en recuperarlo y lo recupera en 5 s el ${fr("counterpress_share")} de las veces. Lanza ${fr("counters_pm")} contraataques por partido.`;
     }
     case "balon": {
-      if (B) return vs("sp_xg_pm") + vs("sp_xg_ag_pm");
-      const net = (v("sp_xg_pm", A) ?? 0) - (v("sp_xg_ag_pm", A) ?? 0);
-      return `${fr("sp_xg_pm")} xG por partido a balón parado a favor y ${fr("sp_xg_ag_pm")} en contra: saldo de ${signed(net, 2)} por partido. Es el ${fr("sp_share")} de todo su xG.`;
+      if (B) return vs("sp_xg_pm") + vs("sp_share");
+      return `${fr("sp_xg_pm")} xG por partido a balón parado a favor y ${fr("sp_xg_ag_pm")} en contra. Lo suyo es el ${fr("sp_share")} de todo su xG.`;
     }
     case "marcador": {
-      if (B) return vs("time_winning") + vs("leads_kept") + vs("deficits_recovered");
-      return `Pasa el ${fr("time_winning")} de los minutos ganando y el ${fr("time_losing")} perdiendo. Convierte en victoria el ${fr("leads_kept")} de sus ventajas y puntúa en el ${fr("deficits_recovered")} de los partidos en que va por detrás.`;
+      if (B) return vs("time_winning") + vs("time_losing");
+      return `Pasa el ${fr("time_winning")} de los minutos ganando y el ${fr("time_losing")} perdiendo.`;
     }
   }
 }
@@ -362,10 +369,14 @@ function Pending({ id, title, text }: { id: string; title: string; text: string 
   );
 }
 
+/** The other clubs as points of a scatter. */
+const dots = (league: League, at: (t: Totals) => { x: number; y: number }) =>
+  league.clubs.filter((c) => c.abbr !== CLUB).map((c) => ({ ...at(c.t), club: c.name, crest: c.crest }));
+
 // ─── Resumen ────────────────────────────────────────────────────────────────
 
 function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJump: (c: Chapter) => void }) {
-  const { A, B, compare } = useLab();
+  const { A, B, compare, league } = useLab();
   const xgPt = (t: Totals) => ({ x: t.xg / t.matches, y: t.xga / t.matches });
 
   return (
@@ -388,8 +399,8 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
           <Block id="0.3" title="Huella de estilo" dek="Dos métricas por fase del juego: posesión, defensa, transición, balón parado.">
             <Rows keys={FINGERPRINT} legend />
           </Block>
-          <Block id="0.5" className="flex flex-col" title="Entre los 20 clubes" dek="xG a favor y en contra por partido. Arriba a la derecha, mejor.">
-            <Scatter title="xG a favor y en contra" league={LEAGUE_DOTS.map((d) => ({ x: d.xg, y: d.xga, club: d.club }))} a={xgPt(A)} b={B ? xgPt(B) : null}
+          <Block id="0.5" className="flex flex-col" title={`Entre los ${league.clubs.length} clubes`} dek="xG a favor y en contra por partido. Arriba a la derecha, mejor.">
+            <Scatter title="xG a favor y en contra" league={dots(league, xgPt)} a={xgPt(A)} b={B ? xgPt(B) : null}
               xLabel="xG a favor por partido" yLabel="xG en contra (invertido)" xFmt={(x) => dec(x, 2)} yFmt={(y) => dec(y, 2)} invertY crests={!compare}
               quadrants={["Defiende bien, ataca poco", "Domina", "Sufre", "Partidos abiertos"]} />
           </Block>
@@ -407,19 +418,19 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
 
 /** Block 0.4: the metrics that moved most, in league-spread units. */
 function Differences({ onJump }: { onJump: (c: Chapter) => void }) {
-  const { A, B } = useLab();
+  const { A, B, league } = useLab();
   if (!B) return null;
-  const rows = METRICS.filter((m) => m.chapter !== "resumen")
+  const rows = METRICS.filter((m) => m.chapter !== "resumen" && !isNoisy(m))
     .map((m) => {
       const a = m.get(A);
       const b = m.get(B);
-      return { m, a, b, z: a === null || b === null ? 0 : (a - b) / m.league[1] };
+      return { m, a, b, z: a === null || b === null ? 0 : (a - b) / (spread(m, league).sd || 1) };
     })
     .sort((x, y) => Math.abs(y.z) - Math.abs(x.z))
     .slice(0, 8);
   const chapterLabel = (c: Chapter) => CHAPTERS.find((x) => x.key === c)!.label;
   return (
-    <Block id="0.4" title="Dónde está la diferencia" dek="Las ocho métricas que más cambian de B a A, medidas en desviaciones de la liga. Cada fila lleva a su capítulo.">
+    <Block id="0.4" title="Dónde está la diferencia" dek="Las ocho métricas que más cambian de B a A, medidas en desviaciones de la liga, sin contar las que dependen sobre todo del azar. Cada fila lleva a su capítulo.">
       <ol className="flex flex-col gap-1.5">
         {rows.map(({ m, a, b, z }) => {
           const good = m.better === null ? null : m.better === "up" ? z > 0 : z < 0;
@@ -430,9 +441,9 @@ function Differences({ onJump }: { onJump: (c: Chapter) => void }) {
                 <span className="text-[14px] font-medium text-ink">{m.label}</span>
                 <span className="text-[14px]"><span style={{ color: A_COLOR }}>{fmt(m.unit, a)}</span> <span className="text-slate">vs {fmt(m.unit, b)}</span></span>
                 <span className="hidden sm:block">
-                  <svg viewBox="-3 0 6 2" className="h-2 w-full" aria-hidden="true">
+                  <svg viewBox="-3 0 6 2" preserveAspectRatio="none" className="h-2 w-full" aria-hidden="true">
                     <line x1="0" y1="0" x2="0" y2="2" stroke="var(--color-chalk)" strokeWidth="0.05" />
-                    <rect x={Math.min(0, Math.max(-3, z))} y="0.4" width={Math.min(3, Math.abs(z))} height="1.2" rx="0.3"
+                    <rect x={Math.min(0, Math.max(-3, z))} y="0.4" width={Math.min(3, Math.abs(z))} height="1.2"
                       fill={good === null ? "var(--color-slate)" : good ? "var(--color-good)" : "var(--color-bad)"} />
                   </svg>
                 </span>
@@ -452,7 +463,7 @@ const verdictOf = (d: number | null, band = 0.15): Verdict => (d === null ? null
 
 /** Block 0.6 as a table, in the set-piece table's format (review of 16 Nov 2026: cleaner than the card matrix). */
 function HomeAway() {
-  const { A, B, smallA } = useLab();
+  const { A, B, smallA, league } = useLab();
   const side = (t: Totals) => ({
     home: { m: t.homeM, pts: t.homeM ? t.homePts / t.homeM : null, xgd: t.homeM ? t.homeXgd / t.homeM : null },
     away: { m: t.awayM, pts: t.awayM ? t.awayPts / t.awayM : null, xgd: t.awayM ? t.awayXgd / t.awayM : null },
@@ -464,7 +475,7 @@ function HomeAway() {
   const s2 = (x: number | null) => (x === null ? "—" : signed(x, 2));
 
   const n0 = (x: number | null) => (x === null ? "—" : num(x));
-  const lg = LEAGUE_VENUE;
+  const lg = side(league.all);
 
   // One row per metric; three venue groups (home, away, the gap). Each cell
   // carries the sample's value, the league reference (team analysis) or B.
@@ -479,12 +490,12 @@ function HomeAway() {
     { label: "Puntos por partido", fmt: f2, cells: [
       { a: a.home.pts, b: b?.home.pts ?? null, ref: lg.home.pts, judge: true },
       { a: a.away.pts, b: b?.away.pts ?? null, ref: lg.away.pts, judge: true },
-      { a: diff(a, "pts"), b: b ? diff(b, "pts") : null, ref: lg.home.pts - lg.away.pts, judge: false },
+      { a: diff(a, "pts"), b: b ? diff(b, "pts") : null, ref: diff(lg, "pts"), judge: false },
     ] },
     { label: "xGD por partido", fmt: s2, cells: [
       { a: a.home.xgd, b: b?.home.xgd ?? null, ref: lg.home.xgd, judge: true },
       { a: a.away.xgd, b: b?.away.xgd ?? null, ref: lg.away.xgd, judge: true },
-      { a: diff(a, "xgd"), b: b ? diff(b, "xgd") : null, ref: lg.home.xgd - lg.away.xgd, judge: false },
+      { a: diff(a, "xgd"), b: b ? diff(b, "xgd") : null, ref: diff(lg, "xgd"), judge: false },
     ] },
   ];
   const groups = ["En casa", "Fuera", "Casa − fuera"];
@@ -538,8 +549,8 @@ function HomeAway() {
 
 // ─── Posesión ───────────────────────────────────────────────────────────────
 
-function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
-  const { A, B } = useLab();
+function Posesion({ lab, msA, msB }: { lab: Lab; msA: LabMatch[]; msB: LabMatch[] }) {
+  const { A, B, league } = useLab();
   const length = (t: Totals) => [
     { label: "Corto (< 15 m)", value: t.len.short },
     { label: "Medio (15–30 m)", value: t.len.medium },
@@ -618,7 +629,7 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Pending id="1.5" title="Flujos de pase" text="Pendiente de definir juntos: una flecha por zona con la dirección y longitud media de los pases que salen de ella." />
         <Block id="1.6" title="Red de pases de la muestra" dek="Por puesto de la alineación, no por jugador: la estructura del equipo y cuánto cambia de un partido a otro.">
-          <SlotNetwork a={msA} b={B ? msB : undefined} />
+          <SlotNetwork formations={lab.formations} a={msA} b={B ? msB : undefined} />
         </Block>
       </div>
 
@@ -651,7 +662,7 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
           </div>
         </Block>
       </div>
-      <Block id="1.9" title="Cómo entra en el último tercio y en el área" dek="La acción que cruza la línea, y cuántas de esas entradas acaban en tiro. Un centro casi nunca entra en el último tercio (empieza dentro), así que cuenta como forma de entrar al área.">
+      <Block id="1.9" title="Cómo entra en el último tercio y en el área" dek="La acción que cruza la línea, y cuántas de esas entradas acaban en tiro. Un centro casi nunca entra en el último tercio (empieza dentro), así que cuenta como forma de entrar al área. Solo cuentan los pases y centros que llegan a un compañero: por eso tantos centros acaban en tiro.">
         {B ? (
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             {entryBars}
@@ -678,8 +689,8 @@ function Posesion({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         <Block id="1.11" title="Verticalidad">
           <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share", "regain_forward"]} />
         </Block>
-        <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Pases por posesión frente a velocidad directa, los 20 clubes.">
-          <Scatter title="Directo o elaborado" league={LEAGUE_DOTS.map((d) => ({ x: d.ppp, y: d.dirSpeed, club: d.club }))} a={ppp(A)} b={B ? ppp(B) : null} crests={!B}
+        <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Pases por posesión frente a velocidad directa, club a club.">
+          <Scatter title="Directo o elaborado" league={dots(league, ppp)} a={ppp(A)} b={B ? ppp(B) : null} crests={!B}
             xLabel="pases por posesión en juego abierto" yLabel="velocidad directa (m/s)" xFmt={(x) => dec(x, 1)} yFmt={(y) => dec(y, 2)}
             quadrants={["Directo", "Elaborado y rápido", "Lento", "Elaborado"]} />
         </Block>
@@ -805,7 +816,7 @@ function Transicion() {
 
 // ─── Balón parado ───────────────────────────────────────────────────────────
 
-function BalonParado({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
+function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B } = useLab();
   const [cornerWho, setCornerWho] = useState<"f" | "a">("f");
   const [cornerSample, setCornerSample] = useState<"A" | "B">("A");
@@ -860,7 +871,7 @@ function BalonParado({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         </Block>
         <Block id="4.2" title="Por tipo de jugada" dek="El bloque de números: totales de la muestra. xG/100 es el xG por cada 100 lanzamientos.">
           <div className="flex flex-col gap-6">
-            {table(A, <><SampleDot which="A" /> Muestra A</>)}
+            {table(A, B ? <><SampleDot which="A" /> Muestra A</> : null)}
             {B && table(B, <><SampleDot which="B" /> Muestra B</>)}
           </div>
         </Block>
@@ -894,7 +905,7 @@ function BalonParado({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         </div>
         <Takers />
         <Block id="4.7" title="Explorador de jugadas a balón parado" dek="Cada córner, falta y saque de banda al área de la muestra, filtrable, con la jugada dibujada.">
-          <SetPieceExplorer matchesA={msA} matchesB={B ? msB : undefined} />
+          <SetPieceExplorer team={team} matchesA={msA} matchesB={B ? msB : undefined} />
         </Block>
       </Band>
     </div>
@@ -904,7 +915,8 @@ function BalonParado({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
 // ─── Marcador ───────────────────────────────────────────────────────────────
 
 function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
-  const { A, B } = useLab();
+  const { A, B, league } = useLab();
+  const lgTime = (s: StateKey) => pct((100 * league.all.st[s].min) / league.all.minutes, 0);
   const timeParts = (t: Totals) => STATES.map((s) => ({ label: STATE_LABEL[s], value: t.st[s].min }));
   const per90 = (x: number, min: number) => (min ? (x * 90) / min : null);
   const stateRows: { label: string; get: (s: Totals["st"][StateKey]) => number | null; f: (x: number) => string }[] = [
@@ -925,7 +937,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="5.1" title="Tiempo en cada marcador" dek={`Por reloj. Media de la liga (inventada): ganando ${pct(100 * LEAGUE_STATE_SHARE.w, 0)}, empatando ${pct(100 * LEAGUE_STATE_SHARE.d, 0)}, perdiendo ${pct(100 * LEAGUE_STATE_SHARE.l, 0)}.`}>
+        <Block id="5.1" title="Tiempo en cada marcador" dek={`Por reloj. Media de la liga: ganando ${lgTime("w")}, empatando ${lgTime("d")}, perdiendo ${lgTime("l")}.`}>
           <Stacked title="Minutos ganando · empatando · perdiendo" partsA={timeParts(A)} partsB={B ? timeParts(B) : undefined} />
         </Block>
         <Block id="5.3" title="Mantener y remontar">
@@ -982,7 +994,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
           </div>
         </Block>
         <div className="grid gap-5 lg:grid-cols-2">
-          <Block id="5.4" title="La historia de cada partido" dek="Cada partido como una barra de 90 minutos coloreada por marcador.">
+          <Block id="5.4" title="La historia de cada partido" dek="Cada partido como una barra, del inicio al final, coloreada por marcador.">
             <div className="flex flex-col gap-4">
               {B && <p className="flex items-center gap-2 text-[13px] text-slate"><SampleDot which="A" /> Muestra A</p>}
               <StateStrips matches={msA} />
@@ -1015,7 +1027,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
                     <span><dt className="inline text-slate">10 contra 11: </dt><dd className="inline">{dec(t.minDis, 0)} min, xGD {signed(t.xgdDis, 1)}</dd></span>
                   </div>
                 ))}
-                <p className="text-[12px] text-slate">Solo se mostrará con tiempo suficiente para leerlo.</p>
+                <p className="text-[12px] text-slate">Pocos minutos en casi cualquier muestra: sirve para recordar que los hubo, no para juzgar.</p>
               </dl>
             </Block>
           </div>

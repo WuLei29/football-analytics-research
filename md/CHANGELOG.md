@@ -10,6 +10,26 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 24 Dec 2026 — Lab: coaches, and no verdict on the noisy metrics
+
+The 18 metrics with split-half reliability under 0.3 print without rank or
+colour and are out of "Dónde está la diferencia". `LAB_PERIODS` holds the three
+coaches (48, 1 and 6 matches so far). `DATA_LAB.md` §9.3.
+
+## 23 Dec 2026 — The lab on real data
+
+- New export step `lab` (`src/export/lab.py`, `lab_totals.py`):
+  `teams/{team}/lab.json` and `{season}/lab-set-pieces.json`. Contract:
+  `WEB_DATA.md` §10c. No database change.
+- `web/lib/lab/demo.ts` replaced by `data.ts`; ranks are counted against the
+  other clubs instead of read off an invented normal curve. The five VAEP
+  blocks now match the sample by `match_id`.
+- Reproduces every La Liga 2025/26 figure measured for the lab before except
+  the build-up reach (23.6 / 5.1% against 25 / 4.9%). Definitions settled,
+  split-half reliability of the 87 metrics and what is open: `DATA_LAB.md` §9.
+- Found on the way: `gold.team_match_stats.shots` and `shots_against` count own
+  goals as shots (24 in 2025/26, 18 so far in 2026/27). Not changed.
+
 ## 22 Dec 2026 — Lab comparison: blocks relaid at full width
 
 Detail: `md/DATA_LAB.md` §8.7. Comparison only: 1.15 a grid per sample, 1.8 and

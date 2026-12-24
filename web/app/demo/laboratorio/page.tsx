@@ -5,15 +5,15 @@
  * the sequence lab still to come). The shell is `layout.tsx`.
  * Data:  none.
  *
- * Not in the nav and not linked from anywhere: a layout demo with invented
- * numbers, to settle the flow before anything is computed in gold.
+ * Real data since 23 Dec 2026. Still under /demo and out of the nav until the
+ * author reviews what the numbers say.
  */
 
 import { LabLanding } from "@/components/lab/LabLanding";
 import { getVaepModel } from "@/lib/data/load";
 import { site } from "@/lib/labels";
 
-export const metadata = { title: "Laboratorio de demostración", description: site.tagline };
+export const metadata = { title: "Laboratorio", description: site.tagline };
 
 export default async function DemoLabPage() {
   return <LabLanding model={await getVaepModel()} />;

@@ -1378,3 +1378,203 @@ def fetch_match_spadl(conn, match_id: int) -> list[dict[str, Any]]:
         FROM silver.events
         WHERE match_id = %(match_id)s AND spadl_type_id IS NOT NULL
         ORDER BY json_index, event_id""", {"match_id": match_id})
+
+
+# ---------------------------------------------------------------------------
+# The lab (WEB_DATA §10c). One season's rows for all clubs, aggregated in
+# lab_totals.py: every club goes through the same code, so a sample's rank is
+# always like against like.
+# ---------------------------------------------------------------------------
+
+def _frame(conn, sql: str, params: dict | None = None):
+    """A query as a DataFrame. Plain tuples: a season is ~800k events."""
+    import pandas as pd
+
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return pd.DataFrame(cur.fetchall(), columns=[d[0] for d in cur.description])
+
+
+def _has(qualifier: int) -> str:
+    return f"""e.raw_data->'qualifier' @> '[{{"qualifierId": {qualifier}}}]'"""
+
+
+# `restart` is the CASE of build_pass_receptions.sql; `corner` first because a
+# corner is what blocks 4.x count.
+LAB_EVENTS_SQL = f"""
+SELECT e.event_id, e.match_id, e.team_id, e.player_id, e.period,
+       e.minute, e.minute * 60 + e.second AS clock, e.json_index,
+       e.event_type, e.outcome = 'success' AS ok, e.x, e.y, e.end_x, e.end_y,
+       e.sequence_id, e.xg,
+       CASE WHEN e.team_id = m.home_team_id THEN e.home_goals_before - e.away_goals_before
+            ELSE e.away_goals_before - e.home_goals_before END     AS goal_diff,
+       CASE WHEN e.team_id = m.home_team_id THEN e.home_players_before - e.away_players_before
+            ELSE e.away_players_before - e.home_players_before END AS player_diff,
+       gold.zone_id(e.x, e.y)                              AS zone_id,
+       gold.action_length(e.x, e.y, e.end_x, e.end_y)      AS length,
+       gold.is_progressive(e.x, e.y, e.end_x, e.end_y)     AS progressive,
+       COALESCE({_has(2)}, FALSE)   AS is_cross,
+       COALESCE({_has(28)}, FALSE)  AS own_goal,
+       COALESCE({_has(124)}, FALSE) AS goal_kick,
+       COALESCE({_has(6)} OR {_has(107)} OR {_has(124)} OR {_has(5)} OR {_has(279)}, FALSE) AS restart
+FROM silver.events e
+JOIN silver.matches m USING (match_id)
+WHERE m.competition_season_id = %(cs_id)s
+  AND m.status = 'completed'
+  AND e.team_id IS NOT NULL
+  AND e.event_type IN ('Pass','Carry','Take On','Ball touch','Clearance','Ball recovery',
+                       'Keeper pick-up','Claim','Punch','Smother','Goal','Attempt Saved',
+                       'Miss','Post','Tackle','Interception','Blocked Pass','Challenge',
+                       'Foul','Offside provoked')
+ORDER BY e.match_id, e.json_index, e.event_id
+"""
+
+LAB_SEQUENCES_SQL = """
+SELECT s.sequence_id, s.match_id, s.team_id, s.period,
+       s.start_minute * 60 + s.start_second AS t0,
+       s.end_minute * 60 + s.end_second     AS t1,
+       GREATEST(COALESCE(lead(s.start_minute * 60 + s.start_second) OVER w, pe.period_end)
+                - (s.start_minute * 60 + s.start_second), 0) AS held_sec,
+       s.event_count, s.sequence_type, s.start_trigger, s.outcome,
+       s.start_x, s.start_y, s.end_x, s.end_y, s.start_third,
+       s.duration_seconds, s.field_progression, s.pass_count, s.shot_count, s.xg,
+       s.final_third_entry, s.has_counter_attack, s.has_direct_long,
+       s.start_goals_for - s.start_goals_against AS goal_diff
+FROM gold.sequences s
+JOIN (SELECT match_id, period, max(minute * 60 + second) AS period_end
+      FROM silver.events JOIN silver.matches USING (match_id)
+      WHERE competition_season_id = %(cs_id)s
+      GROUP BY 1, 2) pe USING (match_id, period)
+WHERE s.competition_season_id = %(cs_id)s
+WINDOW w AS (PARTITION BY s.match_id, s.period
+             ORDER BY s.start_minute, s.start_second, s.start_event_id)
+ORDER BY s.match_id, s.period, t0, s.start_event_id
+"""
+
+LAB_SEGMENTS_SQL = """
+SELECT p.sequence_id, p.phase_order, p.phase_type, p.duration_seconds
+FROM gold.sequence_phase_segments p
+JOIN gold.sequences s USING (sequence_id)
+WHERE s.competition_season_id = %(cs_id)s
+  AND s.sequence_type = 'open_play' AND s.event_count >= 3
+ORDER BY p.sequence_id, p.phase_order
+"""
+
+LAB_PLAYS_SQL = """
+SELECT play_id, match_id, team_id, opponent_team_id, play_type, shot_count,
+       goal_count, xg, second_play_xg
+FROM gold.plays WHERE competition_season_id = %(cs_id)s
+"""
+
+# The play each shot belongs to, for its tipo de jugada.
+LAB_SEQUENCE_PLAY_SQL = """
+SELECT s.sequence_id, p.play_type
+FROM gold.sequences s JOIN gold.plays p USING (play_id)
+WHERE s.competition_season_id = %(cs_id)s AND s.shot_count > 0
+"""
+
+LAB_TEAM_MATCHES_SQL = """
+SELECT * FROM gold.team_match_stats
+WHERE competition_season_id = %(cs_id)s
+ORDER BY match_date, match_id, team_id
+"""
+
+LAB_GAME_STATES_SQL = """
+SELECT g.match_id, g.team_id, g.segment_no, g.goal_diff,
+       g.players_for - g.players_against AS player_diff, g.duration_sec
+FROM gold.team_game_states g
+JOIN silver.matches m USING (match_id)
+WHERE m.competition_season_id = %(cs_id)s
+ORDER BY g.match_id, g.team_id, g.segment_no
+"""
+
+LAB_CENTRE_BACKS_SQL = """
+SELECT match_id, player_id FROM gold.player_match_stats
+WHERE competition_season_id = %(cs_id)s AND position_group = 'CB'
+"""
+
+
+def fetch_lab_frames(conn, cs_id: int) -> dict[str, Any]:
+    params = {"cs_id": cs_id}
+    return {
+        "events": _frame(conn, LAB_EVENTS_SQL, params),
+        "sequences": _frame(conn, LAB_SEQUENCES_SQL, params),
+        "segments": _frame(conn, LAB_SEGMENTS_SQL, params),
+        "plays": _frame(conn, LAB_PLAYS_SQL, params),
+        "sequence_play": _frame(conn, LAB_SEQUENCE_PLAY_SQL, params),
+        "team_matches": _frame(conn, LAB_TEAM_MATCHES_SQL, params),
+        "states": _frame(conn, LAB_GAME_STATES_SQL, params),
+        "centre_backs": _frame(conn, LAB_CENTRE_BACKS_SQL, params),
+    }
+
+
+# Block 1.6: the starting eleven by formation slot. Substitutes are left out:
+# the slot they came on to belongs to whatever shape the team had by then.
+LAB_SLOTS_SQL = """
+SELECT ml.match_id, ml.formation_position AS slot, ml.player_id, ml.team_formation
+FROM silver.match_lineups ml JOIN silver.matches m USING (match_id)
+WHERE m.competition_season_id = %(cs_id)s AND ml.team_id = %(team_id)s
+  AND m.status = 'completed' AND ml.starting_xi
+ORDER BY m.match_date, ml.match_id, ml.formation_position
+"""
+
+LAB_SLOT_PASSES_SQL = """
+SELECT match_id, passer_id, receiver_id, count(*) AS n
+FROM gold.pass_receptions
+WHERE competition_season_id = %(cs_id)s AND team_id = %(team_id)s AND restart IS NULL
+GROUP BY 1, 2, 3
+"""
+
+
+def fetch_lab_slots(conn, cs_id: int, team_id: int):
+    params = {"cs_id": cs_id, "team_id": team_id}
+    return _frame(conn, LAB_SLOTS_SQL, params), _frame(conn, LAB_SLOT_PASSES_SQL, params)
+
+
+def fetch_formation_slots(conn) -> list[dict[str, Any]]:
+    return _rows(conn, """
+        SELECT team_formation, formation_position, position
+        FROM gold.formation_slot_positions
+        ORDER BY team_formation, formation_position""")
+
+
+# Every set-piece play of one club's matches, both sides, with its header.
+LAB_SET_PIECES_SQL = """
+SELECT p.play_id, p.match_id, p.team_id, p.play_type, p.period,
+       p.start_minute, p.start_second, p.duration_seconds,
+       p.shot_count, p.goal_count, p.xg, p.xt, p.vaep, p.outcome
+FROM gold.plays p
+WHERE p.competition_season_id = %(cs_id)s
+  AND %(team_id)s IN (p.team_id, p.opponent_team_id)
+  AND p.play_type = ANY(%(types)s)
+ORDER BY p.match_id, p.period, p.start_minute, p.start_second, p.play_id
+"""
+
+# The same columns as SEQUENCE_EVENTS_SQL, so match._actions reads them.
+LAB_SET_PIECE_EVENTS_SQL = """
+SELECT s.play_id, e.sequence_id, e.event_id, e.json_index, e.event_type,
+       e.minute, e.second, e.x, e.y, e.end_x, e.end_y, e.outcome, e.spadl_result_id,
+       e.player_id, e.xg, e.goal_mouth_y,
+       COALESCE(p.short_last_name, p.last_name)   AS surname,
+       COALESCE(e.jersey_number, ml.shirt_number) AS shirt_number,
+       COALESCE(ARRAY(SELECT (q ->> 'qualifierId')::int
+                      FROM jsonb_array_elements(e.raw_data -> 'qualifier') q),
+                ARRAY[]::int[])                    AS qualifier_ids
+FROM gold.plays pl
+JOIN gold.sequences s ON s.play_id = pl.play_id
+JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = pl.team_id
+LEFT JOIN silver.players p ON p.player_id = e.player_id
+LEFT JOIN silver.match_lineups ml
+       ON ml.match_id = e.match_id AND ml.player_id = e.player_id
+WHERE pl.competition_season_id = %(cs_id)s
+  AND %(team_id)s IN (pl.team_id, pl.opponent_team_id)
+  AND pl.play_type = ANY(%(types)s)
+  AND e.x IS NOT NULL
+ORDER BY s.play_id, e.json_index, e.event_id
+"""
+
+
+def fetch_lab_set_pieces(conn, cs_id: int, team_id: int, types: list[str]
+                         ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    params = {"cs_id": cs_id, "team_id": team_id, "types": types}
+    return _rows(conn, LAB_SET_PIECES_SQL, params), _rows(conn, LAB_SET_PIECE_EVENTS_SQL, params)

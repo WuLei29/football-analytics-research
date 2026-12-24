@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * LabParts — the drawing primitives of the laboratory demo (md/DATA_LAB.md).
+ * LabParts — the drawing primitives of the laboratory (md/DATA_LAB.md).
  *
  * Renders: block panels, metric names with their definition on hover or
  * focus, figure cards, percentile / dumbbell rows (with the verdict key),
@@ -14,7 +14,7 @@
  * SetPieces.tsx, 16 Dec 2026).
  * Props: each takes the sample sums already formed (`Totals`) or plain
  *        numbers; the mode (league or comparison) comes from `LabContext`.
- * Data:  `lib/lab/demo.ts` (invented) through `lib/lab/metrics.ts`.
+ * Data:  `lib/lab/data.ts` (teams/{team}/lab.json) through `lib/lab/metrics.ts`.
  *
  * Deviations, deliberate for a layout demo: copy is in `lib/lab/metrics.ts`
  * and inline here rather than `lib/labels.ts`; the charts are static images
@@ -34,8 +34,8 @@
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
-import { crestHref, flowNodes, FORMATIONS, PHASE_GRID, seasonLabel, type LabMatch, type PhaseFlow, type Totals, MATCH_LENGTH } from "@/lib/lab/demo";
-import { AVAIL_COPY, METRIC, rank, type Avail, type LabMetric, type Unit } from "@/lib/lab/metrics";
+import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
+import { isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place, type Unit } from "@/lib/lab/metrics";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
 import { Pitch } from "@/components/viz/Pitch";
@@ -44,6 +44,8 @@ import { Pitch } from "@/components/viz/Pitch";
 
 export interface LabCtx {
   compare: boolean;
+  /** The clubs of the seasons in play: every rank, mean and league mark. */
+  league: League;
   A: Totals;
   B: Totals | null;
   /** Below the sample floor: no verdict colour, a note instead. */
@@ -84,23 +86,13 @@ function fmtDelta(unit: Unit, d: number): string {
   return `${signed(d, places)}${tail}`;
 }
 
-/**
- * Verdict by league position, in thirds of the table: 1.º–6.º good,
- * 7.º–14.º middling, 15.º–20.º bad (the same cut as the rank chip).
- */
-function tierColor(r: number): string {
-  if (r <= 6) return "var(--color-good)";
-  if (r <= 14) return "var(--color-fair-fill)";
-  return "var(--color-bad)";
-}
-
-function tierText(r: number): string {
-  return r > 6 && r <= 14 ? "var(--color-fair)" : tierColor(r);
-}
+/** Verdict by league position (`tier`): the fill of a bar, and the darker ink of a figure. */
+const tierColor = (p: Place) => ({ good: "var(--color-good)", fair: "var(--color-fair-fill)", bad: "var(--color-bad)" })[tier(p)];
+const tierText = (p: Place) => ({ good: "var(--color-good)", fair: "var(--color-fair)", bad: "var(--color-bad)" })[tier(p)];
 
 /** Colour of a difference A − B: good / bad by the metric's direction. */
 function deltaColor(m: LabMetric, d: number): string {
-  if (m.better === null || Math.abs(d) < 1e-9) return "var(--color-slate)";
+  if (m.better === null || isNoisy(m) || Math.abs(d) < 1e-9) return "var(--color-slate)";
   const better = m.better === "up" ? d > 0 : d < 0;
   return better ? "var(--color-good)" : "var(--color-bad)";
 }
@@ -121,20 +113,6 @@ export function Block({ id, title, dek, children, className = "", spot = false }
       </header>
       {children}
     </section>
-  );
-}
-
-export function AvailPill({ avail }: { avail: Avail }) {
-  const style =
-    avail === "G"
-      ? { background: "var(--color-spot)", color: "var(--color-team)" }
-      : avail === "E"
-        ? { background: "var(--color-panel-deep)", color: "var(--color-ink)" }
-        : { background: mix("fair-fill", 28), color: "var(--color-fair)" };
-  return (
-    <span className="rounded-pill px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap" style={style} title={AVAIL_COPY[avail].long}>
-      {AVAIL_COPY[avail].short}
-    </span>
   );
 }
 
@@ -160,9 +138,9 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
         id={id}
         className="pointer-events-none absolute top-full left-0 z-40 mt-2 hidden w-[min(300px,calc(100vw-48px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex"
       >
-        <AvailPill avail={m.avail} />
         <span>{m.def}</span>
-        {m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
+        {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Cambia mucho por azar de una mitad de temporada a la otra: se da la cifra, sin puesto ni veredicto.</span>
+          : m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
       </span>
     </span>
   );
@@ -171,10 +149,14 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
 // ─── figure cards ───────────────────────────────────────────────────────────
 
 function RankChip({ m, v }: { m: LabMetric; v: number | null }) {
-  const r = rank(m, v);
+  const { league } = useLab();
+  const r = rank(m, v, league);
+  if (isNoisy(m) && v !== null) {
+    return <span className="rounded-pill bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-slate">sin puesto</span>;
+  }
   if (r === null) return null;
-  const top = m.better !== null && r <= 6;
-  const bottom = m.better !== null && r >= 15;
+  const top = m.better !== null && tier(r) === "good";
+  const bottom = m.better !== null && tier(r) === "bad";
   const style = top
     ? { background: mix("good", 12), color: "var(--color-good)" }
     : bottom
@@ -182,7 +164,7 @@ function RankChip({ m, v }: { m: LabMetric; v: number | null }) {
       : { background: "var(--color-panel)", color: "var(--color-slate)" };
   return (
     <span className="rounded-pill px-2.5 py-0.5 text-[12px] font-semibold" style={style}>
-      {r}.º de 20
+      {r.rank}.º de {r.of}
     </span>
   );
 }
@@ -257,14 +239,19 @@ function Swatch({ color }: { color: string }) {
 
 /** What the bar colours of a league-position row mean. */
 export function VerdictKey() {
+  const { league } = useLab();
+  const of = league.clubs.length;
+  const good = Math.floor(0.3 * of);
+  const fair = Math.floor(0.7 * of);
   return (
     <div className="mt-5 flex flex-col gap-1.5 border-t border-chalk pt-3 text-[12px] text-slate">
-      <span>La cifra de la derecha es su puesto entre los 20 clubes (1.º = el mejor); la barra, lo lejos que llega (llena = 1.º). El color dice si es bueno:</span>
+      <span>La cifra de la derecha es su puesto entre los {of} clubes (1.º = el mejor); la barra, lo lejos que llega (llena = 1.º). El color dice si es bueno:</span>
       <span className="flex flex-wrap gap-x-4 gap-y-1">
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-good)" /> del 1.º al 6.º</span>
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-fair-fill)" /> del 7.º al 14.º</span>
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-bad)" /> del 15.º al 20.º</span>
+        <span className="flex items-center gap-1.5"><Swatch color="var(--color-good)" /> del 1.º al {good}.º</span>
+        <span className="flex items-center gap-1.5"><Swatch color="var(--color-fair-fill)" /> del {good + 1}.º al {fair}.º</span>
+        <span className="flex items-center gap-1.5"><Swatch color="var(--color-bad)" /> del {fair + 1}.º al {of}.º</span>
         <span className="flex items-center gap-1.5"><Swatch color={A_COLOR} /> rasgo de estilo: sin veredicto; 1.º = el que más (más posesión no es mejor ni peor)</span>
+        <span>—: métrica demasiado azarosa para dar un puesto</span>
       </span>
     </div>
   );
@@ -273,19 +260,19 @@ export function VerdictKey() {
 function CompareKey() {
   return (
     <p className="mt-5 border-t border-chalk pt-3 text-[12px] text-slate">
-      Cada fila: A y B sobre el rango de la liga (la raya es su media). La diferencia va en verde si A mejora, en rojo si empeora y en gris si es un rasgo de estilo.
+      Cada fila: A y B sobre el rango de la liga (la raya es su media). La diferencia va en verde si A mejora, en rojo si empeora y en gris si es un rasgo de estilo o una métrica demasiado azarosa para juzgarla.
     </p>
   );
 }
 
 function PercentileLine({ m }: { m: LabMetric }) {
-  const { A, smallA } = useLab();
+  const { A, smallA, league } = useLab();
   const v = m.get(A);
   // Review of 16 Nov 2026: the reader gets the league position, not a
   // percentile ("17.º en posesión" reads at once); the bar keeps the
-  // percentile's job as a length, scaled so 1.º fills it and 20.º is a stub.
-  const r = smallA ? null : rank(m, v);
-  const p = r === null ? null : Math.round((100 * (21 - r)) / 20);
+  // percentile's job as a length, scaled so 1.º fills it and the last is a stub.
+  const r = smallA ? null : rank(m, v, league);
+  const p = r === null ? null : Math.round((100 * (r.of + 1 - r.rank)) / r.of);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
@@ -300,8 +287,8 @@ function PercentileLine({ m }: { m: LabMetric }) {
           )}
         </svg>
         <span className="w-[4ch] text-right text-[13px] font-medium" style={{ color: r === null || m.better === null ? "var(--color-slate)" : tierText(r) }}
-          aria-label={r === null ? undefined : `${r}.º de 20`}>
-          {r === null ? "—" : `${r}.º`}
+          aria-label={r === null ? undefined : `${r.rank}.º de ${r.of}`}>
+          {r === null ? "—" : `${r.rank}.º`}
         </span>
       </div>
     </div>
@@ -310,13 +297,13 @@ function PercentileLine({ m }: { m: LabMetric }) {
 
 /** A and B as two dots on the league's range (mean ± 2.5 sd), mean ticked. */
 function DumbbellRow({ m }: { m: LabMetric }) {
-  const { A, B } = useLab();
+  const { A, B, league } = useLab();
   const a = m.get(A);
   const b = B ? m.get(B) : null;
-  const [mean, sd] = m.league;
+  const { mean, sd } = spread(m, league);
   const lo = mean - 2.5 * sd;
   const hi = mean + 2.5 * sd;
-  const xs = (v: number) => 4 + (92 * (Math.min(hi, Math.max(lo, v)) - lo)) / (hi - lo);
+  const xs = (v: number) => 4 + (92 * (Math.min(hi, Math.max(lo, v)) - lo)) / (hi - lo || 1);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
@@ -786,16 +773,16 @@ export function ZoneCompare({ title, a, b, layers, allNoun = "los eventos de la 
   );
 }
 
-// ─── scatter of the 20 clubs ────────────────────────────────────────────────
+// ─── scatter of the clubs ────────────────────────────────────────────────
 
 /**
- * The 20 clubs on two axes. Team analysis (`crests`): every club as its
- * crest, the Espanyol's on a blue ring. Comparison: the 19 others as chalk
+ * The clubs on two axes. Team analysis (`crests`): every club as its
+ * crest, the Espanyol's on a blue ring. Comparison: the others as chalk
  * dots and the two samples as the A / B balls, joined by a dashed line.
  */
 export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, invertY = false, quadrants, crests = false }: {
   title: string;
-  league: { x: number; y: number; club: string }[];
+  league: { x: number; y: number; club: string; crest: string | null }[];
   a: { x: number; y: number } | null;
   b?: { x: number; y: number } | null;
   xLabel: string;
@@ -811,6 +798,8 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
   // takes the box's height, so crests and text keep their size; alone, the
   // box keeps its 100:66 ratio.
   const [H, setH] = useState(66);
+  const { league: ref } = useLab();
+  const ownCrest = ref.clubs.find((c) => c.abbr === CLUB)?.crest;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -853,14 +842,14 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
             {league.map((p) => (
               <g key={p.club}>
                 <title>{`${p.club}: ${xFmt(p.x)} · ${yFmt(p.y)}`}</title>
-                <image href={crestHref(p.club)} x={sx(p.x) - C / 2} y={sy(p.y) - C / 2} width={C} height={C} />
+                <image href={p.crest ?? undefined} x={sx(p.x) - C / 2} y={sy(p.y) - C / 2} width={C} height={C} />
               </g>
             ))}
             {a && (
               <g>
                 <title>{`Espanyol: ${xFmt(a.x)} · ${yFmt(a.y)}`}</title>
                 <circle cx={sx(a.x)} cy={sy(a.y)} r={C * 0.78} fill="#fff" stroke={A_COLOR} strokeWidth="0.6" />
-                <image href={crestHref("Espanyol")} x={sx(a.x) - C * 0.6} y={sy(a.y) - C * 0.6} width={C * 1.2} height={C * 1.2} />
+                <image href={ownCrest ?? undefined} x={sx(a.x) - C * 0.6} y={sy(a.y) - C * 0.6} width={C * 1.2} height={C * 1.2} />
               </g>
             )}
           </>
@@ -880,17 +869,14 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
       </p>
       <p className="text-[12px] text-slate">
         {crests
-          ? "Los 20 clubes por su escudo (cifras de los otros 19 inventadas); el del Espanyol, sobre el anillo azul. Pasa el ratón por un escudo para ver sus cifras. Líneas discontinuas: media de la liga."
-          : "Puntos grises: los otros 19 clubes (inventados). Líneas discontinuas: media de la liga."}
+          ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Pasa el ratón por un escudo para ver sus cifras. Líneas discontinuas: media de los demás.`
+          : `Puntos grises: los otros ${league.length} clubes. Líneas discontinuas: su media.`}
       </p>
     </figure>
   );
 }
 
 // ─── the season path ────────────────────────────────────────────────────────
-
-/** League points per match (invented), the pace line of the season path. */
-export const LEAGUE_PPM = 1.37;
 
 interface Series {
   key: string;
@@ -1037,7 +1023,9 @@ const RESULT_FILL = (pts: number) => (pts === 3 ? tint("good", 55) : pts === 1 ?
  * length still compare. The xGD view is the 5-match rolling xGD.
  */
 export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
-  const { compare } = useLab();
+  const { compare, league } = useLab();
+  /** The pace line: points per match of the average club. */
+  const ppm = league.all.pts / league.all.matches;
   const [view, setView] = useState<"points" | "xgd">("points");
   const xgd = (ms: LabMatch[]) => ms.map((m) => m.xg - m.xga);
 
@@ -1055,7 +1043,7 @@ export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
     if (view === "points") {
       const pts = cumsum(a.map((m) => m.pts));
       const xp = cumsum(a.map((m) => m.xp));
-      const pace = pts.map((_, i) => i * LEAGUE_PPM);
+      const pace = pts.map((_, i) => i * ppm);
       const top = Math.max(...pts, ...xp, ...pace, 3);
       const step = niceStep(top);
       const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
@@ -1072,7 +1060,7 @@ export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
         <>
           <LineKey color={A_COLOR} label="Puntos sumados" />
           <LineKey color={A_COLOR} dash="6 4" label="Puntos esperados (xP)" />
-          <LineKey color="var(--color-slate)" dash="2 4" label={`Ritmo medio de la liga (${dec(LEAGUE_PPM, 2)} por partido)`} />
+          <LineKey color="var(--color-slate)" dash="2 4" label={`Ritmo medio de la liga (${dec(ppm, 2)} por partido)`} />
           <ResultKey />
         </>
       );
@@ -1119,7 +1107,7 @@ export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
         <PathChart slots={slots} centred={false} y0={0} y1={3} ticks={[0, 1, 2, 3]} tickFmt={(v) => dec(v, 0)} dividers={[]}
           label="Puntos por partido acumulados de las dos muestras"
           series={[
-            { key: "lg", values: new Array(slots).fill(LEAGUE_PPM), color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(LEAGUE_PPM, 2)}` },
+            { key: "lg", values: new Array(slots).fill(ppm), color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(ppm, 2)}` },
             { key: "bxp", values: pad(runningMean(b.map((m) => m.xp))), color: B_COLOR, dash: "6 4", width: 2, end: `B ${dec(runningMean(b.map((m) => m.xp)).at(-1) ?? 0, 2)} xP` },
             { key: "axp", values: pad(runningMean(a.map((m) => m.xp))), color: A_COLOR, dash: "6 4", width: 2, end: `A ${dec(runningMean(a.map((m) => m.xp)).at(-1) ?? 0, 2)} xP` },
             { key: "b", values: pad(runningMean(b.map((m) => m.pts))), color: B_COLOR, end: `B ${dec(runningMean(b.map((m) => m.pts)).at(-1) ?? 0, 2)} pts` },
@@ -1742,6 +1730,8 @@ export function Histogram({ title, labels, a, b, highlight = 0 }: { title: strin
 export const STATE_FILL = { w: "var(--color-good)", d: "var(--color-fair-fill)", l: "var(--color-bad)" } as const;
 
 export function StateStrips({ matches, which = "A" }: { matches: LabMatch[]; which?: "A" | "B" }) {
+  // One axis for every row: long enough for the latest goal of the sample.
+  const end = Math.max(96, ...matches.flatMap((m) => m.goals.map((g) => g.m + 1)));
   return (
     <div className="flex flex-col gap-1">
       {matches.map((m) => {
@@ -1753,11 +1743,11 @@ export function StateStrips({ matches, which = "A" }: { matches: LabMatch[]; whi
           g += goal.f ? 1 : -1;
           prev = goal.m;
         }
-        segs.push({ from: prev, to: MATCH_LENGTH, s: g > 0 ? "w" : g < 0 ? "l" : "d" });
+        segs.push({ from: prev, to: end, s: g > 0 ? "w" : g < 0 ? "l" : "d" });
         return (
           <div key={m.id} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3 text-[12px]">
             <span className="truncate text-slate">J{m.md} · {m.opp} {m.home ? "(C)" : "(F)"}</span>
-            <svg viewBox={`0 0 ${MATCH_LENGTH} 4`} preserveAspectRatio="none" className="h-3 w-full" aria-label={`Jornada ${m.md}, ${m.gf}-${m.ga}`}>
+            <svg viewBox={`0 0 ${end} 4`} preserveAspectRatio="none" className="h-3 w-full" aria-label={`Jornada ${m.md}, ${m.gf}-${m.ga}`}>
               {segs.map((s, i) => <rect key={i} x={s.from} y="0" width={Math.max(0, s.to - s.from)} height="4" fill={STATE_FILL[s.s]} fillOpacity="0.75" />)}
               {m.goals.map((goal, i) => <rect key={`g${i}`} x={goal.m - 0.35} y="0" width="0.7" height="4" fill={goal.f ? (which === "B" ? B_COLOR : A_COLOR) : "var(--color-ink)"} />)}
             </svg>
@@ -1765,7 +1755,7 @@ export function StateStrips({ matches, which = "A" }: { matches: LabMatch[]; whi
           </div>
         );
       })}
-      <p className="mt-2 text-[12px] text-slate">Verde: ganando · ámbar: empatando · rojo: perdiendo. Rayas: goles ({which === "B" ? "malva" : "azul"} a favor, negro en contra). Cada fila enlazará a su partido.</p>
+      <p className="mt-2 text-[12px] text-slate">Verde: ganando · ámbar: empatando · rojo: perdiendo. Rayas: goles ({which === "B" ? "malva" : "azul"} a favor, negro en contra).</p>
     </div>
   );
 }
@@ -1829,14 +1819,23 @@ export function Bands({ title, goals, xg, against = false, color = A_COLOR, max 
 
 // ─── the slot network (block 1.6) ──────────────────────────────────────────
 
+/** The pairs of slots, in the order of `LabNetwork.pairs`: [1,2], [1,3] … [10,11]. */
+const SLOT_PAIRS = Array.from({ length: 11 }, (_, i) => Array.from({ length: 10 - i }, (_, k) => [i, i + 1 + k] as const)).flat();
+/** An edge needs this many passes per match to be drawn: about 20 of the 55. */
+const MIN_EDGE = 4;
+/** `gold.formation_slot_positions.position`, as the site writes it on a node. */
+const SLOT_LABEL: Record<string, string> = {
+  GK: "POR", RB: "LD", CB: "DFC", LB: "LI", DM: "MCD", CM: "MC", AM: "MP", RW: "ED", LW: "EI", ST: "DC",
+};
+
 interface NetSummary {
   formation: string;
   used: number;
   total: number;
   nodes: { role: string; x: number; y: number; sx: number; sy: number; touches: number }[];
   edges: { i: number; j: number; passes: number }[];
-  /** Changes to the starting XI against the previous league match, per match. */
-  changes: number;
+  /** Changes to the starting XI against the previous league match, per match; null for an opening day alone. */
+  changes: number | null;
   /** Mean over the ten outfield slots of the match-to-match spread of the mean position, metres. */
   spread: number;
 }
@@ -1846,13 +1845,14 @@ interface NetSummary {
  * used formation count: slot 7 of a 4-3-3 is not slot 7 of a 4-2-3-1, so
  * mixing systems would average different roles into one node.
  */
-function netSummary(ms: LabMatch[]): NetSummary | null {
+function netSummary(ms: LabMatch[], formations: Lab["formations"]): NetSummary | null {
   if (ms.length === 0) return null;
   const count = new Map<string, number>();
   ms.forEach((m) => count.set(m.net.formation, (count.get(m.net.formation) ?? 0) + 1));
   const formation = [...count].sort((p, q) => q[1] - p[1])[0][0];
   const used = ms.filter((m) => m.net.formation === formation);
-  const fm = FORMATIONS[formation];
+  const fm = formations[formation];
+  const known = ms.flatMap((m) => (m.net.changes === null ? [] : [m.net.changes]));
   const n = used.length;
   const mean = (g: (m: LabMatch) => number) => used.reduce((s, m) => s + g(m), 0) / n;
   const sd = (g: (m: LabMatch) => number) => {
@@ -1860,8 +1860,8 @@ function netSummary(ms: LabMatch[]): NetSummary | null {
     const mu = mean(g);
     return Math.sqrt(used.reduce((s, m) => s + (g(m) - mu) ** 2, 0) / (n - 1));
   };
-  const nodes = fm.slots.map((role, k) => ({
-    role,
+  const nodes = fm.slots.map((position, k) => ({
+    role: SLOT_LABEL[position] ?? position,
     x: mean((m) => m.net.x[k]),
     y: mean((m) => m.net.y[k]),
     sx: sd((m) => m.net.x[k]),
@@ -1870,12 +1870,12 @@ function netSummary(ms: LabMatch[]): NetSummary | null {
   }));
   const outfield = nodes.slice(1);
   return {
-    formation,
+    formation: fm.label,
     used: n,
     total: ms.length,
     nodes,
-    edges: fm.edges.map(([i, j], e) => ({ i, j, passes: mean((m) => m.net.pairs[e]) })),
-    changes: ms.reduce((s, m) => s + m.net.changes, 0) / ms.length,
+    edges: SLOT_PAIRS.map(([i, j], e) => ({ i, j, passes: mean((m) => m.net.pairs[e]) })).filter((e) => e.passes >= MIN_EDGE),
+    changes: known.length ? known.reduce((s, c) => s + c, 0) / known.length : null,
     spread: outfield.reduce((s, p) => s + Math.hypot(p.sx, p.sy), 0) / outfield.length,
   };
 }
@@ -1928,16 +1928,16 @@ function SlotPitch({ net, color, title }: { net: NetSummary; color: string; titl
  * two stability figures: XI rotation and positional spread. Comparison: a
  * toggle between the two samples, the figures for both.
  */
-export function SlotNetwork({ a, b }: { a: LabMatch[]; b?: LabMatch[] }) {
+export function SlotNetwork({ formations, a, b }: { formations: Lab["formations"]; a: LabMatch[]; b?: LabMatch[] }) {
   const [which, setWhich] = useState<"A" | "B">("A");
-  const na = netSummary(a);
-  const nb = b ? netSummary(b) : null;
+  const na = netSummary(a, formations);
+  const nb = b ? netSummary(b, formations) : null;
   const shown = which === "B" && nb ? nb : na;
   if (!shown) return null;
   // One row per figure; a column per sample (short values in a comparison).
   const rows: { k: string; v: (n: NetSummary) => string }[] = [
     { k: "Sistema más usado", v: (n) => `${n.formation} · ${n.used} de ${n.total}${nb ? "" : " partidos"}` },
-    { k: "Rotación del once", v: (n) => (nb ? `${dec(n.changes, 1)} (${pct((100 * n.changes) / 11, 0)})` : `${dec(n.changes, 1)} cambios por partido (${pct((100 * n.changes) / 11, 0)} del once)`) },
+    { k: "Rotación del once", v: (n) => (n.changes === null ? "—" : nb ? `${dec(n.changes, 1)} (${pct((100 * n.changes) / 11, 0)})` : `${dec(n.changes, 1)} cambios por partido (${pct((100 * n.changes) / 11, 0)} del once)`) },
     { k: "Variación de las posiciones medias", v: (n) => (nb ? `${dec(n.spread, 1)} m` : `${dec(n.spread, 1)} m de un partido a otro`) },
   ];
   const cols = [na!, ...(nb ? [nb] : [])];
@@ -1976,7 +1976,7 @@ export function SlotNetwork({ a, b }: { a: LabMatch[]; b?: LabMatch[] }) {
         </tbody>
       </table>
       <figcaption className="text-[12px] text-slate">
-        Cada círculo es un puesto de la alineación, no un jugador: está en la posición media de sus toques y crece con ellos. Las líneas, pases completados por partido entre dos puestos (el receptor se deduce: Opta no lo registra). La elipse discontinua es la zona donde cayó esa posición media en la mayoría de partidos (dos desviaciones típicas): cuanto mayor, menos fijo es el puesto. Solo cuentan los partidos con el sistema más usado. El ataque va hacia la derecha.
+        Cada círculo es un puesto de la alineación, no un jugador: está en la posición media de sus toques y crece con ellos. Solo cuentan los once titulares. Las líneas, pases completados por partido entre dos puestos, a partir de {MIN_EDGE} (el receptor se deduce: Opta no lo registra). La elipse discontinua es la zona donde cayó esa posición media en la mayoría de partidos (dos desviaciones típicas): cuanto mayor, menos fijo es el puesto. Solo cuentan los partidos con el sistema más usado. El ataque va hacia la derecha.
       </figcaption>
     </figure>
   );

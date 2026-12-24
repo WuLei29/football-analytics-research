@@ -9,8 +9,8 @@
  * tipo de jugada of the shots at each scoreline) and `DefenceByState` (5.11,
  * where it defends and recovers at each scoreline, and how much in its own box).
  * Props: the sample's sums (`Totals`) or its matches; B only in a comparison.
- * Data:  `lib/lab/demo.ts` (invented); the league marks are measured
- *        (`LEAGUE_BY_STATE` and the constants beside it).
+ * Data:  `lib/lab/data.ts` (teams/{team}/lab.json); the league marks are the same
+ *        sums over every club (`League.all`, `aheadAt`, `firstGoal`).
  *
  * Colour: green / amber / red are the scoreline here (ahead / level /
  * behind), as in the match strips of 5.4. Pitches and bars that count the
@@ -24,14 +24,13 @@ import { Pitch } from "@/components/viz/Pitch";
 import { dec, pct, signed } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
 import {
-  LEAGUE_AHEAD_AT, LEAGUE_BY_STATE, LEAGUE_FIRST_GOAL, LEAGUE_PLAY_BY_STATE, PLAY_TYPES, stateAt, STATES,
-  type LabMatch, type StateKey, type StateTotals, type Totals,
-} from "@/lib/lab/demo";
+  PLAY_TYPES, stateAt, STATES, type LabMatch, type StateKey, type StateTotals, type Totals,
+} from "@/lib/lab/data";
 import { STATE_LABEL } from "@/lib/lab/metrics";
 import { projectRect, zoneRect, ZONE_IDS } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
-import { A_COLOR, B_COLOR, SampleDot, STATE_FILL } from "./LabParts";
+import { A_COLOR, B_COLOR, SampleDot, STATE_FILL, useLab } from "./LabParts";
 
 /** Under this many minutes a state is not read at all; under the second it is flagged (DATA_LAB §2.2). */
 export const STATE_HIDE_MIN = 30;
@@ -63,25 +62,24 @@ interface Trait {
   label: string;
   note: string;
   get: (s: StateTotals) => number | null;
-  league: (s: StateKey) => number;
   f: (v: number) => string;
   /** The track's range; it grows if a sample falls outside. */
   range: [number, number];
 }
 
 const TRAITS: Trait[] = [
-  { label: "xGD por 90", note: "xG a favor menos xG en contra", get: (s) => per90(s.xg - s.xga, s), league: (k) => LEAGUE_BY_STATE[k].xgd, f: (v) => signed(v, 2), range: [-1, 1] },
-  { label: "Tiros por 90", note: "con los minutos de ese marcador", get: (s) => per90(s.shots, s), league: (k) => LEAGUE_BY_STATE[k].shots, f: (v) => dec(v, 1), range: [6, 18] },
-  { label: "Dónde empieza la posesión", note: "metros desde su portería, media", get: (s) => ratio(s.startXSum, s.seqN, s), league: (k) => LEAGUE_BY_STATE[k].startX, f: (v) => `${dec(v, 1)} m`, range: [34, 50] },
-  { label: "Pases largos", note: "30 m o más, % de sus pases", get: (s) => ratio(s.longN, s.passN, s, 100), league: (k) => LEAGUE_BY_STATE[k].longPct, f: (v) => pct(v, 1), range: [6, 20] },
-  { label: "Llega al último tercio", note: "% de sus posesiones de 3+ acciones", get: (s) => ratio(s.f3N, s.seqN, s, 100), league: (k) => LEAGUE_BY_STATE[k].f3Pct, f: (v) => pct(v, 0), range: [48, 74] },
-  { label: "Altura defensiva", note: "metros desde su portería, media", get: (s) => ratio(s.lineSum, s.lineN, s), league: (k) => LEAGUE_BY_STATE[k].lineX, f: (v) => `${dec(v, 1)} m`, range: [28, 46] },
+  { label: "xGD por 90", note: "xG a favor menos xG en contra", get: (s) => per90(s.xg - s.xga, s),  f: (v) => signed(v, 2), range: [-1, 1] },
+  { label: "Tiros por 90", note: "con los minutos de ese marcador", get: (s) => per90(s.shots, s),  f: (v) => dec(v, 1), range: [6, 18] },
+  { label: "Dónde empieza la posesión", note: "metros desde su portería, media", get: (s) => ratio(s.startXSum, s.seqN, s),  f: (v) => `${dec(v, 1)} m`, range: [34, 50] },
+  { label: "Pases largos", note: "30 m o más, % de sus pases", get: (s) => ratio(s.longN, s.passN, s, 100),  f: (v) => pct(v, 1), range: [6, 20] },
+  { label: "Llega al último tercio", note: "% de sus posesiones de 3+ acciones", get: (s) => ratio(s.f3N, s.seqN, s, 100),  f: (v) => pct(v, 0), range: [48, 74] },
+  { label: "Altura defensiva", note: "metros desde su portería, media", get: (s) => ratio(s.lineSum, s.lineN, s),  f: (v) => `${dec(v, 1)} m`, range: [28, 46] },
 ];
 
 /** Reading order of the scoreline, the same as the rest of the chapter. */
 const ORDER = STATES;
 
-function TraitTrack({ trait, t, lo, hi, league }: { trait: Trait; t: Totals; lo: number; hi: number; league: boolean }) {
+function TraitTrack({ trait, t, lo, hi, league }: { trait: Trait; t: Totals; lo: number; hi: number; /** The league's sums, on the last track. */ league: Totals | null }) {
   const x = (v: number) => 2 + (96 * (v - lo)) / (hi - lo);
   const pts = ORDER.map((s) => ({ s, v: trait.get(t.st[s]) }));
   const known = pts.filter((p): p is { s: StateKey; v: number } => p.v !== null).map((p) => x(p.v));
@@ -95,13 +93,14 @@ function TraitTrack({ trait, t, lo, hi, league }: { trait: Trait; t: Totals; lo:
         <span key={s} className="absolute top-[3px] h-3.5 w-3.5 -translate-x-1/2 rounded-full ring-2 ring-white" style={{ left: `${x(v)}%`, background: STATE_FILL[s] }} />
       ))}
       {league && ORDER.map((s) => (
-        <span key={`l${s}`} className="absolute top-[24px] h-2 w-2 -translate-x-1/2 rounded-full border-2 bg-white" style={{ left: `${x(trait.league(s))}%`, borderColor: STATE_FILL[s] }} />
+        <span key={`l${s}`} className="absolute top-[24px] h-2 w-2 -translate-x-1/2 rounded-full border-2 bg-white" style={{ left: `${x(trait.get(league.st[s]) ?? 0)}%`, borderColor: STATE_FILL[s] }} />
       ))}
     </div>
   );
 }
 
 export function StateShift({ a, b }: { a: Totals; b?: Totals | null }) {
+  const league = useLab().league.all;
   const samples: { key: "A" | "B"; t: Totals }[] = [{ key: "A", t: a }, ...(b ? [{ key: "B" as const, t: b }] : [])];
   return (
     <div className="flex flex-col gap-3 rounded-row bg-white p-4 sm:p-5">
@@ -114,9 +113,8 @@ export function StateShift({ a, b }: { a: Totals; b?: Totals | null }) {
       <ul className="flex flex-col">
         {TRAITS.map((trait) => {
           const all = [
-            ...samples.flatMap(({ t }) => ORDER.map((s) => trait.get(t.st[s]))).filter((v): v is number => v !== null),
-            ...ORDER.map(trait.league),
-          ];
+            ...[...samples.map(({ t }) => t), league].flatMap((t) => ORDER.map((s) => trait.get(t.st[s]))),
+          ].filter((v): v is number => v !== null);
           const lo = Math.min(trait.range[0], ...all);
           const hi = Math.max(trait.range[1], ...all);
           return (
@@ -126,7 +124,7 @@ export function StateShift({ a, b }: { a: Totals; b?: Totals | null }) {
                 <p className="text-[12px] text-slate">{trait.note}</p>
               </div>
               <div className="flex flex-col gap-1">
-                {samples.map(({ key, t }, i) => <TraitTrack key={key} trait={trait} t={t} lo={lo} hi={hi} league={i === samples.length - 1} />)}
+                {samples.map(({ key, t }, i) => <TraitTrack key={key} trait={trait} t={t} lo={lo} hi={hi} league={i === samples.length - 1 ? league : null} />)}
               </div>
               <div className="flex flex-col gap-1">
                 {samples.map(({ key, t }) => (
@@ -146,7 +144,7 @@ export function StateShift({ a, b }: { a: Totals; b?: Totals | null }) {
                   {ORDER.map((s) => (
                     <div key={s} className="flex items-center justify-end gap-1">
                       <dt className={s === ORDER[0] ? "" : "sr-only"}>Liga<span className="sr-only"> {STATE_LABEL[s]}</span></dt>
-                      <dd>{trait.f(trait.league(s))}</dd>
+                      <dd>{trait.f(trait.get(league.st[s]) ?? 0)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -162,18 +160,10 @@ export function StateShift({ a, b }: { a: Totals; b?: Totals | null }) {
 
 // ─── 5.8 the match, minute by minute ────────────────────────────────────────
 
-function leagueAhead(m: number): number {
-  const pts = LEAGUE_AHEAD_AT;
-  const i = pts.findIndex(([x]) => x >= m);
-  if (i < 0) return pts[pts.length - 1][1];
-  if (i === 0) return pts[0][1];
-  const [[x0, y0], [x1, y1]] = [pts[i - 1], pts[i]];
-  return y0 + ((y1 - y0) * (m - x0)) / (x1 - x0);
-}
-
 const LAST = 90;
 
 export function MinuteAreas({ matches, which }: { matches: LabMatch[]; which?: "A" | "B" }) {
+  const { aheadAt } = useLab().league;
   const [minute, setMinute] = useState(LAST);
   const n = matches.length;
   const at = Array.from({ length: LAST + 1 }, (_, m) => {
@@ -193,7 +183,7 @@ export function MinuteAreas({ matches, which }: { matches: LabMatch[]; which?: "
   };
   const w = (m: number) => share(m, "w");
   const wd = (m: number) => share(m, "w") + share(m, "d");
-  const line = (f: (m: number) => number) => `M${LEAGUE_AHEAD_AT.map(([m]) => m).concat(LAST).map((m) => `${x(m)},${y(f(m))}`).join("L")}`;
+  const line = (f: (m: number) => number) => `M${aheadAt.map((_, m) => `${x(m)},${y(f(m))}`).join("L")}`;
 
   const clamp = (m: number) => Math.max(0, Math.min(LAST, m));
   const point = (e: PointerEvent<SVGSVGElement>) => {
@@ -224,8 +214,8 @@ export function MinuteAreas({ matches, which }: { matches: LabMatch[]; which?: "
           <path d={area(w, wd)} fill={STATE_FILL.d} fillOpacity="0.55" />
           <path d={area(wd, () => 100)} fill={STATE_FILL.l} fillOpacity="0.75" />
           <g fill="none" stroke="var(--color-ink)" strokeWidth="1.5" strokeDasharray="5 4" strokeLinecap="round">
-            <path d={line(leagueAhead)} vectorEffect="non-scaling-stroke" />
-            <path d={line((m) => 100 - leagueAhead(m))} vectorEffect="non-scaling-stroke" />
+            <path d={line((m) => aheadAt[m])} vectorEffect="non-scaling-stroke" />
+            <path d={line((m) => 100 - aheadAt[m])} vectorEffect="non-scaling-stroke" />
           </g>
           <line x1={45} x2={45} y1={0} y2={100} stroke="white" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           <line x1={minute} x2={minute} y1={0} y2={100} stroke="var(--color-ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
@@ -238,7 +228,7 @@ export function MinuteAreas({ matches, which }: { matches: LabMatch[]; which?: "
         <div className="contents">
           <dt className="text-slate">Min. <span className="inline-block w-[2ch] text-right text-[18px] font-semibold text-ink">{minute}</span></dt>
           {STATES.map((s) => {
-            const lg = s === "d" ? 100 - 2 * leagueAhead(minute) : leagueAhead(minute);
+            const lg = s === "d" ? 100 - 2 * aheadAt[minute] : aheadAt[minute];
             return (
               <dd key={s} className="flex flex-wrap items-baseline gap-x-1.5">
                 <StateDot s={s} />
@@ -261,6 +251,7 @@ const FIRST_LABEL: Record<First, string> = { f: "Marca primero", a: "Encaja prim
 const RESULT_LABEL: Record<StateKey, string> = { w: "Victoria", d: "Empate", l: "Derrota" };
 
 export function FirstGoal({ matches, which }: { matches: LabMatch[]; which?: "A" | "B" }) {
+  const { firstGoal } = useLab().league;
   const count: Record<First, Record<StateKey, number>> = { f: { w: 0, d: 0, l: 0 }, a: { w: 0, d: 0, l: 0 }, none: { w: 0, d: 0, l: 0 } };
   for (const m of matches) {
     const first: First = m.goals.length === 0 ? "none" : m.goals[0].f ? "f" : "a";
@@ -305,7 +296,7 @@ export function FirstGoal({ matches, which }: { matches: LabMatch[]; which?: "A"
   const total = (f: First) => sum(Object.values(count[f]));
   const summary = firsts.map((f) => `${FIRST_LABEL[f]}, ${total(f)}: ${STATES.map((s) => `${RESULT_LABEL[s].toLowerCase()} ${count[f][s]}`).join(", ")}`).join(". ");
   /** The league rate of result `s` for this row; conceding first is scoring first seen from the other side. */
-  const league = (f: First, s: StateKey) => LEAGUE_FIRST_GOAL[f === "f" ? s : s === "w" ? "l" : s === "l" ? "w" : "d"];
+  const league = (f: First, s: StateKey) => firstGoal[f === "f" ? s : s === "w" ? "l" : s === "l" ? "w" : "d"];
 
   return (
     <figure className="flex flex-col gap-3">
@@ -361,12 +352,13 @@ export function FirstGoal({ matches, which }: { matches: LabMatch[]; which?: "A"
 // ─── 5.10 how the shots come, by scoreline ──────────────────────────────────
 
 export function ShotsByState({ a, b }: { a: Totals; b?: Totals | null }) {
+  const league = useLab().league.all;
   const samples = [{ key: "A" as const, t: a, color: A_COLOR }, ...(b ? [{ key: "B" as const, t: b, color: B_COLOR }] : [])];
   const share = (t: Totals, s: StateKey, i: number) => {
     const all = sum(t.st[s].playShots);
     return t.st[s].min >= STATE_HIDE_MIN && all > 0 ? (100 * t.st[s].playShots[i]) / all : null;
   };
-  const max = Math.max(...PLAY_TYPES.flatMap((_, i) => STATES.flatMap((s) => [LEAGUE_PLAY_BY_STATE[s][i], ...samples.map(({ t }) => share(t, s, i) ?? 0)])));
+  const max = Math.max(...PLAY_TYPES.flatMap((_, i) => STATES.flatMap((s) => [share(league, s, i) ?? 0, ...samples.map(({ t }) => share(t, s, i) ?? 0)])));
   const w = (v: number) => `${(100 * v) / max}%`;
   return (
     <div className="relative overflow-x-auto rounded-row bg-white p-4">
@@ -393,7 +385,7 @@ export function ShotsByState({ a, b }: { a: Totals; b?: Totals | null }) {
             <tr key={p} className="border-t border-chalk">
               <th className="py-1.5 text-left font-normal text-ink">{sequenceKind(p)}</th>
               {ORDER.map((s) => {
-                const lg = LEAGUE_PLAY_BY_STATE[s][i];
+                const lg = share(league, s, i) ?? 0;
                 return (
                   <td key={s} className="py-1.5 pl-5">
                     <div className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2">
@@ -418,7 +410,7 @@ export function ShotsByState({ a, b }: { a: Totals; b?: Totals | null }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-[12px] text-slate">Raya negra: La Liga con ese mismo marcador. «Ver jugadas» abrirá las jugadas de cada celda (§4.8) cuando el bloque lea datos reales.</p>
+      <p className="mt-3 text-[12px] text-slate">Raya negra: La Liga con ese mismo marcador.</p>
     </div>
   );
 }
@@ -430,12 +422,12 @@ const ownBox = (z: number[]) => sum(z.slice(1, 4));
 /** Strips 5 and 6: from x = 70 m. */
 const high = (z: number[]) => sum(z.slice(20));
 
-const DEFENCE_ROWS: { label: string; get: (s: StateTotals) => number | null; league: (k: StateKey) => number }[] = [
-  { label: "Acciones defensivas en su área", get: (s) => per90(ownBox(s.zDef), s), league: (k) => LEAGUE_BY_STATE[k].box },
-  { label: "Despejes", get: (s) => per90(s.clearances, s), league: (k) => LEAGUE_BY_STATE[k].clearances },
-  { label: "Acciones defensivas, todas", get: (s) => per90(sum(s.zDef), s), league: (k) => LEAGUE_BY_STATE[k].def },
-  { label: "Recuperaciones (con intercepciones y entradas ganadas)", get: (s) => per90(sum(s.zRecov), s), league: (k) => LEAGUE_BY_STATE[k].recov },
-  { label: "Recuperaciones en el último tercio", get: (s) => per90(high(s.zRecov), s), league: (k) => LEAGUE_BY_STATE[k].highRecov },
+const DEFENCE_ROWS: { label: string; get: (s: StateTotals) => number | null }[] = [
+  { label: "Acciones defensivas en su área", get: (s) => per90(ownBox(s.zDef), s) },
+  { label: "Despejes", get: (s) => per90(s.clearances, s) },
+  { label: "Acciones defensivas, todas", get: (s) => per90(sum(s.zDef), s) },
+  { label: "Recuperaciones (con intercepciones y entradas ganadas)", get: (s) => per90(sum(s.zRecov), s) },
+  { label: "Recuperaciones en el último tercio", get: (s) => per90(high(s.zRecov), s) },
 ];
 
 type DefView = "def" | "recov";
@@ -445,6 +437,7 @@ const DEF_VIEW: Record<DefView, { label: string; noun: string; zones: (s: StateT
 };
 
 export function DefenceByState({ a, b }: { a: Totals; b?: Totals | null }) {
+  const league = useLab().league.all;
   const [view, setView] = useState<DefView>("def");
   const v = DEF_VIEW[view];
   const samples = [{ key: "A" as const, t: a, color: A_COLOR }, ...(b ? [{ key: "B" as const, t: b, color: B_COLOR }] : [])];
@@ -516,7 +509,7 @@ export function DefenceByState({ a, b }: { a: Totals; b?: Totals | null }) {
                       const x = r.get(t.st[s]);
                       return <span key={key} className="ml-2 font-medium" style={{ color: b ? color : t.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : "var(--color-ink)" }}>{b && <span className="sr-only">Muestra {key} </span>}{x === null ? "—" : dec(x, 1)}</span>;
                     })}
-                    <span className="ml-2 text-[12px] text-slate">liga {dec(r.league(s), 1)}</span>
+                    <span className="ml-2 text-[12px] text-slate">liga {dec(r.get(league.st[s]) ?? 0, 1)}</span>
                   </td>
                 ))}
               </tr>
