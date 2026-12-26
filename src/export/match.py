@@ -845,6 +845,13 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
     # The chain list first: the map rows point into it (`s`).
     sequences = _sequences(sequence_rows, sequence_events)
     s = chain_index(sequences)
+    # The 1-2 action chains of the sequence lab's plays, in a list of their
+    # own: `s` indexes `sequences` and must not move.
+    short_rows = db.fetch_short_chains(conn, match_id, team_id, SEQUENCE_MIN_EVENTS)
+    short_chains = _sequences(short_rows, db.fetch_sequence_events(
+        conn, match_id, team_id, [row["sequence_id"] for row in short_rows]))
+    for chain in short_chains:
+        del chain["rank"], chain["points"]
 
     payload = {
         "match": _match_block(match, stats, season, team_cfg),
@@ -872,6 +879,7 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
             s,
         ),
         "sequences": sequences,
+        "short_chains": short_chains,
         "players": _players(db.fetch_match_players(conn, match_id), home_id),
     }
 

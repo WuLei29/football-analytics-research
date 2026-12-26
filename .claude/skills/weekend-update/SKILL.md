@@ -202,7 +202,8 @@ first appearances); the rest shows up as changed `table.json`, `manifest.json`,
 overview, squad and player files. Expect ~99 modified + a handful of new files
 for a normal weekend.
 
-Export player and match files in the same run (they share `sequence_id`).
+Export player, match and plays files in the same run (they share `sequence_id`;
+the full run does it). `league/{season}/plays.bin` changes every time.
 If the `.tmp` rename fails with WinError 5, OneDrive holds the file: wait and
 re-run. Review `git diff --stat web/public/data`: new match files plus changed
 `manifest.json`, `table.json`, overview and squad files; unexpected churn in old

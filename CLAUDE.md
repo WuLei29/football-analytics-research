@@ -206,6 +206,7 @@ src/
     squad.py player.py            #   screen 03: squad.json + players/{id}.json (per match, filterable)
     player_percentiles.py         #   screen-03 percentile ranking (pure; site gate)
     crests.py                     #   web/resources/crests -> public/brand/crests (trim, 128 px); not part of the export run
+    plays.py                      #   the sequence lab: every club's plays as zones (plays.bin); run with `match`
     lab.py lab_totals.py          #   the Laboratorio: additive sums per club and match, set-piece chains (WEB_DATA §10c)
     player_photos.py              #   web/resources/players -> public/players/{player_id}.jpg; not part of the export run
 sql/
@@ -414,8 +415,8 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   `GK CB RB LB MID AM W ST` (`role_group`, AM = midfielder with ≥ 30% of
   touches in the final third), ranked by `src/export/player_percentiles.py`
   from `PLAYER_SPINE` + `gold.percentile_metrics`. Its other open decisions
-  are in README-PLAYER "Open decisions" (defaults applied). `src/export/sequences.py`
-  is specified (WEB_DATA §10), not implemented. Plan: `md/WEB_PLAN.md`;
+  are in README-PLAYER "Open decisions" (defaults applied). The sequence lab's
+  files are `src/export/plays.py` (WEB_DATA §10). Plan: `md/WEB_PLAN.md`;
   contract: `md/WEB_DATA.md`.
 - **Weekend run**: full order above → `python -m src.silver.events.sequences` →
   `python -m src.gold.build_gold` → gates (`GOLD_LAYER.md §9.5`) →
@@ -425,5 +426,5 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
 
 ### Future Scope
 - Segunda Division (zero schema changes needed)
-- Screens 04–05 of the site still open: the sequence lab and the comparison
+- Screen 04, the sequence lab: demo at `/demo/secuencias`, awaiting the author's review; then its route, the nav, and a set-piece selector (`md/SEQUENCE_LAB.md` §7, §8). Screen 05, the comparison, still open
 - Sequence & phase clustering (unsupervised ML): proposal and roadmaps in `md/SEQUENCE_CLUSTERING.md`

@@ -555,6 +555,9 @@ export interface MatchSequence {
   actions: MatchSequenceAction[];
 }
 
+/** A 1-2 action chain of a play the sequence lab lists (WEB_DATA §7.3). */
+export type MatchShortChain = Omit<MatchSequence, "rank" | "points">;
+
 /** One of the four player boxes, both teams, six rows each. */
 export interface MatchPlayerBox {
   key: string;
@@ -581,6 +584,8 @@ export interface MatchFile extends Envelope {
   progression: MatchProgression[];
   defence: MatchDefence;
   sequences: MatchSequence[];
+  /** Apart from `sequences`, whose order the maps' `s` indexes. */
+  short_chains?: MatchShortChain[];
   players: MatchPlayerBox[];
 }
 

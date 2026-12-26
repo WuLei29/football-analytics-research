@@ -10,6 +10,16 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 24 Dec 2026 — The sequence lab, demo
+
+`/demo/secuencias` (`SEQUENCE_LAB.md`): draw a play on zones, filter it, see
+Espanyol's plays and the 20 clubs on the same search. New export step `plays`
+(81,719 plays, 810 KB for 2025/26) and `short_chains` in the match files; the
+other blocks of the 55 match files are unchanged. Measured: how often a club
+follows a path is a trait (split-half 0.85 on 9 zones, 3 steps), how those
+plays end is mostly luck (0.15), so only frequency is ranked in general. The
+JSON writer now refuses NaN.
+
 ## 24 Dec 2026 — Lab: coaches, and no verdict on the noisy metrics
 
 The 18 metrics with split-half reliability under 0.3 print without rank or

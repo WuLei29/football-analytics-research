@@ -14,9 +14,10 @@ use the `new-viz` skill.
   (`web/AGENTS.md`).
 - **Static export, data at build time.** Pages are server components that read
   `public/data/*.json` through `lib/data/load.ts`. No fetching, no client-side
-  aggregation. Keep client components as small as possible. **Two exceptions.**
+  aggregation. Keep client components as small as possible. **Three exceptions.**
   The lab sums a sample's matches in the browser (`lib/lab/data.ts`, WEB_DATA
-  §10c). Screen 03's match filter (16 Oct 2026): KPIs are summed from per-match
+  §10c). The sequence lab searches every club's plays (`lib/sequence-lab/`,
+  WEB_DATA §10). Screen 03's match filter (16 Oct 2026): KPIs are summed from per-match
   parts (`lib/data/playerFilter.ts`, mirrored and checked in
   `src/export/player.py`), and filtered sequences fetch their match files.
 - **One visual world: Pizarra** (since 24 Oct 2026; the design handoff is

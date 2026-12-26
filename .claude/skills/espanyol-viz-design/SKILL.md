@@ -118,6 +118,8 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `match/MatchMap` | One event map: `mode` = `shots` (circles, area = xG, fill by outcome, rival outline) / `progression` (pass solid, carry dotted, failed faint) / `defence` (diamonds filled won / outline lost, type pills, average line); readout card; opens the chain through `SequenceLink` | 02, /demo |
 | `player/EventMap` | Screen 03's eight modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on the spot; a shot draws its possession | landing |
+| `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | /demo/secuencias |
+| `sequence-lab/LeagueComparison` | 20 club bars with the league mean as a line, rank only when it is stable | /demo/secuencias |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |
 | `matches/MatchShots` | Static shot pitch (one labelled image) | match list |
 | `landing/Thumbs`, `landing/XgStroke` | Small real drawings for index rows | landing, match list |

@@ -1,0 +1,432 @@
+{
+  "action_columns": [
+    "start",
+    "end",
+    "tags"
+  ],
+  "actions": 232375,
+  "bin_version": 1,
+  "clubs": [
+    {
+      "abbr": "ALA",
+      "color": "#055e42",
+      "crest": "/brand/crests/ala.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 383.9,
+        "away_losing": 312.6,
+        "away_winning": 95.2,
+        "home_drawing": 480.3,
+        "home_losing": 108.5,
+        "home_winning": 305.7
+      },
+      "name": "Alavés",
+      "team_id": 1
+    },
+    {
+      "abbr": "ATH",
+      "color": "#ff0302",
+      "crest": "/brand/crests/ath.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 352.2,
+        "away_losing": 213.0,
+        "away_winning": 222.1,
+        "home_drawing": 459.9,
+        "home_losing": 186.0,
+        "home_winning": 234.3
+      },
+      "name": "Athletic",
+      "team_id": 2
+    },
+    {
+      "abbr": "ATM",
+      "color": "#e81422",
+      "crest": "/brand/crests/atm.png",
+      "matches_away": 10,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 427.3,
+        "away_losing": 120.1,
+        "away_winning": 433.4,
+        "home_drawing": 440.9,
+        "home_losing": 52.2,
+        "home_winning": 298.8
+      },
+      "name": "Atlético",
+      "team_id": 3
+    },
+    {
+      "abbr": "BAR",
+      "color": "#a50044",
+      "crest": "/brand/crests/bar.png",
+      "matches_away": 8,
+      "matches_home": 10,
+      "minutes": {
+        "away_drawing": 160.1,
+        "away_losing": 38.9,
+        "away_winning": 595.4,
+        "home_drawing": 212.2,
+        "home_losing": 98.4,
+        "home_winning": 672.2
+      },
+      "name": "Barcelona",
+      "team_id": 4
+    },
+    {
+      "abbr": "BET",
+      "color": "#047c24",
+      "crest": "/brand/crests/bet.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 517.3,
+        "away_losing": 145.2,
+        "away_winning": 232.7,
+        "home_drawing": 395.7,
+        "home_losing": 138.3,
+        "home_winning": 253.8
+      },
+      "name": "Betis",
+      "team_id": 5
+    },
+    {
+      "abbr": "CEL",
+      "color": "#e5254e",
+      "crest": "/brand/crests/cel.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 478.7,
+        "away_losing": 237.8,
+        "away_winning": 62.7,
+        "home_drawing": 443.3,
+        "home_losing": 228.2,
+        "home_winning": 196.9
+      },
+      "name": "Celta",
+      "team_id": 6
+    },
+    {
+      "abbr": "ELC",
+      "color": "#2e7d32",
+      "crest": "/brand/crests/elc.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 403.7,
+        "away_losing": 267.9,
+        "away_winning": 208.7,
+        "home_drawing": 415.4,
+        "home_losing": 356.4
+      },
+      "name": "Elche",
+      "team_id": 7
+    },
+    {
+      "abbr": "ESP",
+      "color": "#123e8c",
+      "crest": "/brand/crests/esp.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 312.3,
+        "away_losing": 221.5,
+        "away_winning": 348.5,
+        "home_drawing": 504.4,
+        "home_losing": 118.9,
+        "home_winning": 164.2
+      },
+      "name": "Espanyol",
+      "team_id": 8
+    },
+    {
+      "abbr": "GET",
+      "color": "#c43a2f",
+      "crest": "/brand/crests/get.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 398.0,
+        "away_losing": 388.1,
+        "home_drawing": 559.1,
+        "home_losing": 218.3,
+        "home_winning": 117.0
+      },
+      "name": "Getafe",
+      "team_id": 9
+    },
+    {
+      "abbr": "LEV",
+      "color": "#8e1b3e",
+      "crest": "/brand/crests/lev.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 546.5,
+        "away_losing": 325.4,
+        "home_drawing": 260.8,
+        "home_losing": 285.9,
+        "home_winning": 261.4
+      },
+      "name": "Levante",
+      "team_id": 11
+    },
+    {
+      "abbr": "OSA",
+      "color": "#d30a29",
+      "crest": "/brand/crests/osa.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 269.6,
+        "away_losing": 428.6,
+        "away_winning": 79.3,
+        "home_drawing": 352.3,
+        "home_losing": 168.2,
+        "home_winning": 352.0
+      },
+      "name": "Osasuna",
+      "team_id": 13
+    },
+    {
+      "abbr": "RAY",
+      "color": "#eb3c34",
+      "crest": "/brand/crests/ray.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 341.6,
+        "away_losing": 310.7,
+        "away_winning": 133.9,
+        "home_drawing": 285.6,
+        "home_losing": 249.3,
+        "home_winning": 367.7
+      },
+      "name": "Rayo",
+      "team_id": 15
+    },
+    {
+      "abbr": "RMA",
+      "color": "#532c53",
+      "crest": "/brand/crests/rma.png",
+      "matches_away": 10,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 514.6,
+        "away_losing": 67.2,
+        "away_winning": 397.6,
+        "home_drawing": 248.5,
+        "home_losing": 138.0,
+        "home_winning": 387.3
+      },
+      "name": "Real Madrid",
+      "team_id": 16
+    },
+    {
+      "abbr": "RSO",
+      "color": "#d87722",
+      "crest": "/brand/crests/rso.png",
+      "matches_away": 9,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 301.6,
+        "away_losing": 361.0,
+        "away_winning": 216.9,
+        "home_drawing": 397.7,
+        "home_losing": 152.9,
+        "home_winning": 319.7
+      },
+      "name": "Real Sociedad",
+      "team_id": 17
+    },
+    {
+      "abbr": "SEV",
+      "color": "#bf2a37",
+      "crest": "/brand/crests/sev.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 324.7,
+        "away_losing": 92.6,
+        "away_winning": 377.3,
+        "home_drawing": 408.1,
+        "home_losing": 236.5,
+        "home_winning": 250.9
+      },
+      "name": "Sevilla",
+      "team_id": 18
+    },
+    {
+      "abbr": "VAL",
+      "color": "#e96c08",
+      "crest": "/brand/crests/val.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 481.8,
+        "away_losing": 139.7,
+        "away_winning": 159.2,
+        "home_drawing": 521.8,
+        "home_losing": 330.1,
+        "home_winning": 36.5
+      },
+      "name": "Valencia",
+      "team_id": 19
+    },
+    {
+      "abbr": "VIL",
+      "color": "#a68400",
+      "crest": "/brand/crests/vil.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 406.1,
+        "away_losing": 230.4,
+        "away_winning": 261.3,
+        "home_drawing": 464.6,
+        "home_losing": 97.0,
+        "home_winning": 211.0
+      },
+      "name": "Villarreal",
+      "team_id": 20
+    },
+    {
+      "abbr": "DEP",
+      "color": "#57175e",
+      "crest": "/brand/crests/dep.png",
+      "matches_away": 8,
+      "matches_home": 9,
+      "minutes": {
+        "away_drawing": 467.1,
+        "away_losing": 240.6,
+        "away_winning": 69.8,
+        "home_drawing": 349.4,
+        "home_losing": 285.7,
+        "home_winning": 235.0
+      },
+      "name": "Deportivo",
+      "team_id": 76
+    },
+    {
+      "abbr": "MAL",
+      "color": "#a74b55",
+      "crest": "/brand/crests/mal.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 400.6,
+        "away_losing": 415.4,
+        "away_winning": 65.4,
+        "home_drawing": 294.2,
+        "home_losing": 433.9,
+        "home_winning": 55.7
+      },
+      "name": "Málaga",
+      "team_id": 77
+    },
+    {
+      "abbr": "RAC",
+      "color": "#00703c",
+      "crest": "/brand/crests/rac.png",
+      "matches_away": 9,
+      "matches_home": 8,
+      "minutes": {
+        "away_drawing": 319.8,
+        "away_losing": 445.9,
+        "away_winning": 118.2,
+        "home_drawing": 313.4,
+        "home_losing": 194.8,
+        "home_winning": 282.6
+      },
+      "name": "Santander",
+      "team_id": 78
+    }
+  ],
+  "generated_at": "2026-12-24T17:22:53Z",
+  "kinds": [
+    "pass",
+    "carry",
+    "take_on",
+    "shot",
+    "regain"
+  ],
+  "outcomes": [
+    "goal",
+    "shot_saved",
+    "shot_blocked",
+    "shot_off_target",
+    "shot_woodwork",
+    "corner_won",
+    "foul_won",
+    "offside",
+    "ball_out",
+    "keeper_collected",
+    "corner_conceded",
+    "foul_committed",
+    "period_end",
+    "interrupted",
+    "retained",
+    "turnover"
+  ],
+  "phases": [
+    "buildup",
+    "fast_buildup",
+    "midblock",
+    "fast_midblock",
+    "attacking",
+    "fast_attacking",
+    "set_piece",
+    "counter_attack",
+    "high_transition",
+    "direct_long",
+    "direct_fk_pk"
+  ],
+  "play_columns": [
+    "actions",
+    "club",
+    "type",
+    "outcome",
+    "flags",
+    "phases_lo",
+    "phases_hi",
+    "xg_lo",
+    "xg_hi",
+    "shots",
+    "goals"
+  ],
+  "plays": 36681,
+  "schema_version": 2,
+  "season": {
+    "label": "2026/2027",
+    "slug": "2026-27"
+  },
+  "states": [
+    "losing",
+    "drawing",
+    "winning"
+  ],
+  "tags": [
+    "long",
+    "cross",
+    "through",
+    "switch",
+    "pull_back"
+  ],
+  "types": [
+    "penalty",
+    "direct_free_kick",
+    "corner",
+    "free_kick",
+    "throw_in",
+    "counter_attack",
+    "high_regain",
+    "direct_long",
+    "direct_attack",
+    "positional",
+    "no_arrival"
+  ],
+  "xg_scale": 10000
+}

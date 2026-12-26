@@ -29,7 +29,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, lab, league_table, manifest, match, overview, player, squad, vaep
+from . import db, lab, league_table, manifest, match, overview, player, plays, squad, vaep
 from .player_percentiles import player_kpi_bands, player_percentiles
 from .config import DEFAULT_OUT, EXPORT_TEAMS
 from .io import Writer
@@ -38,10 +38,10 @@ from .seasons import load_seasons
 log = logging.getLogger("export")
 
 # Order matters only for readability of the log; the files are independent.
-STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep", "lab"]
+STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep", "lab", "plays"]
 
-# Specified in WEB_DATA.md §10 but not yet implemented (§14 item 1).
-PLANNED_STEPS = ["sequences"]
+# Specified in WEB_DATA.md but not yet implemented.
+PLANNED_STEPS: list[str] = []
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -189,6 +189,12 @@ def main(argv: list[str] | None = None) -> int:
         # The rest of the lab: every club's sums, once per season.
         if "lab" in steps:
             lab.build(conn, writer, load_seasons(conn), generated_at)
+
+        # The sequence lab. Its rows point into the match files by
+        # sequence_id, so run it together with the match step.
+        if "plays" in steps:
+            for season in seasons:
+                plays.build(conn, writer, EXPORT_TEAMS, season, generated_at)
     finally:
         conn.close()
 

@@ -18,6 +18,8 @@ export const routes = {
   labDemo: () => "/demo/laboratorio",
   labDemoTeam: () => "/demo/laboratorio/equipo",
   labDemoCompare: () => "/demo/laboratorio/comparar",
+  /** The sequence lab under review (md/SEQUENCE_LAB.md §7). */
+  sequencesDemo: () => "/demo/secuencias",
   /** The landing for a chosen season; `/` is the home season's. */
   landing: (team: string, season: string) => `/${team}/inicio/${season}`,
   /** Screen 01 — season overview. Phase 5a. */

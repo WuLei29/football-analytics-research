@@ -759,6 +759,21 @@ ORDER BY s.xt DESC NULLS LAST, s.start_minute, s.start_second, s.start_event_id
 """
 
 
+# The chains below the floor that belong to a play the sequence lab lists
+# (PLAY_IN_LAB), so that a play can be drawn without a hole.
+SHORT_CHAINS_SQL = SEQUENCES_SQL.replace(
+    "s.event_count >= %(min_events)s",
+    "s.event_count < %(min_events)s AND (p.event_count >= 2 OR p.shot_count > 0)",
+)
+
+
+def fetch_short_chains(conn, match_id: int, team_id: int, min_events: int
+                       ) -> list[dict[str, Any]]:
+    return _rows(conn, SHORT_CHAINS_SQL, {
+        "match_id": match_id, "team_id": team_id, "min_events": min_events,
+    })
+
+
 def fetch_sequences(conn, match_id: int, team_id: int, min_events: int
                     ) -> list[dict[str, Any]]:
     """All of the match's sequences above the event floor, best xT first."""
@@ -1578,3 +1593,115 @@ def fetch_lab_set_pieces(conn, cs_id: int, team_id: int, types: list[str]
                          ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     params = {"cs_id": cs_id, "team_id": team_id, "types": types}
     return _rows(conn, LAB_SET_PIECES_SQL, params), _rows(conn, LAB_SET_PIECE_EVENTS_SQL, params)
+
+
+# ---------------------------------------------------------------------------
+# The sequence lab (md/SEQUENCE_LAB.md §6): every club's plays
+#
+# A play is in when it has 2+ actions or a shot: a one-touch play has no
+# path to search, but a penalty or a direct free kick is one action, and
+# leaving it out would lose its goal.
+# ---------------------------------------------------------------------------
+
+PLAY_IN_LAB = "(p.event_count >= 2 OR p.shot_count > 0)"
+
+PLAY_PHASES = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attacking",
+               "fast_attacking", "set_piece", "counter_attack", "high_transition",
+               "direct_long", "direct_fk_pk"]
+
+PLAYS_SQL = f"""
+SELECT p.play_id, p.match_id, p.team_id, p.is_home, p.period, p.start_minute,
+       p.start_second, p.duration_seconds, p.event_count, p.play_type, p.outcome,
+       p.shot_count, p.goal_count, p.xg_play, p.xt, p.vaep,
+       f.start_goals_for - f.start_goals_against AS goal_diff,
+       {", ".join(f"h.has_{k}" for k in PLAY_PHASES)}
+FROM gold.plays p
+JOIN gold.sequences f ON f.sequence_id = p.play_id
+JOIN (SELECT play_id, {", ".join(f"bool_or(has_{k}) AS has_{k}" for k in PLAY_PHASES)}
+      FROM gold.sequences WHERE competition_season_id = %(cs_id)s
+      GROUP BY play_id) h ON h.play_id = p.play_id
+WHERE p.competition_season_id = %(cs_id)s AND {PLAY_IN_LAB}
+ORDER BY p.play_id
+"""
+
+# The team's own actions. An own goal is logged as its scorer's 'Goal' and is
+# no shot of the play; a lost tackle did not win the ball.
+PLAY_EVENTS_SQL = f"""
+SELECT s.play_id, e.event_type,
+       gold.zone_id(e.x, e.y)         AS zone,
+       gold.zone_id(e.end_x, e.end_y) AS end_zone,
+       COALESCE(pms.position_group = 'GK', FALSE) AS is_gk,
+       e.event_type IN ('Pass', 'Offside Pass') AND COALESCE({_has(1)}, FALSE)   AS long,
+       e.event_type IN ('Pass', 'Offside Pass') AND COALESCE({_has(2)}, FALSE)   AS cross,
+       e.event_type IN ('Pass', 'Offside Pass') AND COALESCE({_has(4)}, FALSE)   AS through,
+       e.event_type IN ('Pass', 'Offside Pass') AND COALESCE({_has(196)}, FALSE) AS switch,
+       e.event_type IN ('Pass', 'Offside Pass') AND COALESCE({_has(195)}, FALSE) AS pull_back
+FROM gold.plays p
+JOIN gold.sequences s ON s.play_id = p.play_id
+JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = p.team_id
+LEFT JOIN gold.player_match_stats pms
+       ON pms.match_id = e.match_id AND pms.player_id = e.player_id
+WHERE p.competition_season_id = %(cs_id)s AND {PLAY_IN_LAB}
+  AND e.x IS NOT NULL
+  AND (e.event_type IN ('Pass', 'Offside Pass', 'Carry', 'Take On', 'Miss',
+                        'Attempt Saved', 'Post', 'Ball recovery', 'Interception')
+       OR (e.event_type = 'Tackle' AND e.outcome = 'success')
+       OR (e.event_type = 'Goal' AND NOT COALESCE({_has(28)}, FALSE)))
+ORDER BY s.play_id, e.json_index, e.event_id
+"""
+
+
+def fetch_lab_plays(conn, cs_id: int) -> dict[str, Any]:
+    params = {"cs_id": cs_id}
+    return {"plays": _frame(conn, PLAYS_SQL, params),
+            "events": _frame(conn, PLAY_EVENTS_SQL, params)}
+
+
+def fetch_play_totals(conn, cs_id: int) -> list[dict[str, Any]]:
+    """What the exported plays must add up to: gold.plays with no filter."""
+    return _rows(conn, """
+        SELECT team_id, sum(shot_count) AS shot_count, sum(goal_count) AS goal_count,
+               sum(xg_play) AS xg_play
+        FROM gold.plays WHERE competition_season_id = %(cs_id)s
+        GROUP BY team_id ORDER BY team_id""", {"cs_id": cs_id})
+
+
+def fetch_play_clubs(conn, cs_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, """
+        SELECT tms.team_id, t.short_name, t.abbreviation AS abbr,
+               count(*) FILTER (WHERE tms.is_home)     AS matches_home,
+               count(*) FILTER (WHERE NOT tms.is_home) AS matches_away
+        FROM gold.team_match_stats tms JOIN silver.teams t USING (team_id)
+        WHERE tms.competition_season_id = %(cs_id)s
+        GROUP BY 1, 2, 3 ORDER BY tms.team_id""", {"cs_id": cs_id})
+
+
+def fetch_play_minutes(conn, cs_id: int) -> list[dict[str, Any]]:
+    """Minutes by venue and scoreline: the scoreline filter's denominator."""
+    return _rows(conn, """
+        SELECT g.team_id, g.is_home, g.score_state, sum(g.duration_sec) / 60.0 AS minutes
+        FROM gold.team_game_states g JOIN silver.matches m USING (match_id)
+        WHERE m.competition_season_id = %(cs_id)s
+        GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""", {"cs_id": cs_id})
+
+
+def fetch_play_chains(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, f"""
+        SELECT s.play_id, s.sequence_id
+        FROM gold.sequences s JOIN gold.plays p USING (play_id)
+        WHERE p.competition_season_id = %(cs_id)s AND p.team_id = %(team_id)s
+          AND {PLAY_IN_LAB}
+        ORDER BY s.play_id, s.play_chain_number""", {"cs_id": cs_id, "team_id": team_id})
+
+
+def fetch_play_actors(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
+    """Who touched the ball in each play, in order, one row per action."""
+    return _rows(conn, f"""
+        SELECT s.play_id, e.player_id, COALESCE(pl.match_name, e.player_name) AS name
+        FROM gold.plays p
+        JOIN gold.sequences s ON s.play_id = p.play_id
+        JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = p.team_id
+        LEFT JOIN silver.players pl ON pl.player_id = e.player_id
+        WHERE p.competition_season_id = %(cs_id)s AND p.team_id = %(team_id)s
+          AND e.player_id IS NOT NULL AND {PLAY_IN_LAB}
+        ORDER BY s.play_id, e.json_index, e.event_id""", {"cs_id": cs_id, "team_id": team_id})

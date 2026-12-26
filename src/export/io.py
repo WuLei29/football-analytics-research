@@ -109,6 +109,8 @@ class Writer:
             indent=None if compact else 2,
             separators=(",", ":") if compact else None,
             sort_keys=True,
+            # NaN is not JSON: a browser refuses the whole file.
+            allow_nan=False,
         )
         size = len(body.encode("utf-8"))
         self.written.append((rel_path, size))
@@ -122,6 +124,18 @@ class Writer:
         # leaves half a JSON file in web/public/ (§11).
         tmp = target.with_suffix(target.suffix + ".tmp")
         tmp.write_text(body, encoding="utf-8")
+        os.replace(tmp, target)
+
+    def write_bytes(self, rel_path: str, body: bytes) -> None:
+        """A binary file, no envelope: its version and layout ship in the JSON
+        beside it (the sequence lab's `plays.bin`)."""
+        self.written.append((rel_path, len(body)))
+        if self.dry_run:
+            return
+        target = self.root / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(body)
         os.replace(tmp, target)
 
     def report(self) -> None:

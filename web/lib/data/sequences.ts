@@ -62,7 +62,7 @@ export interface SequenceEntry {
 }
 
 
-export function sequenceEntry(s: Omit<MatchSequence, "rank">, context?: string): SequenceEntry {
+export function sequenceEntry(s: Omit<MatchSequence, "rank" | "points">, context?: string): SequenceEntry {
   return {
     sequence_id: s.sequence_id,
     primary_phase: s.primary_phase ?? "chaotic",

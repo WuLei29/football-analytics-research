@@ -1415,3 +1415,135 @@ export const player = {
     "Jugador ficticio: todos los números de esta página salen de datos " +
     "inventados y deterministas, no de la base de datos.",
 } as const;
+
+/* --------------------------------------------------------------------------
+ * The sequence lab (screen 04, md/SEQUENCE_LAB.md)
+ * ------------------------------------------------------------------------ */
+
+const BOARD_THIRDS = ["Tercio propio", "Tercio medio", "Último tercio"];
+const BOARD_LANES = ["banda derecha", "centro", "banda izquierda"];
+
+export const sequenceLab = {
+  title: "Laboratorio de secuencias",
+  heading: { plain: "Dibuja una jugada, ", accent: "mira cuántas veces la hace" },
+  dek:
+    "Marca zonas en la pizarra, en orden, y di qué pasa en cada una. Debajo salen " +
+    "las jugadas del Espanyol que siguen ese camino y cuánto lo hace cada equipo de La Liga.",
+  loading: "Cargando las jugadas de la temporada…",
+  error: "No se pudieron cargar las jugadas de esta temporada.",
+  season: "Temporada",
+  presetsLabel: "Ejemplos",
+  presets: {
+    keeper: "Portero en largo y descarga",
+    wing: "Salida por banda y centro",
+    regain: "Robo alto y tiro",
+  },
+
+  board: "Pizarra",
+  boardPitch: "Pizarra: el Espanyol ataca hacia la derecha",
+  boardHint: "Flechas para moverte, Intro para marcar la zona, Retroceso para quitar el último paso.",
+  gridLabel: "División del campo",
+  grids: { 3: "Tercios", 9: "9 zonas", 30: "30 zonas" } as Record<number, string>,
+  thirdName: (col: number) => BOARD_THIRDS[col],
+  /** A cell of the 3 or 9 grid; the 30 use `zoneName`. */
+  cellName: (grid: number, col: number, row: number) =>
+    grid === 3 ? BOARD_THIRDS[col] : `${BOARD_THIRDS[col]} · ${BOARD_LANES[row]}`,
+  cellInSteps: (steps: number[]) => (steps.length ? `, en el paso ${steps.join(" y ")}` : ""),
+  attack: "Ataque",
+  empty: "Toca una zona para empezar.",
+  full: (max: number) => `Máximo ${max} pasos. Elige uno para cambiar sus zonas.`,
+  adding: "Toca otra zona para añadir un paso.",
+  editing: (n: number) => `Editando el paso ${n}: toca zonas para añadirlas o quitarlas.`,
+  steps: "Pasos",
+  step: (n: number) => `Paso ${n}`,
+  zones: (n: number) => `${n} zonas`,
+  editStep: (n: number) => `Editar las zonas del paso ${n}`,
+  doneStep: "Listo",
+  editZones: "Zonas",
+  removeStep: (n: number) => `Quitar el paso ${n}`,
+  actionOf: (n: number) => `Acción del paso ${n}`,
+  anyAction: "Cualquier acción",
+  actions: {
+    pass: "Pase",
+    long: "Pase largo",
+    cross: "Centro",
+    through: "Pase en profundidad",
+    switch: "Cambio de juego",
+    pull_back: "Pase de la muerte",
+    carry: "Conducción",
+    take_on: "Regate",
+    shot: "Tiro",
+    regain: "Recuperación",
+  } as Record<string, string>,
+  keeper: "Portero",
+  keeperOf: (n: number) => `El paso ${n} lo hace el portero`,
+  options: {
+    consecutive: ["Consecutivos", "Sin otro pase, regate o tiro entre un paso y el siguiente"],
+    fromStart: ["Desde el inicio", "El primer paso es como empieza la jugada"],
+    mirror: ["Cualquier banda", "Vale también la misma jugada por el otro lado"],
+  } as Record<"consecutive" | "fromStart" | "mirror", [string, string]>,
+  clearBoard: "Borrar la pizarra",
+
+  filters: "Filtros",
+  filterNames: {
+    types: "Tipo de jugada",
+    phases: "Fases del juego",
+    endings: "Cómo acaba",
+    contains: "Incluye",
+    thirds: "Empieza en",
+    venue: "Campo",
+    state: "Marcador",
+    players: "Jugadores",
+    matches: "Partidos",
+  },
+  endings: { goal: "Gol", shot: "Tiro", corner_won: "Córner a favor", foul_won: "Falta a favor", loss: "Pérdida" } as Record<string, string>,
+  contains: {
+    cross: "Un centro",
+    long: "Un pase largo",
+    through: "Un pase en profundidad",
+    switch: "Un cambio de juego",
+    pull_back: "Un pase de la muerte",
+    box: "Llega al área",
+  } as Record<string, string>,
+  venues: { home: "En casa", away: "Fuera" } as Record<string, string>,
+  states: { winning: "Ganando", drawing: "Empatando", losing: "Perdiendo" } as Record<string, string>,
+  matchOption: (matchday: number, opponent: string, home: boolean) => `J${matchday} · ${opponent} (${home ? "L" : "V"})`,
+  removeFilter: (name: string) => `Quitar el filtro ${name}`,
+  clearFilters: "Quitar filtros",
+
+  results: "Lo que hace el Espanyol",
+  found: (n: string) => (n === "1" ? "1 jugada encontrada" : `${n} jugadas encontradas`),
+  figures: {
+    plays: "Jugadas",
+    perMatch: "Por partido",
+    per90: "Por 90 min",
+    shot: "Acaban con tiro",
+    goals: "Goles",
+    xg: "xG por jugada",
+  },
+
+  selector: "Las jugadas",
+  selectorDek: (shown: string, total: string, metric: string) =>
+    shown === total ? `Todas, ordenadas por ${metric}. Elige una para verla en el campo.` : `Las ${shown} con más ${metric} de ${total}. Elige una para verla en el campo.`,
+  none: "Ninguna jugada del Espanyol sigue este camino. Quita un paso, añade zonas o usa una división más grande.",
+  playLoading: "Cargando la jugada…",
+  playError: "No se pudo cargar esta jugada.",
+
+  league: "Comparado con La Liga",
+  metricLabel: "Qué se compara",
+  metrics: { frequency: "Frecuencia", shot: "% con tiro", xg: "xG por jugada" } as Record<string, string>,
+  unit: {
+    match: "veces por partido",
+    state: (state: string) => `veces por cada 90 minutos ${state.toLowerCase()}`,
+    shot: "de las jugadas encontradas acaban con tiro",
+    xg: "xG por jugada encontrada",
+  },
+  rank: (rank: number, of: number) => `${rank}.º de ${of}`,
+  mean: (value: string) => `Media de la liga: ${value}`,
+  tooFew:
+    "Pocas jugadas para comparar: con tan pocas, el orden de los equipos cambia de una mitad de la temporada a la otra.",
+  mostlyLuck:
+    "Sin puesto: con este número de jugadas, las diferencias entre equipos son sobre todo azar. La frecuencia sí es comparable.",
+  ownOnly: "Los filtros de jugadores y partidos solo valen para el Espanyol; aquí no se aplican, tampoco a él.",
+  noPlays: "sin jugadas",
+} as const;
