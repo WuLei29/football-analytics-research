@@ -29,6 +29,7 @@ export function VizDefs() {
         {/* PassFlows: a fixed-size head in pitch units, so a busy flow gets a
             thicker shaft but not a bigger head (12 Nov 2026). */}
         <Arrowhead id="viz-arrow-flow" fill="var(--color-team)" size={2.1} />
+        <Arrowhead id="viz-arrow-flow-b" fill="var(--color-sample-b)" size={2.1} />
       </defs>
     </svg>
   );

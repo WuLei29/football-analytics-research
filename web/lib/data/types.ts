@@ -1257,6 +1257,45 @@ export interface LabSetPiece {
   end?: [number, number];
 }
 
+/** One shot of the club (own goals are not shots): blocks 1.14 and 4.8. */
+export interface LabShot {
+  /** `gold.plays.play_id`: its chain is in `lab-set-pieces.json` or `lab-open-plays.json`, by `type`. */
+  play: string;
+  /** The tipo de jugada of the play. */
+  type: string;
+  minute: number;
+  player_id: number;
+  name: string;
+  x: number;
+  y: number;
+  xg: number;
+  outcome: string;
+  body_part: string;
+}
+
+/** One counter-attack of the club (`play_type`), block 3.4. */
+export interface LabCounter {
+  id: string;
+  minute: number;
+  second: number;
+  /** Who is on the ball first and last. */
+  starter: string | null;
+  finisher: string | null;
+  duration: number;
+  shots: number;
+  xg: number;
+  goals: number;
+  xt: number;
+}
+
+/** Aerial duels in the rival's box from the club's own delivered set pieces, block 4.8. */
+export interface LabAerials {
+  player_id: number;
+  name: string;
+  won: number;
+  total: number;
+}
+
 export interface LabMatchRow {
   match_id: number;
   matchday: number;
@@ -1268,6 +1307,11 @@ export interface LabMatchRow {
   goals: { m: number; f: boolean }[];
   net: LabNetwork;
   set_pieces: LabSetPiece[];
+  shots: LabShot[];
+  counters: LabCounter[];
+  aerials: LabAerials[];
+  /** Completed open-play passes by pair of zones, flat: from, to, passes, from, to, passes… */
+  flows: number[];
   t: LabTotals;
 }
 
@@ -1287,6 +1331,8 @@ export interface LabLeague {
   ahead_at: number[];
   /** Results of the club that scores first. */
   first_goal: Record<"w" | "d" | "l", number>;
+  /** `LabMatchRow.flows` over every club and match of the season. */
+  flows: number[];
 }
 
 export interface LabCalendarPoint {
@@ -1308,7 +1354,10 @@ export interface TeamLab extends Envelope {
   periods: { label: string; from: LabCalendarPoint; to: LabCalendarPoint }[];
 }
 
-export interface LabSetPieceChain {
+/** A drawn play of `lab-set-pieces.json` or `lab-open-plays.json`. */
+export interface LabChain {
+  /** Open plays only: a set piece starts as its type says. */
+  start_kind?: string | null;
   outcome: string;
   end_action: string | null;
   duration: number;
@@ -1317,6 +1366,6 @@ export interface LabSetPieceChain {
   actions: MatchSequence["actions"];
 }
 
-export interface LabSetPieceChains extends Envelope {
-  chains: Record<string, LabSetPieceChain>;
+export interface LabChains extends Envelope {
+  chains: Record<string, LabChain>;
 }

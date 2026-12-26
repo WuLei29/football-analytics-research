@@ -165,6 +165,11 @@ export interface LabMatch {
   net: LabNetwork;
   /** Every set piece of the match, both teams: blocks 4.3, 4.6 and 4.7. */
   setPieces: SpPlay[];
+  shots: LabMatchRow["shots"];
+  counters: LabMatchRow["counters"];
+  aerials: LabMatchRow["aerials"];
+  /** Zone pairs, flat triples; `sumFlows` reads them. */
+  flows: number[];
   t: Totals;
 }
 
@@ -183,6 +188,7 @@ function openMatch(season: string, m: LabMatchRow): LabMatch {
   return {
     id: String(m.match_id), matchId: m.match_id, season, md: m.matchday, opp: m.opponent, home: m.is_home,
     gf, ga, xg, xga, pts, xp, goals: m.goals, net: m.net, t: m.t,
+    shots: m.shots, counters: m.counters, aerials: m.aerials, flows: m.flows,
     setPieces: m.set_pieces.map((p) => {
       if (!p.side || !p.end) return { ...p, zone: null };
       const { u, d } = nearFrame(p.side, p.end[0], p.end[1]);
@@ -214,6 +220,8 @@ export interface League {
   aheadAt: number[];
   /** Results of the club that scores first, %. */
   firstGoal: Record<StateKey, number>;
+  /** Passes between zones, all clubs: the usual share of each pair (block 1.5). */
+  flows: ZoneFlows;
 }
 
 /** The club the lab is about; the rest of `clubs` are who it is ranked against. */
@@ -232,6 +240,7 @@ export function leagueOf(lab: Lab, seasons: string[]): League {
   return {
     clubs: [...clubs.values()],
     all: sumBags([...clubs.values()].map((c) => c.t)),
+    flows: sumFlows(parts),
     aheadAt: parts[0].ahead_at.map((_, m) => (100 * parts.reduce((s, p) => s + p.ahead_at[m], 0)) / played),
     firstGoal: { w: (100 * firsts.w) / scored, d: (100 * firsts.d) / scored, l: (100 * firsts.l) / scored },
   };
@@ -258,6 +267,32 @@ const sumBags = (bags: Totals[]) => bags.slice(1).reduce((acc, t) => add(acc as 
 export function sumTotals(matches: LabMatch[]): Totals | null {
   return matches.length ? sumBags(matches.map((m) => m.t)) : null;
 }
+
+// ─── passes between zones (block 1.5) ───────────────────────────────────────
+
+export interface ZoneFlows {
+  /** Keyed "from-to", zone_ids of gold.pitch_zones. */
+  pairs: Map<string, { from: number; to: number; n: number }>;
+  total: number;
+}
+
+export function sumFlows(parts: { flows: number[] }[]): ZoneFlows {
+  const pairs: ZoneFlows["pairs"] = new Map();
+  let total = 0;
+  for (const { flows } of parts) {
+    for (let i = 0; i < flows.length; i += 3) {
+      const [from, to, n] = [flows[i], flows[i + 1], flows[i + 2]];
+      const seen = pairs.get(`${from}-${to}`);
+      if (seen) seen.n += n;
+      else pairs.set(`${from}-${to}`, { from, to, n });
+      total += n;
+    }
+  }
+  return { pairs, total };
+}
+
+/** A match in the lists of plays: "2025/26 J9 · Oviedo (F)". */
+export const matchContext = (m: LabMatch) => `${seasonLabel(m.season)} J${m.md} · ${m.opp} (${m.home ? "C" : "F"})`;
 
 // ─── corners of a sample (blocks 4.3 and 4.6) ───────────────────────────────
 

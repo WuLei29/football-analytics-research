@@ -259,6 +259,9 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   empty note says so. Median ~12 arrows over Espanyol's 50 matches, max 35.
   A split by half was rejected: changes happen mid-half; a time window
   (before / after a sub) is the honest future variant.
+- Lab variant (block 1.5, `lab/SampleBlocks`): horizontal, the 30 busiest pairs
+  per match or the 30 above La Liga's share; `maxPasses` puts two samples on
+  one scale, `arrow` gives sample B its head.
 
 **Crosses** (planned)
 - Q: from where does he cross, and where do the crosses land?

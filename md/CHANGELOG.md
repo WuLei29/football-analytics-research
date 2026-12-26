@@ -10,6 +10,15 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 26 Dec 2026 — Lab: the last four placeholders
+
+1.5 pass flows, 1.14 shot map, 3.4 counter-attack catalogue and 4.8 finishers,
+on real data in both modes (`DATA_LAB.md` §9.4). `lab.json` 678 → 891 KB (new
+per-match keys `shots`, `counters`, `aerials`, `flows`; every earlier value
+unchanged), new `{season}/lab-open-plays.json` (662 and 346 KB, fetched on
+demand). Checked: 480 and 208 shots, as in the 1.13 sums; 110 counter-attacks,
+17 with a shot. The list and card of 4.7 moved to `lab/PlayParts.tsx`.
+
 ## 24 Dec 2026 — The sequence lab, demo
 
 `/demo/secuencias` (`SEQUENCE_LAB.md`): draw a play on zones, filter it, see

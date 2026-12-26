@@ -1553,46 +1553,119 @@ def fetch_formation_slots(conn) -> list[dict[str, Any]]:
         ORDER BY team_formation, formation_position""")
 
 
-# Every set-piece play of one club's matches, both sides, with its header.
-LAB_SET_PIECES_SQL = """
+# The two sets of plays the lab draws one by one: every set piece of the club's
+# matches, both sides; and the club's own open-play plays that end in a shot or
+# are a counter-attack (blocks 1.14 and 3.4). They never overlap.
+LAB_SET_PIECE_PLAYS = """%(team_id)s IN (p.team_id, p.opponent_team_id)
+  AND p.play_type = ANY(%(types)s)"""
+LAB_OPEN_PLAYS = """p.team_id = %(team_id)s AND NOT p.play_type = ANY(%(types)s)
+  AND (p.shot_count > 0 OR p.play_type = 'counter_attack')"""
+
+LAB_PLAY_HEADERS_SQL = """
 SELECT p.play_id, p.match_id, p.team_id, p.play_type, p.period,
        p.start_minute, p.start_second, p.duration_seconds,
-       p.shot_count, p.goal_count, p.xg, p.xt, p.vaep, p.outcome
+       p.shot_count, p.goal_count, p.xg, p.xt, p.vaep, p.outcome, p.start_trigger
 FROM gold.plays p
-WHERE p.competition_season_id = %(cs_id)s
-  AND %(team_id)s IN (p.team_id, p.opponent_team_id)
-  AND p.play_type = ANY(%(types)s)
+WHERE p.competition_season_id = %(cs_id)s AND {plays}
 ORDER BY p.match_id, p.period, p.start_minute, p.start_second, p.play_id
 """
 
 # The same columns as SEQUENCE_EVENTS_SQL, so match._actions reads them.
-LAB_SET_PIECE_EVENTS_SQL = """
+LAB_PLAY_EVENTS_SQL = """
 SELECT s.play_id, e.sequence_id, e.event_id, e.json_index, e.event_type,
        e.minute, e.second, e.x, e.y, e.end_x, e.end_y, e.outcome, e.spadl_result_id,
        e.player_id, e.xg, e.goal_mouth_y,
-       COALESCE(p.short_last_name, p.last_name)   AS surname,
+       COALESCE(pl.short_last_name, pl.last_name) AS surname,
        COALESCE(e.jersey_number, ml.shirt_number) AS shirt_number,
        COALESCE(ARRAY(SELECT (q ->> 'qualifierId')::int
                       FROM jsonb_array_elements(e.raw_data -> 'qualifier') q),
                 ARRAY[]::int[])                    AS qualifier_ids
-FROM gold.plays pl
-JOIN gold.sequences s ON s.play_id = pl.play_id
-JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = pl.team_id
-LEFT JOIN silver.players p ON p.player_id = e.player_id
+FROM gold.plays p
+JOIN gold.sequences s ON s.play_id = p.play_id
+JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = p.team_id
+LEFT JOIN silver.players pl ON pl.player_id = e.player_id
 LEFT JOIN silver.match_lineups ml
        ON ml.match_id = e.match_id AND ml.player_id = e.player_id
-WHERE pl.competition_season_id = %(cs_id)s
-  AND %(team_id)s IN (pl.team_id, pl.opponent_team_id)
-  AND pl.play_type = ANY(%(types)s)
+WHERE p.competition_season_id = %(cs_id)s AND {plays}
   AND e.x IS NOT NULL
 ORDER BY s.play_id, e.json_index, e.event_id
 """
 
 
-def fetch_lab_set_pieces(conn, cs_id: int, team_id: int, types: list[str]
-                         ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    params = {"cs_id": cs_id, "team_id": team_id, "types": types}
-    return _rows(conn, LAB_SET_PIECES_SQL, params), _rows(conn, LAB_SET_PIECE_EVENTS_SQL, params)
+def fetch_lab_drawn_plays(conn, cs_id: int, team_id: int, set_pieces: list[str], which: str
+                          ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(headers, their events) of LAB_SET_PIECE_PLAYS or LAB_OPEN_PLAYS."""
+    params = {"cs_id": cs_id, "team_id": team_id, "types": set_pieces}
+    return tuple(_rows(conn, sql.replace("{plays}", which), params)
+                 for sql in (LAB_PLAY_HEADERS_SQL, LAB_PLAY_EVENTS_SQL))
+
+
+# Blocks 1.14 and 4.8: the club's shots, own goals out. The columns
+# match._shot_outcome and match._body_part read, plus the play.
+LAB_SHOTS_SQL = f"""
+SELECT e.match_id, s.play_id, p.play_type, e.player_id,
+       COALESCE(pl.match_name, e.player_name) AS player_name,
+       e.minute, e.event_type, e.x, e.y, e.xg,
+       {_has(82)} AS blocked, {_has(15)} AS headed,
+       {_has(20)} AS right_foot, {_has(72)} AS left_foot
+FROM silver.events e
+JOIN silver.matches m USING (match_id)
+JOIN gold.sequences s ON s.sequence_id = e.sequence_id
+JOIN gold.plays p ON p.play_id = s.play_id
+LEFT JOIN silver.players pl ON pl.player_id = e.player_id
+WHERE m.competition_season_id = %(cs_id)s AND e.team_id = %(team_id)s
+  AND m.status = 'completed'
+  AND e.event_type IN ('Goal', 'Attempt Saved', 'Miss', 'Post')
+  AND NOT COALESCE({_has(28)}, FALSE)
+ORDER BY e.match_id, e.json_index, e.event_id
+"""
+
+
+def fetch_lab_shots(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, LAB_SHOTS_SQL, {"cs_id": cs_id, "team_id": team_id})
+
+
+# Block 4.8: aerial duels in the rival's box from our own set pieces. A lost
+# duel belongs to no sequence of ours, so both results are tied to the play by
+# the clock: from the restart to %(after)s s past the play's end.
+LAB_BOX_AERIALS_SQL = """
+SELECT e.match_id, e.player_id, COALESCE(pl.match_name, e.player_name) AS player_name,
+       count(*) FILTER (WHERE e.outcome = 'success') AS won, count(*) AS total
+FROM silver.events e
+JOIN silver.matches m USING (match_id)
+LEFT JOIN silver.players pl ON pl.player_id = e.player_id
+WHERE m.competition_season_id = %(cs_id)s AND e.team_id = %(team_id)s
+  AND m.status = 'completed' AND e.event_type = 'Aerial' AND gold.in_box(e.x, e.y)
+  AND EXISTS (
+      SELECT 1 FROM gold.plays p
+      WHERE p.match_id = e.match_id AND p.team_id = e.team_id AND p.period = e.period
+        AND p.play_type = ANY(%(types)s)
+        AND e.minute * 60 + e.second - (p.start_minute * 60 + p.start_second)
+            BETWEEN 0 AND p.duration_seconds + %(after)s)
+GROUP BY 1, 2, 3
+ORDER BY 1, 2
+"""
+
+
+def fetch_lab_box_aerials(conn, cs_id: int, team_id: int, types: list[str], after: int
+                          ) -> list[dict[str, Any]]:
+    return _rows(conn, LAB_BOX_AERIALS_SQL,
+                 {"cs_id": cs_id, "team_id": team_id, "types": types, "after": after})
+
+
+# Block 1.5: PASS_FLOWS_SQL for a whole season, every club (the league mark).
+LAB_PASS_FLOWS_SQL = """
+SELECT pr.match_id, pr.team_id, gold.zone_id(pr.pass_x, pr.pass_y) AS from_zone,
+       pr.rx_zone_id AS to_zone, count(*) AS n
+FROM gold.pass_receptions pr
+WHERE pr.competition_season_id = %(cs_id)s AND pr.restart IS NULL
+GROUP BY 1, 2, 3, 4
+ORDER BY 1, 2, 3, 4
+"""
+
+
+def fetch_lab_pass_flows(conn, cs_id: int):
+    return _frame(conn, LAB_PASS_FLOWS_SQL, {"cs_id": cs_id})
 
 
 # ---------------------------------------------------------------------------

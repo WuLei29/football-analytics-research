@@ -17,7 +17,7 @@
  *     arrows walk them, a white readout under the maps gives every number.
  *   `SetPieceExplorer` (4.7) — every set piece of the sample, filtered by
  *     type, for / against, side, swing, zone and result, as a list; the
- *     chosen one drawn with the site's `ChainCard`.
+ *     chosen one drawn with the site's `ChainCard` (list and card: PlayParts).
  * Props: the sample's matches; `f` (for or against) and the ink; the explorer
  *        takes sample B too, behind its own A / B switch.
  * Data:  `LabMatch.setPieces` (`lib/lab/data.ts`): one row per set-piece play
@@ -39,21 +39,20 @@
  * the shot arrowhead (a shared marker) stays team ink.
  */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { dec, num, pct } from "@/lib/format";
-import type { SequenceEntry } from "@/lib/data/sequences";
-import type { LabSetPieceChain, LabSetPieceChains } from "@/lib/data/types";
 import { sequenceEnding } from "@/lib/labels";
 import {
-  CORNER_ZONE_RECT, CORNER_ZONES, cornerSummary, fromNearFrame, seasonLabel, SP_TYPES,
+  CORNER_ZONE_RECT, CORNER_ZONES, cornerSummary, fromNearFrame, matchContext, SP_TYPES,
   type CornerSide, type CornerSideSummary, type CornerZone, type LabMatch, type SpCell, type SpPlay, type SpType, type Swing,
 } from "@/lib/lab/data";
 import { CORNER_SIDE_LABEL, CORNER_ZONE_LABEL, SP_LABEL, SWING_LABEL } from "@/lib/lab/metrics";
 import { project, projectRect } from "@/lib/viz/pitch";
 
-import { ChainCard } from "@/components/sequences/SequenceParts";
 import { Pitch, PitchLines } from "@/components/viz/Pitch";
+
+import { Pills, PlayCard, PlayList, useChain, type PlayRef } from "./PlayParts";
 
 /** The box and a little beyond it, in the vertical pitch's units (goal at the top): the zone maps reach 30 m, the deliveries 25. */
 const BOX_VIEWBOX = "-1.5 -3 71 33.5";
@@ -356,82 +355,7 @@ export function CornerZones({ matches, f, color }: { matches: LabMatch[]; f: boo
 
 // ─── 4.7: the set-piece explorer ────────────────────────────────────────────
 
-type Chains = LabSetPieceChains["chains"];
-
-/** One promise per season file for the whole visit. */
-const chainFiles = new Map<string, Promise<Chains>>();
-
-function loadChains(team: string, season: string): Promise<Chains> {
-  const url = `/data/teams/${team}/${season}/lab-set-pieces.json`;
-  let pending = chainFiles.get(url);
-  if (!pending) {
-    pending = fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`${url}: ${r.status}`);
-      return (r.json() as Promise<LabSetPieceChains>).then((f) => f.chains);
-    });
-    // A failed fetch is not cached: the next selection retries it.
-    pending.catch(() => chainFiles.delete(url));
-    chainFiles.set(url, pending);
-  }
-  return pending;
-}
-
-/** The chain of one set piece: undefined while its file loads, null if it cannot be read. */
-function useChain(team: string, season: string | null, id: string | null): LabSetPieceChain | null | undefined {
-  const [got, setGot] = useState<{ season: string; chains: Chains | null } | null>(null);
-  useEffect(() => {
-    if (!season) return;
-    let live = true;
-    loadChains(team, season).then(
-      (chains) => { if (live) setGot({ season, chains }); },
-      () => { if (live) setGot({ season, chains: null }); },
-    );
-    return () => { live = false; };
-  }, [team, season, id]);
-  if (!got || got.season !== season || !id) return undefined;
-  return got.chains?.[id] ?? null;
-}
-
 type Row = { p: SpPlay; m: LabMatch; context: string };
-
-function Pills<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1">
-      <span className="mr-1 text-[13px] text-slate">{label}</span>
-      {options.map(([k, l]) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          onClick={() => onChange(k)}
-          className={`rounded-pill px-3 py-1 text-[13px] font-semibold transition-colors ${value === k ? "bg-team text-white" : "bg-white text-team hover:bg-spot-deep"}`}
-        >
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function entryOf({ p, context }: Row, chain: LabSetPieceChain): SequenceEntry {
-  return {
-    sequence_id: p.id,
-    primary_phase: "set_piece",
-    kind: p.type,
-    second_play: false,
-    outcome: chain.outcome,
-    start_kind: p.type === "direct_free_kick" ? "free_kick" : p.type,
-    end_action: chain.end_action,
-    start_minute: p.minute,
-    start_second: p.second,
-    duration_s: chain.duration,
-    event_count: chain.actions.length,
-    xt: chain.xt,
-    vaep: chain.vaep,
-    actions: chain.actions,
-    context,
-  };
-}
 
 function cornerTag(p: SpPlay): string | null {
   if (p.type !== "corner" || !p.side) return null;
@@ -454,7 +378,7 @@ export function SetPieceExplorer({ team, matchesA, matchesB }: { team: string; m
 
   const all: Row[] = useMemo(
     () => matches.flatMap((m) => m.setPieces.map((p) => ({
-      p, m, context: `${seasonLabel(m.season)} J${m.md} · ${m.opp} (${m.home ? "C" : "F"})${p.f ? "" : " · en contra"}`,
+      p, m, context: `${matchContext(m)}${p.f ? "" : " · en contra"}`,
     }))),
     [matches],
   );
@@ -472,7 +396,8 @@ export function SetPieceExplorer({ team, matchesA, matchesB }: { team: string; m
       : out.sort((a, b) => a.m.season.localeCompare(b.m.season) || a.m.md - b.m.md || a.p.minute - b.p.minute);
   }, [all, type, who, corner, side, swing, zone, result, order]);
   const chosen = rows.find((r) => r.p.id === picked) ?? rows[0] ?? null;
-  const chain = useChain(team, chosen?.m.season ?? null, chosen?.p.id ?? null);
+  const play: PlayRef | null = chosen && { id: chosen.p.id, type: chosen.p.type, season: chosen.m.season, context: chosen.context };
+  const chain = useChain(team, play);
   const tot = rows.reduce((a, { p }) => ({ shots: a.shots + p.shots, xg: a.xg + p.xg, goals: a.goals + p.goals }), { shots: 0, xg: 0, goals: 0 });
   const rival = { "--color-team": "var(--color-rival)" } as CSSProperties;
 
@@ -509,47 +434,22 @@ export function SetPieceExplorer({ team, matchesA, matchesB }: { team: string; m
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="flex min-h-0 flex-col rounded-row bg-white p-3">
-          <p className="px-2 text-[14px] text-slate">
-            <span className="font-semibold text-ink">{rows.length} jugadas</span> · {shotsWord(tot.shots)} · {dec(tot.xg, 2)} xG · {goalsWord(tot.goals)}
-          </p>
-          <ul className="mt-2 flex max-h-[620px] flex-col gap-1 overflow-y-auto pr-1">
-            {rows.map((r) => {
-              const on = chosen?.p.id === r.p.id;
-              const tag = cornerTag(r.p);
-              return (
-                <li key={r.p.id}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setPicked(r.p.id)}
-                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-[12px] px-3 py-2 text-left transition-colors ${on ? "bg-spot" : "hover:bg-panel"}`}
-                  >
-                    <span className={`truncate text-[15px] font-semibold ${on ? "text-team" : ""}`}>
-                      {SP_LABEL[r.p.type]}{tag ? <span className="font-normal text-slate"> · {tag}</span> : null}
-                    </span>
-                    <span className="text-[14px] whitespace-nowrap text-slate tabular-nums">{r.p.minute}&apos;</span>
-                    <span className="truncate text-[13px] text-slate">
-                      {r.context} · {r.p.taker ?? "—"}{r.p.contact && r.p.contact !== r.p.taker ? ` → ${r.p.contact}` : ""}
-                    </span>
-                    <span className={`text-[13px] font-medium tabular-nums ${r.p.goals ? "text-good" : "text-slate"}`}>
-                      {r.p.goals ? "Gol · " : r.p.shots ? `${r.p.shots} tiro${r.p.shots > 1 ? "s" : ""} · ` : ""}{dec(r.p.xg, 2)} xG
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-            {rows.length === 0 && <li className="px-3 py-6 text-[14px] text-slate">Ninguna jugada con estos filtros.</li>}
-          </ul>
-        </div>
+        <PlayList
+          chosen={chosen?.p.id ?? null} onPick={setPicked}
+          summary={<><span className="font-semibold text-ink">{rows.length} jugadas</span> · {shotsWord(tot.shots)} · {dec(tot.xg, 2)} xG · {goalsWord(tot.goals)}</>}
+          rows={rows.map(({ p, context }) => {
+            const tag = cornerTag(p);
+            return {
+              id: p.id, clock: `${p.minute}'`, shots: p.shots, goals: p.goals, value: `${dec(p.xg, 2)} xG`,
+              title: <>{SP_LABEL[p.type]}{tag ? <span className="font-normal text-slate"> · {tag}</span> : null}</>,
+              detail: `${context} · ${p.taker ?? "—"}${p.contact && p.contact !== p.taker ? ` → ${p.contact}` : ""}`,
+            };
+          })}
+        />
         <div style={chosen && !chosen.p.f ? rival : undefined}>
-          {chosen ? (
+          {chosen && play ? (
             <>
-              {chain ? <ChainCard chain={entryOf(chosen, chain)} /> : (
-                <p role="status" className="rounded-row bg-white p-6 text-[14px] text-slate">
-                  {chain === null ? "No se ha podido cargar esta jugada. Elige otra y vuelve a ella para reintentarlo." : "Cargando la jugada…"}
-                </p>
-              )}
+              <PlayCard play={play} chain={chain} />
               <p className="mt-2 px-1 text-[13px] text-slate">
                 Lanza {chosen.p.taker ?? "—"}
                 {chosen.p.contact ? (chosen.p.contact !== chosen.p.taker ? `; primer contacto: ${chosen.p.contact}` : "") : "; el primer contacto es del rival"}

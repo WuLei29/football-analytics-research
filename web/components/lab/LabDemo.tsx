@@ -28,8 +28,7 @@
  *
  * Deviations, all deliberate for a layout demo: copy inline and in
  * `lib/lab/metrics.ts` instead of `lib/labels.ts`; no URL state; the
- * game-state filter is not in the bar (decision Q5); pass flow, pass network,
- * shot map and the sequence drill-down are marked as pending blocks.
+ * game-state filter is not in the bar (decision Q5).
  */
 
 import Link from "next/link";
@@ -55,6 +54,7 @@ import {
 } from "./LabParts";
 import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, STATE_HIDE_MIN, StateShift } from "./GameStates";
 import { Takers, ValueByAction, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
+import { CounterCatalogue, Finishers, SampleFlows, SampleShots } from "./SampleBlocks";
 import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
 
 const SMALL_SAMPLE = 5;
@@ -167,9 +167,9 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
 
           <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
           {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
-          {chapter === "posesion" && <Posesion lab={lab} msA={msA} msB={msB} />}
+          {chapter === "posesion" && <Posesion team={team} lab={lab} msA={msA} msB={msB} />}
           {chapter === "defensa" && <Defensa />}
-          {chapter === "transicion" && <Transicion />}
+          {chapter === "transicion" && <Transicion team={team} msA={msA} msB={msB} />}
           {chapter === "balon" && <BalonParado team={team} msA={msA} msB={msB} />}
           {chapter === "marcador" && <Marcador msA={msA} msB={msB} />}
           </ValueContext.Provider>
@@ -361,14 +361,6 @@ function SubHead({ title, dek }: { title: string; dek: string }) {
   );
 }
 
-function Pending({ id, title, text }: { id: string; title: string; text: string }) {
-  return (
-    <Block id={id} title={title}>
-      <div className="rounded-row border-2 border-dashed border-chalk px-5 py-8 text-center text-[14px] text-slate">{text}</div>
-    </Block>
-  );
-}
-
 /** The other clubs as points of a scatter. */
 const dots = (league: League, at: (t: Totals) => { x: number; y: number }) =>
   league.clubs.filter((c) => c.abbr !== CLUB).map((c) => ({ ...at(c.t), club: c.name, crest: c.crest }));
@@ -549,7 +541,7 @@ function HomeAway() {
 
 // ─── Posesión ───────────────────────────────────────────────────────────────
 
-function Posesion({ lab, msA, msB }: { lab: Lab; msA: LabMatch[]; msB: LabMatch[] }) {
+function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B, league } = useLab();
   const length = (t: Totals) => [
     { label: "Corto (< 15 m)", value: t.len.short },
@@ -626,8 +618,10 @@ function Posesion({ lab, msA, msB }: { lab: Lab; msA: LabMatch[]; msB: LabMatch[
         <ZoneCompare title="Origen de los pases" a={A.zPass} b={B?.zPass} layers={passLayers} allNoun="los pases" />
       </Block>
       <ValueZones />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Pending id="1.5" title="Flujos de pase" text="Pendiente de definir juntos: una flecha por zona con la dirección y longitud media de los pases que salen de ella." />
+      <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
+        <Block id="1.5" title="Flujos de pase" dek="Entre qué zonas viaja el balón en juego abierto, lo pase quien lo pase.">
+          <SampleFlows a={msA} b={B ? msB : undefined} />
+        </Block>
         <Block id="1.6" title="Red de pases de la muestra" dek="Por puesto de la alineación, no por jugador: la estructura del equipo y cuánto cambia de un partido a otro.">
           <SlotNetwork formations={lab.formations} a={msA} b={B ? msB : undefined} />
         </Block>
@@ -700,7 +694,9 @@ function Posesion({ lab, msA, msB }: { lab: Lab; msA: LabMatch[]; msB: LabMatch[
       <Block id="1.13" title="Tiros y xG por tipo de jugada" dek="Cada tiro cuenta en el tipo de la jugada en la que sale; un rechace o una segunda jugada cuenta con la jugada que continúa. xG por tiro dice qué camino da mejores ocasiones.">
         <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.playTypeShots, xg: A.playTypeXg, n: A.matches }} b={B ? { shots: B.playTypeShots, xg: B.playTypeXg, n: B.matches } : null} />
       </Block>
-      <Pending id="1.14" title="Mapa de tiros de la muestra" text="El mapa de tiros que ya existe (MatchShots), con todos los tiros de la muestra y la leyenda como filtro por tipo de jugada. Con «Ver jugadas» se abre cada posesión (§4.8)." />
+      <Block id="1.14" title="Mapa de tiros de la muestra" dek="Todos los tiros, filtrables por resultado y por tipo de jugada. Elige uno para ver la jugada que lo trae.">
+        <SampleShots team={team} a={msA} b={B ? msB : undefined} />
+      </Block>
     </div>
   );
 }
@@ -776,7 +772,7 @@ function TransitionBody({ chart, zones, rows }: { chart: ReactNode; zones: React
   );
 }
 
-function Transicion() {
+function Transicion({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B } = useLab();
   const outcome = (t: Totals) => [
     { label: "Tiro", value: t.regainOutcome.shot },
@@ -808,7 +804,9 @@ function Transicion() {
           </Block>
         </div>
         <ValueOfLosses />
-        <Pending id="3.4" title="Catálogo de contraataques" text="Los mejores contraataques de la muestra por xG, abiertos en el bloque de secuencias que ya existe (lista + pitch acción por acción)." />
+        <Block id="3.4" title="Catálogo de contraataques" dek="Todos los contraataques de la muestra, del más peligroso al menos, con la jugada dibujada.">
+          <CounterCatalogue team={team} a={msA} b={B ? msB : undefined} />
+        </Block>
       </Band>
     </div>
   );
@@ -899,9 +897,11 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
         </Block>
       </Band>
       <Band title="Cómo">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className={`grid items-start gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
           <Block id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
-          <Pending id="4.8" title="Quién remata" text="Rematadores de la muestra: tiros, xG y duelos aéreos en el área." />
+          <Block id="4.8" className="min-w-0" title="Quién remata" dek="Los que terminan las jugadas a balón parado, por xG.">
+            <Finishers a={msA} b={B ? msB : undefined} />
+          </Block>
         </div>
         <Takers />
         <Block id="4.7" title="Explorador de jugadas a balón parado" dek="Cada córner, falta y saque de banda al área de la muestra, filtrable, con la jugada dibujada.">

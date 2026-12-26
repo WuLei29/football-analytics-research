@@ -10,6 +10,8 @@
  * tap shows a `HoverCard` (the two zones, the count) and dims the rest.
  * Props: `edges` (`from`/`to` zone_ids, `n`), `origins` (zone_id, n),
  *        `minPasses`, `orientation` (vertical beside the network), `title`.
+ *        The lab (block 1.5) adds `maxPasses` (one scale for two samples),
+ *        `describe` (its counts are per match) and `arrow` (sample B's head).
  * Data:  `matches/{match_id}.json` -> `flows` (md/WEB_DATA.md §7.1): completed
  *        open-play passes from `gold.pass_receptions` (`restart IS NULL`),
  *        start zone -> pass-end zone, pairs with n >= min_passes only.
@@ -75,6 +77,12 @@ interface PassFlowsProps {
   orientation?: Orientation;
   title: string;
   className?: string;
+  /** Top of the width scale; the busiest edge when absent. */
+  maxPasses?: number;
+  /** The hover card's lines; the pass count when absent. */
+  describe?: (edge: FlowEdge) => string[];
+  /** Id of the arrowhead marker in `VizDefs`. */
+  arrow?: string;
 }
 
 const WIDTH: readonly [number, number] = [0.25, 0.95];
@@ -91,6 +99,9 @@ export function PassFlows({
   orientation = "vertical",
   title,
   className,
+  maxPasses,
+  describe = (e) => [copy.flowPasses(e.n)],
+  arrow = "viz-arrow-flow",
 }: PassFlowsProps) {
   const [hot, setHot] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState(0);
@@ -99,10 +110,10 @@ export function PassFlows({
 
   // Keyboard order and index: most passes first, ties by zone ids (stable).
   const flows = [...edges].sort((p, q) => q.n - p.n || p.from - q.from || p.to - q.to);
-  const maxN = flows.reduce((m, e) => Math.max(m, e.n), minPasses);
+  const maxN = maxPasses ?? flows.reduce((m, e) => Math.max(m, e.n), minPasses);
   // Domain starts at the threshold, so the thinnest drawn arrow is the
   // thinnest stroke. One extra pass of span keeps a flat match from dividing by 0.
-  const domain: [number, number] = [minPasses, Math.max(maxN, minPasses + 1)];
+  const domain: [number, number] = [minPasses, maxN > minPasses ? maxN : minPasses + 1];
   const width = linear(domain, WIDTH);
   const opacity = linear(domain, OPACITY);
   const maxOrigin = origins.reduce((m, o) => Math.max(m, o.n), 0);
@@ -114,7 +125,7 @@ export function PassFlows({
   const shapes = flows.map((e) => bentArrow(centre(e.from), centre(e.to)));
   const label = (i: number) => {
     const e = flows[i];
-    return { title: copy.flowTitle(zoneName(e.from), zoneName(e.to)), lines: [copy.flowPasses(e.n)] };
+    return { title: copy.flowTitle(zoneName(e.from), zoneName(e.to)), lines: describe(e) };
   };
   const active = hot !== null ? label(hot) : null;
 
@@ -213,7 +224,7 @@ export function PassFlows({
                   stroke="var(--color-team)"
                   strokeWidth={width(e.n)}
                   strokeLinecap="round"
-                  markerEnd="url(#viz-arrow-flow)"
+                  markerEnd={`url(#${arrow})`}
                 />
               </g>
             </g>
