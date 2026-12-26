@@ -275,7 +275,7 @@
         "minute": 27,
         "outcome": "won",
         "player": "Rubén Sánchez",
-        "s": 13,
+        "s": 14,
         "type": "ball_recovery",
         "x": 52.0,
         "y": 25.3
@@ -878,7 +878,7 @@
         "minute": 67,
         "outcome": "won",
         "player": "Urko González de Zárate",
-        "s": 16,
+        "s": 17,
         "type": "interception",
         "x": 41.1,
         "y": 24.9
@@ -887,7 +887,7 @@
         "minute": 67,
         "outcome": "won",
         "player": "Urko González de Zárate",
-        "s": 16,
+        "s": 17,
         "type": "ball_recovery",
         "x": 41.4,
         "y": 18.0
@@ -1682,7 +1682,7 @@
     ],
     "same_zone": 48
   },
-  "generated_at": "2026-12-24T17:17:24Z",
+  "generated_at": "2026-12-26T21:52:22Z",
   "match": {
     "away": {
       "abbr": "ATH",
@@ -1890,7 +1890,7 @@
         "period": 1
       },
       {
-        "away": 0.008,
+        "away": 0.011,
         "home": 0.094,
         "minute": 30,
         "period": 1
@@ -1944,7 +1944,7 @@
         "period": 1
       },
       {
-        "away": 0.0,
+        "away": 0.007,
         "home": 0.015,
         "minute": 39,
         "period": 1
@@ -1974,7 +1974,7 @@
         "period": 1
       },
       {
-        "away": 0.017,
+        "away": 0.016,
         "home": 0.0,
         "minute": 44,
         "period": 1
@@ -2005,7 +2005,7 @@
       },
       {
         "away": 0.001,
-        "home": 0.007,
+        "home": -0.002,
         "minute": 47,
         "period": 2
       },
@@ -2131,7 +2131,7 @@
       },
       {
         "away": 0.0,
-        "home": 0.252,
+        "home": 0.278,
         "minute": 68,
         "period": 2
       },
@@ -2286,7 +2286,7 @@
         "period": 2
       },
       {
-        "away": 0.017,
+        "away": 0.016,
         "home": 0.0,
         "minute": 94,
         "period": 2
@@ -2759,17 +2759,17 @@
         "player_id": 2358,
         "shirt_number": 22,
         "surname": "Romero",
-        "touches": 102,
-        "x": 56.3,
-        "y": 55.5
+        "touches": 103,
+        "x": 56.5,
+        "y": 55.4
       },
       {
         "player_id": 2073,
         "shirt_number": 4,
         "surname": "González de Zárate Quirós",
-        "touches": 84,
+        "touches": 85,
         "x": 47.1,
-        "y": 29.2
+        "y": 29.0
       },
       {
         "player_id": 2356,
@@ -2815,9 +2815,9 @@
         "player_id": 2366,
         "shirt_number": 8,
         "surname": "Expósito",
-        "touches": 72,
-        "x": 66.9,
-        "y": 35.6
+        "touches": 73,
+        "x": 67.2,
+        "y": 35.3
       },
       {
         "player_id": 2345,
@@ -3179,6 +3179,18 @@
     },
     {
       "completed": true,
+      "end_x": 89.4,
+      "end_y": 45.2,
+      "kind": "carry",
+      "minute": 68,
+      "player": "Carlos Romero",
+      "s": 7,
+      "x": 79.9,
+      "xt": 0.026,
+      "y": 48.4
+    },
+    {
+      "completed": true,
       "end_x": 92.4,
       "end_y": 50.0,
       "kind": "pass",
@@ -3196,7 +3208,7 @@
       "kind": "pass",
       "minute": 13,
       "player": "O. El Hilali",
-      "s": 18,
+      "s": 19,
       "x": 28.2,
       "xt": 0.019,
       "y": 10.7
@@ -3208,7 +3220,7 @@
       "kind": "pass",
       "minute": 82,
       "player": "Urko González de Zárate",
-      "s": 15,
+      "s": 16,
       "x": 60.2,
       "xt": 0.018,
       "y": 24.1
@@ -3220,7 +3232,7 @@
       "kind": "carry",
       "minute": 46,
       "player": "Antoniu Roca",
-      "s": 7,
+      "s": 13,
       "x": 69.4,
       "xt": 0.017,
       "y": 64.1
@@ -3304,7 +3316,7 @@
       "kind": "carry",
       "minute": 41,
       "player": "Carlos Romero",
-      "s": 17,
+      "s": 18,
       "x": 73.9,
       "xt": 0.014,
       "y": 65.5
@@ -3316,7 +3328,7 @@
       "kind": "pass",
       "minute": 61,
       "player": "Carlos Romero",
-      "s": 14,
+      "s": 15,
       "x": 75.0,
       "xt": 0.014,
       "y": 64.1
@@ -3352,7 +3364,7 @@
       "kind": "pass",
       "minute": 27,
       "player": "Rubén Sánchez",
-      "s": 13,
+      "s": 14,
       "x": 53.0,
       "xt": 0.013,
       "y": 26.7
@@ -3388,22 +3400,10 @@
       "kind": "pass",
       "minute": 68,
       "player": "Edu Expósito",
-      "s": 19,
+      "s": 7,
       "x": 61.2,
       "xt": 0.012,
       "y": 31.9
-    },
-    {
-      "completed": true,
-      "end_x": 102.1,
-      "end_y": 56.2,
-      "kind": "carry",
-      "minute": 61,
-      "player": "Antoniu Roca",
-      "s": 14,
-      "x": 94.5,
-      "xt": 0.012,
-      "y": 62.1
     }
   ],
   "schema_version": 2,
@@ -3509,7 +3509,7 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 54,
-      "vaep": 0.858,
+      "vaep": 0.852,
       "xg": 0.178,
       "xt": 0.233
     },
@@ -4869,552 +4869,245 @@
     {
       "actions": [
         {
-          "end_x": 15.4,
-          "end_y": 52.0,
+          "end_x": 20.4,
+          "end_y": 32.3,
           "kind": "pass",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2373,
-          "second": 1,
+          "second": 28,
           "shirt_number": 13,
           "surname": "Dmitrovic",
           "type": "pass",
-          "x": 3.0,
-          "y": 32.2
+          "x": 13.5,
+          "y": 46.4
         },
         {
-          "end_x": 24.9,
-          "end_y": 51.0,
+          "end_x": 22.6,
+          "end_y": 30.6,
           "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2360,
-          "second": 3,
-          "shirt_number": 6,
-          "surname": "Cabrera",
-          "type": "carry",
-          "x": 15.4,
-          "y": 52.0
-        },
-        {
-          "end_x": 25.1,
-          "end_y": 32.2,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2360,
-          "second": 4,
-          "shirt_number": 6,
-          "surname": "Cabrera",
-          "type": "pass",
-          "x": 24.9,
-          "y": 51.0
-        },
-        {
-          "end_x": 30.9,
-          "end_y": 33.7,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 6,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "carry",
-          "x": 25.1,
-          "y": 32.2
-        },
-        {
-          "end_x": 36.0,
-          "end_y": 45.1,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 8,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "pass",
-          "x": 30.9,
-          "y": 33.7
-        },
-        {
-          "end_x": 37.8,
-          "end_y": 45.7,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2362,
-          "second": 10,
-          "shirt_number": 10,
-          "surname": "Lozano",
-          "type": "carry",
-          "x": 36.0,
-          "y": 45.1
-        },
-        {
-          "end_x": 57.8,
-          "end_y": 66.0,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2362,
-          "second": 11,
-          "shirt_number": 10,
-          "surname": "Lozano",
-          "type": "pass",
-          "x": 37.8,
-          "y": 45.7
-        },
-        {
-          "end_x": 59.0,
-          "end_y": 65.8,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 13,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "carry",
-          "x": 57.8,
-          "y": 66.0
-        },
-        {
-          "end_x": 70.2,
-          "end_y": 45.3,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 14,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "pass",
-          "x": 59.0,
-          "y": 65.8
-        },
-        {
-          "end_x": 62.3,
-          "end_y": 45.3,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2359,
-          "second": 17,
-          "shirt_number": 9,
-          "surname": "Fernández",
-          "type": "pass",
-          "x": 70.5,
-          "y": 45.1
-        },
-        {
-          "end_x": 63.4,
-          "end_y": 45.0,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2073,
-          "second": 18,
-          "shirt_number": 4,
-          "surname": "González de Zárate Quirós",
-          "type": "carry",
-          "x": 62.3,
-          "y": 45.3
-        },
-        {
-          "end_x": 68.5,
-          "end_y": 34.1,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2073,
-          "second": 19,
-          "shirt_number": 4,
-          "surname": "González de Zárate Quirós",
-          "type": "pass",
-          "x": 63.4,
-          "y": 45.0
-        },
-        {
-          "end_x": 70.0,
-          "end_y": 34.6,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 21,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "carry",
-          "x": 68.5,
-          "y": 34.1
-        },
-        {
-          "end_x": 44.7,
-          "end_y": 14.1,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 23,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "pass",
-          "x": 70.0,
-          "y": 34.6
-        },
-        {
-          "end_x": 45.1,
-          "end_y": 9.2,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 25,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "carry",
-          "x": 44.7,
-          "y": 14.1
-        },
-        {
-          "end_x": 42.9,
-          "end_y": 25.6,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 26,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "pass",
-          "x": 45.1,
-          "y": 9.2
-        },
-        {
-          "end_x": 43.4,
-          "end_y": 14.6,
-          "kind": "pass",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2356,
           "second": 29,
           "shirt_number": 38,
           "surname": "Riedel",
-          "type": "pass",
-          "x": 42.8,
-          "y": 25.5
+          "type": "carry",
+          "x": 20.4,
+          "y": 32.3
         },
         {
-          "end_x": 38.9,
-          "end_y": 12.9,
+          "end_x": 29.5,
+          "end_y": 21.6,
+          "kind": "pass",
+          "minute": 68,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 30,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 22.6,
+          "y": 30.6
+        },
+        {
+          "end_x": 33.3,
+          "end_y": 24.1,
           "kind": "carry",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2363,
-          "second": 31,
+          "second": 32,
           "shirt_number": 23,
           "surname": "El Hilali",
           "type": "carry",
-          "x": 43.4,
-          "y": 14.6
+          "x": 29.5,
+          "y": 21.6
         },
         {
-          "end_x": 25.5,
-          "end_y": 30.9,
+          "end_x": 26.2,
+          "end_y": 32.4,
           "kind": "pass",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2363,
           "second": 33,
           "shirt_number": 23,
           "surname": "El Hilali",
           "type": "pass",
-          "x": 38.9,
-          "y": 12.9
+          "x": 33.3,
+          "y": 24.1
         },
         {
-          "end_x": 27.1,
-          "end_y": 31.3,
+          "end_x": 35.6,
+          "end_y": 31.0,
           "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2373,
-          "second": 35,
-          "shirt_number": 13,
-          "surname": "Dmitrovic",
-          "type": "carry",
-          "x": 25.5,
-          "y": 30.9
-        },
-        {
-          "end_x": 34.6,
-          "end_y": 50.2,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2373,
-          "second": 36,
-          "shirt_number": 13,
-          "surname": "Dmitrovic",
-          "type": "pass",
-          "x": 27.1,
-          "y": 31.3
-        },
-        {
-          "end_x": 37.4,
-          "end_y": 51.2,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2360,
-          "second": 38,
-          "shirt_number": 6,
-          "surname": "Cabrera",
-          "type": "carry",
-          "x": 34.6,
-          "y": 50.2
-        },
-        {
-          "end_x": 32.5,
-          "end_y": 33.7,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2360,
-          "second": 39,
-          "shirt_number": 6,
-          "surname": "Cabrera",
-          "type": "pass",
-          "x": 37.4,
-          "y": 51.2
-        },
-        {
-          "end_x": 39.6,
-          "end_y": 18.8,
-          "kind": "pass",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2356,
-          "second": 42,
+          "second": 35,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "carry",
+          "x": 26.2,
+          "y": 32.4
+        },
+        {
+          "end_x": 40.5,
+          "end_y": 18.2,
+          "kind": "pass",
+          "minute": 68,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 37,
           "shirt_number": 38,
           "surname": "Riedel",
           "type": "pass",
-          "x": 32.5,
-          "y": 33.7
+          "x": 35.6,
+          "y": 31.0
         },
         {
-          "end_x": 42.4,
-          "end_y": 25.4,
-          "kind": "pass",
-          "minute": 46,
+          "end_x": 33.4,
+          "end_y": 17.1,
+          "kind": "carry",
+          "minute": 68,
           "outcome": "success",
           "player_id": 2363,
-          "second": 44,
+          "second": 39,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "carry",
+          "x": 40.5,
+          "y": 18.2
+        },
+        {
+          "end_x": 51.8,
+          "end_y": 23.7,
+          "kind": "pass",
+          "minute": 68,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 41,
           "shirt_number": 23,
           "surname": "El Hilali",
           "type": "pass",
-          "x": 38.9,
-          "y": 19.0
+          "x": 33.4,
+          "y": 17.1
         },
         {
-          "end_x": 44.6,
-          "end_y": 25.8,
+          "end_x": 61.2,
+          "end_y": 31.9,
           "kind": "carry",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
-          "player_id": 2073,
-          "second": 45,
-          "shirt_number": 4,
-          "surname": "González de Zárate Quirós",
+          "player_id": 2366,
+          "second": 43,
+          "shirt_number": 8,
+          "surname": "Expósito",
           "type": "carry",
-          "x": 42.4,
-          "y": 25.4
+          "x": 51.8,
+          "y": 23.7
         },
         {
-          "end_x": 62.6,
-          "end_y": 65.9,
+          "end_x": 79.9,
+          "end_y": 48.4,
           "kind": "pass",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
-          "player_id": 2073,
-          "second": 45,
-          "shirt_number": 4,
-          "surname": "González de Zárate Quirós",
+          "player_id": 2366,
+          "second": 44,
+          "shirt_number": 8,
+          "surname": "Expósito",
           "type": "pass",
-          "x": 44.6,
-          "y": 25.8
+          "x": 61.2,
+          "y": 31.9
         },
         {
-          "end_x": 55.2,
-          "end_y": 65.1,
+          "end_x": 89.4,
+          "end_y": 45.2,
           "kind": "carry",
-          "minute": 46,
+          "minute": 68,
           "outcome": "success",
           "player_id": 2358,
           "second": 47,
           "shirt_number": 22,
           "surname": "Romero",
           "type": "carry",
-          "x": 62.6,
-          "y": 65.9
+          "x": 79.9,
+          "y": 48.4
         },
         {
-          "end_x": 46.8,
-          "end_y": 53.0,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
+          "end_x": 105.0,
+          "end_y": 35.1,
+          "kind": "shot",
+          "minute": 68,
+          "outcome": "fail",
           "player_id": 2358,
-          "second": 49,
+          "second": 50,
           "shirt_number": 22,
           "surname": "Romero",
-          "type": "pass",
-          "x": 55.2,
-          "y": 65.1
-        },
-        {
-          "end_x": 54.4,
-          "end_y": 46.3,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2362,
-          "second": 53,
-          "shirt_number": 10,
-          "surname": "Lozano",
-          "type": "carry",
-          "x": 46.8,
-          "y": 53.0
-        },
-        {
-          "end_x": 69.4,
-          "end_y": 64.1,
-          "kind": "pass",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2362,
-          "second": 57,
-          "shirt_number": 10,
-          "surname": "Lozano",
-          "type": "pass",
-          "x": 54.4,
-          "y": 46.3
-        },
-        {
-          "end_x": 89.4,
-          "end_y": 61.5,
-          "kind": "carry",
-          "minute": 46,
-          "outcome": "success",
-          "player_id": 2345,
-          "second": 60,
-          "shirt_number": 20,
-          "surname": "Roca",
-          "type": "carry",
-          "x": 69.4,
-          "y": 64.1
-        },
-        {
-          "end_x": 98.8,
-          "end_y": 6.9,
-          "kind": "cross",
-          "minute": 47,
-          "outcome": "success",
-          "player_id": 2345,
-          "second": 2,
-          "shirt_number": 20,
-          "surname": "Roca",
-          "type": "pass",
+          "type": "attempt_saved",
           "x": 89.4,
-          "y": 61.5
-        },
-        {
-          "end_x": 96.9,
-          "end_y": 11.1,
-          "kind": "pass",
-          "minute": 47,
-          "outcome": "success",
-          "player_id": 2354,
-          "second": 9,
-          "shirt_number": 2,
-          "surname": "Sánchez",
-          "type": "pass",
-          "x": 98.0,
-          "y": 6.9
-        },
-        {
-          "end_x": null,
-          "end_y": null,
-          "kind": "other",
-          "minute": 47,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 14,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "dispossessed",
-          "x": 98.9,
-          "y": 6.7
+          "xg": 0.031,
+          "y": 45.2
         }
       ],
-      "duration_s": 73.0,
-      "end_action": "dispossessed",
-      "ends_in_shot": false,
-      "events": 35,
+      "duration_s": 22.0,
+      "end_action": null,
+      "ends_in_shot": true,
+      "events": 13,
       "final_third_entry": true,
       "kind": "positional",
-      "minute": 46,
-      "outcome": "turnover",
-      "passes": 20,
-      "penalty_box_entry": false,
+      "minute": 68,
+      "outcome": "shot_blocked",
+      "passes": 6,
+      "penalty_box_entry": true,
       "period": 2,
       "points": [
         [
-          3.0,
-          32.2
+          13.5,
+          46.4
         ],
         [
-          59.0,
-          65.8
+          29.5,
+          21.6
         ],
         [
-          45.1,
-          9.2
+          26.2,
+          32.4
         ],
         [
-          34.6,
-          50.2
+          35.6,
+          31.0
         ],
         [
-          38.9,
-          19.0
+          40.5,
+          18.2
         ],
         [
-          55.2,
-          65.1
+          33.4,
+          17.1
         ],
         [
-          89.4,
-          61.5
+          79.9,
+          48.4
         ],
         [
-          98.9,
-          6.7
+          105.0,
+          35.1
         ]
       ],
-      "primary_phase": "midblock",
+      "primary_phase": "buildup",
       "rank": 8,
-      "second": 1,
+      "second": 28,
       "second_play": false,
-      "sequence_id": "995_home_096",
-      "start_kind": "goal_kick",
+      "sequence_id": "995_home_140",
+      "start_kind": "free_kick",
       "start_trigger": "pass",
-      "start_zone": 13,
-      "vaep": 0.031,
-      "xg": null,
-      "xt": 0.037
+      "start_zone": 14,
+      "vaep": 0.025,
+      "xg": 0.031,
+      "xt": 0.045
     },
     {
       "actions": [
@@ -6637,6 +6330,570 @@
     {
       "actions": [
         {
+          "end_x": 15.4,
+          "end_y": 52.0,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2373,
+          "second": 1,
+          "shirt_number": 13,
+          "surname": "Dmitrovic",
+          "type": "pass",
+          "x": 3.0,
+          "y": 32.2
+        },
+        {
+          "end_x": 24.9,
+          "end_y": 51.0,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2360,
+          "second": 3,
+          "shirt_number": 6,
+          "surname": "Cabrera",
+          "type": "carry",
+          "x": 15.4,
+          "y": 52.0
+        },
+        {
+          "end_x": 25.1,
+          "end_y": 32.2,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2360,
+          "second": 4,
+          "shirt_number": 6,
+          "surname": "Cabrera",
+          "type": "pass",
+          "x": 24.9,
+          "y": 51.0
+        },
+        {
+          "end_x": 30.9,
+          "end_y": 33.7,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 6,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "carry",
+          "x": 25.1,
+          "y": 32.2
+        },
+        {
+          "end_x": 36.0,
+          "end_y": 45.1,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 8,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 30.9,
+          "y": 33.7
+        },
+        {
+          "end_x": 37.8,
+          "end_y": 45.7,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2362,
+          "second": 10,
+          "shirt_number": 10,
+          "surname": "Lozano",
+          "type": "carry",
+          "x": 36.0,
+          "y": 45.1
+        },
+        {
+          "end_x": 57.8,
+          "end_y": 66.0,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2362,
+          "second": 11,
+          "shirt_number": 10,
+          "surname": "Lozano",
+          "type": "pass",
+          "x": 37.8,
+          "y": 45.7
+        },
+        {
+          "end_x": 59.0,
+          "end_y": 65.8,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 13,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "carry",
+          "x": 57.8,
+          "y": 66.0
+        },
+        {
+          "end_x": 70.2,
+          "end_y": 45.3,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 14,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 59.0,
+          "y": 65.8
+        },
+        {
+          "end_x": 62.3,
+          "end_y": 45.3,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2359,
+          "second": 17,
+          "shirt_number": 9,
+          "surname": "Fernández",
+          "type": "pass",
+          "x": 70.5,
+          "y": 45.1
+        },
+        {
+          "end_x": 63.4,
+          "end_y": 45.0,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2073,
+          "second": 18,
+          "shirt_number": 4,
+          "surname": "González de Zárate Quirós",
+          "type": "carry",
+          "x": 62.3,
+          "y": 45.3
+        },
+        {
+          "end_x": 68.5,
+          "end_y": 34.1,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2073,
+          "second": 19,
+          "shirt_number": 4,
+          "surname": "González de Zárate Quirós",
+          "type": "pass",
+          "x": 63.4,
+          "y": 45.0
+        },
+        {
+          "end_x": 70.0,
+          "end_y": 34.6,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 21,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "carry",
+          "x": 68.5,
+          "y": 34.1
+        },
+        {
+          "end_x": 44.7,
+          "end_y": 14.1,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 23,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "pass",
+          "x": 70.0,
+          "y": 34.6
+        },
+        {
+          "end_x": 45.1,
+          "end_y": 9.2,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 25,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "carry",
+          "x": 44.7,
+          "y": 14.1
+        },
+        {
+          "end_x": 42.9,
+          "end_y": 25.6,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 26,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "pass",
+          "x": 45.1,
+          "y": 9.2
+        },
+        {
+          "end_x": 43.4,
+          "end_y": 14.6,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 29,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 42.8,
+          "y": 25.5
+        },
+        {
+          "end_x": 38.9,
+          "end_y": 12.9,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 31,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "carry",
+          "x": 43.4,
+          "y": 14.6
+        },
+        {
+          "end_x": 25.5,
+          "end_y": 30.9,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 33,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "pass",
+          "x": 38.9,
+          "y": 12.9
+        },
+        {
+          "end_x": 27.1,
+          "end_y": 31.3,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2373,
+          "second": 35,
+          "shirt_number": 13,
+          "surname": "Dmitrovic",
+          "type": "carry",
+          "x": 25.5,
+          "y": 30.9
+        },
+        {
+          "end_x": 34.6,
+          "end_y": 50.2,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2373,
+          "second": 36,
+          "shirt_number": 13,
+          "surname": "Dmitrovic",
+          "type": "pass",
+          "x": 27.1,
+          "y": 31.3
+        },
+        {
+          "end_x": 37.4,
+          "end_y": 51.2,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2360,
+          "second": 38,
+          "shirt_number": 6,
+          "surname": "Cabrera",
+          "type": "carry",
+          "x": 34.6,
+          "y": 50.2
+        },
+        {
+          "end_x": 32.5,
+          "end_y": 33.7,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2360,
+          "second": 39,
+          "shirt_number": 6,
+          "surname": "Cabrera",
+          "type": "pass",
+          "x": 37.4,
+          "y": 51.2
+        },
+        {
+          "end_x": 39.6,
+          "end_y": 18.8,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 42,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 32.5,
+          "y": 33.7
+        },
+        {
+          "end_x": 42.4,
+          "end_y": 25.4,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 44,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "pass",
+          "x": 38.9,
+          "y": 19.0
+        },
+        {
+          "end_x": 44.6,
+          "end_y": 25.8,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2073,
+          "second": 45,
+          "shirt_number": 4,
+          "surname": "González de Zárate Quirós",
+          "type": "carry",
+          "x": 42.4,
+          "y": 25.4
+        },
+        {
+          "end_x": 62.6,
+          "end_y": 65.9,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2073,
+          "second": 45,
+          "shirt_number": 4,
+          "surname": "González de Zárate Quirós",
+          "type": "pass",
+          "x": 44.6,
+          "y": 25.8
+        },
+        {
+          "end_x": 55.2,
+          "end_y": 65.1,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 47,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "carry",
+          "x": 62.6,
+          "y": 65.9
+        },
+        {
+          "end_x": 46.8,
+          "end_y": 53.0,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 49,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 55.2,
+          "y": 65.1
+        },
+        {
+          "end_x": 54.4,
+          "end_y": 46.3,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2362,
+          "second": 53,
+          "shirt_number": 10,
+          "surname": "Lozano",
+          "type": "carry",
+          "x": 46.8,
+          "y": 53.0
+        },
+        {
+          "end_x": 69.4,
+          "end_y": 64.1,
+          "kind": "pass",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2362,
+          "second": 57,
+          "shirt_number": 10,
+          "surname": "Lozano",
+          "type": "pass",
+          "x": 54.4,
+          "y": 46.3
+        },
+        {
+          "end_x": 89.4,
+          "end_y": 61.5,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2345,
+          "second": 60,
+          "shirt_number": 20,
+          "surname": "Roca",
+          "type": "carry",
+          "x": 69.4,
+          "y": 64.1
+        },
+        {
+          "end_x": 98.8,
+          "end_y": 6.9,
+          "kind": "cross",
+          "minute": 47,
+          "outcome": "success",
+          "player_id": 2345,
+          "second": 2,
+          "shirt_number": 20,
+          "surname": "Roca",
+          "type": "pass",
+          "x": 89.4,
+          "y": 61.5
+        },
+        {
+          "end_x": 96.9,
+          "end_y": 11.1,
+          "kind": "pass",
+          "minute": 47,
+          "outcome": "success",
+          "player_id": 2354,
+          "second": 9,
+          "shirt_number": 2,
+          "surname": "Sánchez",
+          "type": "pass",
+          "x": 98.0,
+          "y": 6.9
+        },
+        {
+          "end_x": 98.9,
+          "end_y": 6.7,
+          "kind": "carry",
+          "minute": 47,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 12,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "carry",
+          "x": 96.9,
+          "y": 11.1
+        },
+        {
+          "end_x": null,
+          "end_y": null,
+          "kind": "other",
+          "minute": 47,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 14,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "dispossessed",
+          "x": 98.9,
+          "y": 6.7
+        }
+      ],
+      "duration_s": 73.0,
+      "end_action": "dispossessed",
+      "ends_in_shot": false,
+      "events": 36,
+      "final_third_entry": true,
+      "kind": "positional",
+      "minute": 46,
+      "outcome": "turnover",
+      "passes": 20,
+      "penalty_box_entry": false,
+      "period": 2,
+      "points": [
+        [
+          3.0,
+          32.2
+        ],
+        [
+          59.0,
+          65.8
+        ],
+        [
+          45.1,
+          9.2
+        ],
+        [
+          34.6,
+          50.2
+        ],
+        [
+          38.9,
+          19.0
+        ],
+        [
+          55.2,
+          65.1
+        ],
+        [
+          89.4,
+          61.5
+        ],
+        [
+          98.9,
+          6.7
+        ]
+      ],
+      "primary_phase": "midblock",
+      "rank": null,
+      "second": 1,
+      "second_play": false,
+      "sequence_id": "995_home_096",
+      "start_kind": "goal_kick",
+      "start_trigger": "pass",
+      "start_zone": 13,
+      "vaep": 0.024,
+      "xg": null,
+      "xt": 0.029
+    },
+    {
+      "actions": [
+        {
           "end_x": null,
           "end_y": null,
           "kind": "other",
@@ -7563,235 +7820,6 @@
       "vaep": 0.014,
       "xg": null,
       "xt": 0.02
-    },
-    {
-      "actions": [
-        {
-          "end_x": 20.4,
-          "end_y": 32.3,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2373,
-          "second": 28,
-          "shirt_number": 13,
-          "surname": "Dmitrovic",
-          "type": "pass",
-          "x": 13.5,
-          "y": 46.4
-        },
-        {
-          "end_x": 22.6,
-          "end_y": 30.6,
-          "kind": "carry",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 29,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "carry",
-          "x": 20.4,
-          "y": 32.3
-        },
-        {
-          "end_x": 29.5,
-          "end_y": 21.6,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 30,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "pass",
-          "x": 22.6,
-          "y": 30.6
-        },
-        {
-          "end_x": 33.3,
-          "end_y": 24.1,
-          "kind": "carry",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 32,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "carry",
-          "x": 29.5,
-          "y": 21.6
-        },
-        {
-          "end_x": 26.2,
-          "end_y": 32.4,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 33,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "pass",
-          "x": 33.3,
-          "y": 24.1
-        },
-        {
-          "end_x": 35.6,
-          "end_y": 31.0,
-          "kind": "carry",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 35,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "carry",
-          "x": 26.2,
-          "y": 32.4
-        },
-        {
-          "end_x": 40.5,
-          "end_y": 18.2,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 37,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "pass",
-          "x": 35.6,
-          "y": 31.0
-        },
-        {
-          "end_x": 33.4,
-          "end_y": 17.1,
-          "kind": "carry",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 39,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "carry",
-          "x": 40.5,
-          "y": 18.2
-        },
-        {
-          "end_x": 51.8,
-          "end_y": 23.7,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 41,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "pass",
-          "x": 33.4,
-          "y": 17.1
-        },
-        {
-          "end_x": 61.2,
-          "end_y": 31.9,
-          "kind": "carry",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 43,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "carry",
-          "x": 51.8,
-          "y": 23.7
-        },
-        {
-          "end_x": 79.9,
-          "end_y": 48.4,
-          "kind": "pass",
-          "minute": 68,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 44,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "pass",
-          "x": 61.2,
-          "y": 31.9
-        },
-        {
-          "end_x": 105.0,
-          "end_y": 35.1,
-          "kind": "shot",
-          "minute": 68,
-          "outcome": "fail",
-          "player_id": 2358,
-          "second": 50,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "attempt_saved",
-          "x": 89.4,
-          "xg": 0.031,
-          "y": 45.2
-        }
-      ],
-      "duration_s": 22.0,
-      "end_action": null,
-      "ends_in_shot": true,
-      "events": 12,
-      "final_third_entry": true,
-      "kind": "positional",
-      "minute": 68,
-      "outcome": "shot_blocked",
-      "passes": 6,
-      "penalty_box_entry": true,
-      "period": 2,
-      "points": [
-        [
-          13.5,
-          46.4
-        ],
-        [
-          29.5,
-          21.6
-        ],
-        [
-          26.2,
-          32.4
-        ],
-        [
-          35.6,
-          31.0
-        ],
-        [
-          40.5,
-          18.2
-        ],
-        [
-          33.4,
-          17.1
-        ],
-        [
-          89.4,
-          45.2
-        ],
-        [
-          105.0,
-          35.1
-        ]
-      ],
-      "primary_phase": "buildup",
-      "rank": null,
-      "second": 28,
-      "second_play": false,
-      "sequence_id": "995_home_140",
-      "start_kind": "free_kick",
-      "start_trigger": "pass",
-      "start_zone": 14,
-      "vaep": 0.019,
-      "xg": 0.031,
-      "xt": 0.019
     },
     {
       "actions": [
@@ -13477,7 +13505,7 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 23,
-      "vaep": -0.001,
+      "vaep": -0.0,
       "xg": null,
       "xt": 0.003
     },
@@ -20166,6 +20194,20 @@
           "y": 7.8
         },
         {
+          "end_x": 52.3,
+          "end_y": 4.5,
+          "kind": "carry",
+          "minute": 79,
+          "outcome": "success",
+          "player_id": 2073,
+          "second": 25,
+          "shirt_number": 4,
+          "surname": "González de Zárate Quirós",
+          "type": "carry",
+          "x": 50.6,
+          "y": 5.1
+        },
+        {
           "end_x": 67.7,
           "end_y": 0.0,
           "kind": "pass",
@@ -20183,7 +20225,7 @@
       "duration_s": 10.0,
       "end_action": null,
       "ends_in_shot": false,
-      "events": 7,
+      "events": 8,
       "final_third_entry": false,
       "kind": "no_arrival",
       "minute": 79,
@@ -20192,10 +20234,6 @@
       "penalty_box_entry": false,
       "period": 2,
       "points": [
-        [
-          61.4,
-          15.5
-        ],
         [
           61.4,
           15.5
@@ -20217,8 +20255,8 @@
           7.8
         ],
         [
-          52.3,
-          4.5
+          50.6,
+          5.1
         ],
         [
           67.7,
@@ -20233,7 +20271,7 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 42,
-      "vaep": 0.003,
+      "vaep": 0.002,
       "xg": null,
       "xt": -0.006
     },
@@ -21415,7 +21453,7 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 13,
-      "vaep": -0.012,
+      "vaep": -0.014,
       "xg": null,
       "xt": null
     },
@@ -23679,7 +23717,7 @@
       "outcome": "blocked",
       "play_pattern": "regular_play",
       "player_id": 2358,
-      "s": 19,
+      "s": 7,
       "shot_id": 18,
       "side": "home",
       "x": 89.4,
@@ -23824,8 +23862,8 @@
       "key": "crosses_completed"
     },
     {
-      "away": 0.976,
-      "home": 1.19,
+      "away": 0.984,
+      "home": 1.208,
       "key": "xt_created"
     },
     {
@@ -24214,7 +24252,7 @@
       {
         "cx": 9,
         "cy": 5,
-        "xt": 0.025
+        "xt": 0.051
       },
       {
         "cx": 9,
@@ -24250,6 +24288,11 @@
         "cx": 11,
         "cy": 0,
         "xt": 0.009
+      },
+      {
+        "cx": 11,
+        "cy": 1,
+        "xt": -0.009
       },
       {
         "cx": 11,
@@ -24366,7 +24409,7 @@
         "zone_id": 53
       },
       {
-        "value": 0.045,
+        "value": 0.071,
         "zone_id": 54
       },
       {
@@ -24374,7 +24417,7 @@
         "zone_id": 55
       },
       {
-        "value": 0.014,
+        "value": 0.006,
         "zone_id": 61
       },
       {

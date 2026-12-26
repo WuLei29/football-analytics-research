@@ -131,7 +131,7 @@
         "minute": 14,
         "outcome": "won",
         "player": "C. Pickel",
-        "s": 11,
+        "s": 8,
         "type": "tackle",
         "x": 39.2,
         "y": 49.5
@@ -140,7 +140,7 @@
         "minute": 14,
         "outcome": "won",
         "player": "Carlos Romero",
-        "s": 11,
+        "s": 8,
         "type": "ball_recovery",
         "x": 25.2,
         "y": 42.4
@@ -275,7 +275,7 @@
         "minute": 29,
         "outcome": "won",
         "player": "Kike García",
-        "s": 66,
+        "s": 65,
         "type": "ball_recovery",
         "x": 72.0,
         "y": 36.2
@@ -284,7 +284,7 @@
         "minute": 31,
         "outcome": "won",
         "player": "Carlos Romero",
-        "s": 10,
+        "s": 11,
         "type": "ball_recovery",
         "x": 40.3,
         "y": 63.4
@@ -932,7 +932,7 @@
         "minute": 85,
         "outcome": "won",
         "player": "O. El Hilali",
-        "s": 8,
+        "s": 9,
         "type": "blocked_pass",
         "x": 20.1,
         "y": 19.2
@@ -941,7 +941,7 @@
         "minute": 85,
         "outcome": "won",
         "player": "Roberto Fernández",
-        "s": 8,
+        "s": 9,
         "type": "ball_recovery",
         "x": 21.9,
         "y": 37.6
@@ -1150,7 +1150,7 @@
     ],
     "same_zone": 36
   },
-  "generated_at": "2026-12-24T17:17:24Z",
+  "generated_at": "2026-12-26T21:52:22Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -1245,7 +1245,7 @@
       },
       {
         "away": 0.0,
-        "home": 0.038,
+        "home": 0.042,
         "minute": 11,
         "period": 1
       },
@@ -1262,7 +1262,7 @@
         "period": 1
       },
       {
-        "away": 0.012,
+        "away": 0.018,
         "home": 0.005,
         "minute": 14,
         "period": 1
@@ -1425,7 +1425,7 @@
       },
       {
         "away": 0.0,
-        "home": -0.005,
+        "home": -0.006,
         "minute": 41,
         "period": 1
       },
@@ -1460,7 +1460,7 @@
         "period": 1
       },
       {
-        "away": 0.006,
+        "away": 0.004,
         "home": -0.003,
         "minute": 45,
         "period": 2
@@ -1479,7 +1479,7 @@
       },
       {
         "away": 0.025,
-        "home": 0.001,
+        "home": 0.0,
         "minute": 48,
         "period": 2
       },
@@ -1557,7 +1557,7 @@
       },
       {
         "away": 0.0,
-        "home": 0.048,
+        "home": 0.039,
         "minute": 61,
         "period": 2
       },
@@ -1695,13 +1695,13 @@
       },
       {
         "away": 0.0,
-        "home": 0.006,
+        "home": 0.01,
         "minute": 84,
         "period": 2
       },
       {
         "away": 0.017,
-        "home": 0.023,
+        "home": 0.04,
         "minute": 85,
         "period": 2
       },
@@ -2194,9 +2194,9 @@
         "player_id": 2358,
         "shirt_number": 22,
         "surname": "Romero",
-        "touches": 75,
-        "x": 48.0,
-        "y": 55.4
+        "touches": 76,
+        "x": 47.7,
+        "y": 55.3
       },
       {
         "player_id": 2369,
@@ -2226,9 +2226,9 @@
         "player_id": 2374,
         "shirt_number": 24,
         "surname": "Dolan",
-        "touches": 42,
-        "x": 69.9,
-        "y": 15.1
+        "touches": 44,
+        "x": 70.3,
+        "y": 14.8
       },
       {
         "player_id": 2073,
@@ -2643,7 +2643,7 @@
       "kind": "carry",
       "minute": 14,
       "player": "T. Dolan",
-      "s": 11,
+      "s": 8,
       "x": 69.0,
       "xt": 0.01,
       "y": 12.4
@@ -2722,12 +2722,24 @@
     },
     {
       "completed": true,
+      "end_x": 59.1,
+      "end_y": 33.9,
+      "kind": "carry",
+      "minute": 14,
+      "player": "Carlos Romero",
+      "s": 8,
+      "x": 25.2,
+      "xt": 0.007,
+      "y": 42.4
+    },
+    {
+      "completed": true,
       "end_x": 73.2,
       "end_y": 61.3,
       "kind": "pass",
       "minute": 85,
       "player": "Jofre Carreras",
-      "s": 8,
+      "s": 9,
       "x": 43.8,
       "xt": 0.006,
       "y": 36.2
@@ -2751,7 +2763,7 @@
       "kind": "pass",
       "minute": 45,
       "player": "O. El Hilali",
-      "s": 64,
+      "s": 66,
       "x": 46.4,
       "xt": 0.006,
       "y": 2.5
@@ -2775,7 +2787,7 @@
       "kind": "carry",
       "minute": 31,
       "player": "Carlos Romero",
-      "s": 10,
+      "s": 11,
       "x": 40.3,
       "xt": 0.006,
       "y": 63.4
@@ -2827,18 +2839,6 @@
       "x": 70.2,
       "xt": 0.006,
       "y": 8.8
-    },
-    {
-      "completed": true,
-      "end_x": 68.9,
-      "end_y": 49.4,
-      "kind": "pass",
-      "minute": 28,
-      "player": "C. Pickel",
-      "s": 28,
-      "x": 46.6,
-      "xt": 0.005,
-      "y": 50.8
     }
   ],
   "schema_version": 2,
@@ -4105,6 +4105,146 @@
           "end_x": null,
           "end_y": null,
           "kind": "other",
+          "minute": 14,
+          "outcome": "success",
+          "player_id": 2369,
+          "second": 8,
+          "shirt_number": 18,
+          "surname": "Pickel",
+          "type": "tackle",
+          "x": 39.2,
+          "y": 49.5
+        },
+        {
+          "end_x": null,
+          "end_y": null,
+          "kind": "other",
+          "minute": 14,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 10,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "ball_recovery",
+          "x": 25.2,
+          "y": 42.4
+        },
+        {
+          "end_x": 59.1,
+          "end_y": 33.9,
+          "kind": "carry",
+          "minute": 14,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 13,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "carry",
+          "x": 25.2,
+          "y": 42.4
+        },
+        {
+          "end_x": 69.0,
+          "end_y": 12.4,
+          "kind": "pass",
+          "minute": 14,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 15,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 59.1,
+          "y": 33.9
+        },
+        {
+          "end_x": 79.4,
+          "end_y": 17.0,
+          "kind": "carry",
+          "minute": 14,
+          "outcome": "success",
+          "player_id": 2374,
+          "second": 17,
+          "shirt_number": 24,
+          "surname": "Dolan",
+          "type": "carry",
+          "x": 69.0,
+          "y": 12.4
+        },
+        {
+          "end_x": 105.0,
+          "end_y": 20.3,
+          "kind": "pass",
+          "minute": 14,
+          "outcome": "fail",
+          "player_id": 2374,
+          "second": 18,
+          "shirt_number": 24,
+          "surname": "Dolan",
+          "type": "pass",
+          "x": 79.4,
+          "y": 17.0
+        }
+      ],
+      "duration_s": 10.0,
+      "end_action": null,
+      "ends_in_shot": false,
+      "events": 6,
+      "final_third_entry": true,
+      "kind": "direct_long",
+      "minute": 14,
+      "outcome": "ball_out",
+      "passes": 2,
+      "penalty_box_entry": true,
+      "period": 1,
+      "points": [
+        [
+          39.2,
+          49.5
+        ],
+        [
+          25.2,
+          42.4
+        ],
+        [
+          25.2,
+          42.4
+        ],
+        [
+          59.1,
+          33.9
+        ],
+        [
+          69.0,
+          12.4
+        ],
+        [
+          79.4,
+          17.0
+        ],
+        [
+          105.0,
+          20.3
+        ]
+      ],
+      "primary_phase": "fast_midblock",
+      "rank": 9,
+      "second": 8,
+      "second_play": false,
+      "sequence_id": "909_away_026",
+      "start_kind": "tackle",
+      "start_trigger": "tackle",
+      "start_zone": 34,
+      "vaep": 0.006,
+      "xg": null,
+      "xt": 0.018
+    },
+    {
+      "actions": [
+        {
+          "end_x": null,
+          "end_y": null,
+          "kind": "other",
           "minute": 85,
           "outcome": "success",
           "player_id": 2363,
@@ -4260,14 +4400,14 @@
         ]
       ],
       "primary_phase": "buildup",
-      "rank": 9,
+      "rank": 10,
       "second": 37,
       "second_play": false,
       "sequence_id": "909_away_131",
       "start_kind": "block",
       "start_trigger": "block",
       "start_zone": 22,
-      "vaep": 0.031,
+      "vaep": 0.036,
       "xg": null,
       "xt": 0.017
     },
@@ -4382,7 +4522,7 @@
         ]
       ],
       "primary_phase": "fast_midblock",
-      "rank": 10,
+      "rank": 11,
       "second": 7,
       "second_play": true,
       "sequence_id": "909_away_003",
@@ -4482,7 +4622,7 @@
         ]
       ],
       "primary_phase": "fast_midblock",
-      "rank": 11,
+      "rank": 12,
       "second": 34,
       "second_play": false,
       "sequence_id": "909_away_045",
@@ -4492,128 +4632,6 @@
       "vaep": 0.0,
       "xg": null,
       "xt": 0.013
-    },
-    {
-      "actions": [
-        {
-          "end_x": null,
-          "end_y": null,
-          "kind": "other",
-          "minute": 14,
-          "outcome": "success",
-          "player_id": 2369,
-          "second": 8,
-          "shirt_number": 18,
-          "surname": "Pickel",
-          "type": "tackle",
-          "x": 39.2,
-          "y": 49.5
-        },
-        {
-          "end_x": null,
-          "end_y": null,
-          "kind": "other",
-          "minute": 14,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 10,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "ball_recovery",
-          "x": 25.2,
-          "y": 42.4
-        },
-        {
-          "end_x": 69.0,
-          "end_y": 12.4,
-          "kind": "pass",
-          "minute": 14,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 15,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "pass",
-          "x": 59.1,
-          "y": 33.9
-        },
-        {
-          "end_x": 79.4,
-          "end_y": 17.0,
-          "kind": "carry",
-          "minute": 14,
-          "outcome": "success",
-          "player_id": 2374,
-          "second": 17,
-          "shirt_number": 24,
-          "surname": "Dolan",
-          "type": "carry",
-          "x": 69.0,
-          "y": 12.4
-        },
-        {
-          "end_x": 105.0,
-          "end_y": 20.3,
-          "kind": "pass",
-          "minute": 14,
-          "outcome": "fail",
-          "player_id": 2374,
-          "second": 18,
-          "shirt_number": 24,
-          "surname": "Dolan",
-          "type": "pass",
-          "x": 79.4,
-          "y": 17.0
-        }
-      ],
-      "duration_s": 10.0,
-      "end_action": null,
-      "ends_in_shot": false,
-      "events": 5,
-      "final_third_entry": true,
-      "kind": "direct_attack",
-      "minute": 14,
-      "outcome": "ball_out",
-      "passes": 2,
-      "penalty_box_entry": true,
-      "period": 1,
-      "points": [
-        [
-          39.2,
-          49.5
-        ],
-        [
-          25.2,
-          42.4
-        ],
-        [
-          59.1,
-          33.9
-        ],
-        [
-          69.0,
-          12.4
-        ],
-        [
-          79.4,
-          17.0
-        ],
-        [
-          105.0,
-          20.3
-        ]
-      ],
-      "primary_phase": "fast_midblock",
-      "rank": 12,
-      "second": 8,
-      "second_play": false,
-      "sequence_id": "909_away_026",
-      "start_kind": "tackle",
-      "start_trigger": "tackle",
-      "start_zone": 34,
-      "vaep": 0.006,
-      "xg": null,
-      "xt": 0.012
     },
     {
       "actions": [
@@ -6278,6 +6296,20 @@
           "y": 7.3
         },
         {
+          "end_x": 94.7,
+          "end_y": 6.5,
+          "kind": "carry",
+          "minute": 49,
+          "outcome": "success",
+          "player_id": 2374,
+          "second": 42,
+          "shirt_number": 24,
+          "surname": "Dolan",
+          "type": "carry",
+          "x": 91.8,
+          "y": 3.9
+        },
+        {
           "end_x": 96.5,
           "end_y": 36.7,
           "kind": "cross",
@@ -6295,7 +6327,7 @@
       "duration_s": 14.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
-      "events": 4,
+      "events": 5,
       "final_third_entry": true,
       "kind": "direct_attack",
       "minute": 49,
@@ -6317,6 +6349,10 @@
           7.3
         ],
         [
+          91.8,
+          3.9
+        ],
+        [
           94.7,
           6.5
         ],
@@ -6333,7 +6369,7 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 51,
-      "vaep": 0.039,
+      "vaep": 0.018,
       "xg": null,
       "xt": 0.007
     },
@@ -11110,262 +11146,6 @@
     {
       "actions": [
         {
-          "end_x": 71.7,
-          "end_y": 8.2,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 11,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "pass",
-          "x": 61.1,
-          "y": 19.2
-        },
-        {
-          "end_x": 43.9,
-          "end_y": 17.8,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2374,
-          "second": 16,
-          "shirt_number": 24,
-          "surname": "Dolan",
-          "type": "pass",
-          "x": 63.8,
-          "y": 16.0
-        },
-        {
-          "end_x": 46.4,
-          "end_y": 2.5,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 17,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "pass",
-          "x": 43.9,
-          "y": 17.8
-        },
-        {
-          "end_x": 68.7,
-          "end_y": 9.9,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2363,
-          "second": 19,
-          "shirt_number": 23,
-          "surname": "El Hilali",
-          "type": "pass",
-          "x": 46.4,
-          "y": 2.5
-        },
-        {
-          "end_x": 61.9,
-          "end_y": 8.8,
-          "kind": "carry",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2369,
-          "second": 21,
-          "shirt_number": 18,
-          "surname": "Pickel",
-          "type": "carry",
-          "x": 68.7,
-          "y": 9.9
-        },
-        {
-          "end_x": 37.0,
-          "end_y": 16.5,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2369,
-          "second": 23,
-          "shirt_number": 18,
-          "surname": "Pickel",
-          "type": "pass",
-          "x": 61.9,
-          "y": 8.8
-        },
-        {
-          "end_x": 14.2,
-          "end_y": 28.4,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2356,
-          "second": 25,
-          "shirt_number": 38,
-          "surname": "Riedel",
-          "type": "pass",
-          "x": 36.9,
-          "y": 16.4
-        },
-        {
-          "end_x": 26.8,
-          "end_y": 57.9,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2373,
-          "second": 29,
-          "shirt_number": 13,
-          "surname": "Dmitrovic",
-          "type": "pass",
-          "x": 13.9,
-          "y": 28.8
-        },
-        {
-          "end_x": 36.0,
-          "end_y": 60.2,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 32,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "pass",
-          "x": 26.5,
-          "y": 57.3
-        },
-        {
-          "end_x": 42.0,
-          "end_y": 64.3,
-          "kind": "carry",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 34,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "carry",
-          "x": 36.0,
-          "y": 60.2
-        },
-        {
-          "end_x": 50.9,
-          "end_y": 58.2,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 35,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "pass",
-          "x": 42.0,
-          "y": 64.3
-        },
-        {
-          "end_x": 39.9,
-          "end_y": 59.8,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2358,
-          "second": 37,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "pass",
-          "x": 50.7,
-          "y": 57.8
-        },
-        {
-          "end_x": 48.4,
-          "end_y": 63.4,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "success",
-          "player_id": 2366,
-          "second": 38,
-          "shirt_number": 8,
-          "surname": "Expósito",
-          "type": "pass",
-          "x": 39.7,
-          "y": 59.8
-        },
-        {
-          "end_x": 50.7,
-          "end_y": 59.4,
-          "kind": "pass",
-          "minute": 45,
-          "outcome": "fail",
-          "player_id": 2358,
-          "second": 39,
-          "shirt_number": 22,
-          "surname": "Romero",
-          "type": "pass",
-          "x": 48.4,
-          "y": 63.4
-        }
-      ],
-      "duration_s": 28.0,
-      "end_action": null,
-      "ends_in_shot": false,
-      "events": 14,
-      "final_third_entry": true,
-      "kind": "no_arrival",
-      "minute": 45,
-      "outcome": "foul_committed",
-      "passes": 12,
-      "penalty_box_entry": false,
-      "period": 2,
-      "points": [
-        [
-          61.1,
-          19.2
-        ],
-        [
-          43.9,
-          17.8
-        ],
-        [
-          46.4,
-          2.5
-        ],
-        [
-          68.7,
-          9.9
-        ],
-        [
-          13.9,
-          28.8
-        ],
-        [
-          26.5,
-          57.3
-        ],
-        [
-          42.0,
-          64.3
-        ],
-        [
-          50.7,
-          59.4
-        ]
-      ],
-      "primary_phase": "midblock",
-      "rank": null,
-      "second": 11,
-      "second_play": false,
-      "sequence_id": "909_away_080",
-      "start_kind": "pass",
-      "start_trigger": "pass",
-      "start_zone": 42,
-      "vaep": -0.003,
-      "xg": null,
-      "xt": -0.002
-    },
-    {
-      "actions": [
-        {
           "end_x": 69.7,
           "end_y": 58.5,
           "kind": "pass",
@@ -11704,6 +11484,276 @@
       "start_zone": 53,
       "vaep": 0.003,
       "xg": 0.009,
+      "xt": -0.004
+    },
+    {
+      "actions": [
+        {
+          "end_x": 71.7,
+          "end_y": 8.2,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 11,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "pass",
+          "x": 61.1,
+          "y": 19.2
+        },
+        {
+          "end_x": 63.8,
+          "end_y": 16.0,
+          "kind": "carry",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2374,
+          "second": 14,
+          "shirt_number": 24,
+          "surname": "Dolan",
+          "type": "carry",
+          "x": 71.7,
+          "y": 8.2
+        },
+        {
+          "end_x": 43.9,
+          "end_y": 17.8,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2374,
+          "second": 16,
+          "shirt_number": 24,
+          "surname": "Dolan",
+          "type": "pass",
+          "x": 63.8,
+          "y": 16.0
+        },
+        {
+          "end_x": 46.4,
+          "end_y": 2.5,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 17,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 43.9,
+          "y": 17.8
+        },
+        {
+          "end_x": 68.7,
+          "end_y": 9.9,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2363,
+          "second": 19,
+          "shirt_number": 23,
+          "surname": "El Hilali",
+          "type": "pass",
+          "x": 46.4,
+          "y": 2.5
+        },
+        {
+          "end_x": 61.9,
+          "end_y": 8.8,
+          "kind": "carry",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2369,
+          "second": 21,
+          "shirt_number": 18,
+          "surname": "Pickel",
+          "type": "carry",
+          "x": 68.7,
+          "y": 9.9
+        },
+        {
+          "end_x": 37.0,
+          "end_y": 16.5,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2369,
+          "second": 23,
+          "shirt_number": 18,
+          "surname": "Pickel",
+          "type": "pass",
+          "x": 61.9,
+          "y": 8.8
+        },
+        {
+          "end_x": 14.2,
+          "end_y": 28.4,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2356,
+          "second": 25,
+          "shirt_number": 38,
+          "surname": "Riedel",
+          "type": "pass",
+          "x": 36.9,
+          "y": 16.4
+        },
+        {
+          "end_x": 26.8,
+          "end_y": 57.9,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2373,
+          "second": 29,
+          "shirt_number": 13,
+          "surname": "Dmitrovic",
+          "type": "pass",
+          "x": 13.9,
+          "y": 28.8
+        },
+        {
+          "end_x": 36.0,
+          "end_y": 60.2,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 32,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 26.5,
+          "y": 57.3
+        },
+        {
+          "end_x": 42.0,
+          "end_y": 64.3,
+          "kind": "carry",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 34,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "carry",
+          "x": 36.0,
+          "y": 60.2
+        },
+        {
+          "end_x": 50.9,
+          "end_y": 58.2,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 35,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "pass",
+          "x": 42.0,
+          "y": 64.3
+        },
+        {
+          "end_x": 39.9,
+          "end_y": 59.8,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2358,
+          "second": 37,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 50.7,
+          "y": 57.8
+        },
+        {
+          "end_x": 48.4,
+          "end_y": 63.4,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "success",
+          "player_id": 2366,
+          "second": 38,
+          "shirt_number": 8,
+          "surname": "Expósito",
+          "type": "pass",
+          "x": 39.7,
+          "y": 59.8
+        },
+        {
+          "end_x": 50.7,
+          "end_y": 59.4,
+          "kind": "pass",
+          "minute": 45,
+          "outcome": "fail",
+          "player_id": 2358,
+          "second": 39,
+          "shirt_number": 22,
+          "surname": "Romero",
+          "type": "pass",
+          "x": 48.4,
+          "y": 63.4
+        }
+      ],
+      "duration_s": 28.0,
+      "end_action": null,
+      "ends_in_shot": false,
+      "events": 15,
+      "final_third_entry": true,
+      "kind": "positional",
+      "minute": 45,
+      "outcome": "foul_committed",
+      "passes": 12,
+      "penalty_box_entry": false,
+      "period": 2,
+      "points": [
+        [
+          61.1,
+          19.2
+        ],
+        [
+          71.7,
+          8.2
+        ],
+        [
+          43.9,
+          17.8
+        ],
+        [
+          46.4,
+          2.5
+        ],
+        [
+          68.7,
+          9.9
+        ],
+        [
+          13.9,
+          28.8
+        ],
+        [
+          26.5,
+          57.3
+        ],
+        [
+          50.7,
+          59.4
+        ]
+      ],
+      "primary_phase": "midblock",
+      "rank": null,
+      "second": 11,
+      "second_play": false,
+      "sequence_id": "909_away_080",
+      "start_kind": "pass",
+      "start_trigger": "pass",
+      "start_zone": 42,
+      "vaep": -0.003,
+      "xg": null,
       "xt": -0.004
     },
     {
@@ -15163,7 +15213,7 @@
       "outcome": "off_target",
       "play_pattern": "regular_play",
       "player_id": 2353,
-      "s": 66,
+      "s": 65,
       "shot_id": 11,
       "side": "away",
       "x": 67.3,
@@ -15668,8 +15718,8 @@
       "key": "crosses_completed"
     },
     {
-      "away": 0.792,
-      "home": 2.346,
+      "away": 0.797,
+      "home": 2.36,
       "key": "xt_created"
     },
     {
@@ -15788,7 +15838,7 @@
       {
         "cx": 2,
         "cy": 4,
-        "xt": 0.002
+        "xt": 0.009
       },
       {
         "cx": 2,
@@ -15993,7 +16043,7 @@
       {
         "cx": 8,
         "cy": 0,
-        "xt": 0.016
+        "xt": 0.014
       },
       {
         "cx": 8,
@@ -16101,7 +16151,7 @@
         "zone_id": 22
       },
       {
-        "value": 0.011,
+        "value": 0.018,
         "zone_id": 23
       },
       {
@@ -16153,7 +16203,7 @@
         "zone_id": 45
       },
       {
-        "value": 0.027,
+        "value": 0.025,
         "zone_id": 51
       },
       {

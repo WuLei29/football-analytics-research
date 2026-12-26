@@ -1299,7 +1299,7 @@
     ],
     "same_zone": 49
   },
-  "generated_at": "2026-12-24T17:17:24Z",
+  "generated_at": "2026-12-26T21:52:22Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -1604,7 +1604,7 @@
       },
       {
         "away": 0.013,
-        "home": -0.001,
+        "home": 0.0,
         "minute": 46,
         "period": 1
       },
@@ -1832,7 +1832,7 @@
       },
       {
         "away": -0.006,
-        "home": 0.008,
+        "home": 0.007,
         "minute": 79,
         "period": 2
       },
@@ -2453,9 +2453,9 @@
         "player_id": 2346,
         "shirt_number": 11,
         "surname": "Milla",
-        "touches": 51,
-        "x": 57.0,
-        "y": 22.0
+        "touches": 52,
+        "x": 56.7,
+        "y": 21.7
       },
       {
         "player_id": 2348,
@@ -7126,7 +7126,7 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 13,
-      "vaep": 0.009,
+      "vaep": 0.01,
       "xg": null,
       "xt": 0.011
     },
@@ -7966,7 +7966,7 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 41,
-      "vaep": -0.004,
+      "vaep": -0.003,
       "xg": null,
       "xt": 0.006
     },
@@ -13868,6 +13868,20 @@
           "y": 2.2
         },
         {
+          "end_x": 37.1,
+          "end_y": 3.8,
+          "kind": "carry",
+          "minute": 46,
+          "outcome": "success",
+          "player_id": 2346,
+          "second": 27,
+          "shirt_number": 11,
+          "surname": "Milla",
+          "type": "carry",
+          "x": 35.7,
+          "y": 3.9
+        },
+        {
           "end_x": 34.6,
           "end_y": 8.8,
           "kind": "pass",
@@ -13955,7 +13969,7 @@
       "duration_s": 28.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
-      "events": 18,
+      "events": 19,
       "final_third_entry": false,
       "kind": "no_arrival",
       "minute": 46,
@@ -13997,7 +14011,7 @@
           15.8
         ]
       ],
-      "primary_phase": "buildup",
+      "primary_phase": "midblock",
       "rank": null,
       "second": 7,
       "second_play": false,
