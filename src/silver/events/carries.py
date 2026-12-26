@@ -25,9 +25,13 @@ SHOT_EVENTS = frozenset({"Miss", "Post", "Attempt Saved", "Goal"})
 # the point where the duel started.
 CARRY_DESTINATIONS = SHOT_EVENTS | frozenset({"Pass", "Take On", "Dispossessed", "Foul"})
 
-# Opponent mirror records that sit between two actions of the possessing team
-# without the ball changing hands.  Skipped when pairing consecutive events.
-TRANSPARENT_EVENTS = frozenset({"Challenge"})
+# Opponent records that sit between two actions of the possessing team without
+# the ball changing hands.  Skipped when pairing consecutive events.
+#   Challenge         the beaten defender of a take-on
+#   Attempted Tackle  went in and never touched the ball; NOT the mirror of a
+#                     take-on (10 % have one beside them).  Added 26 Dec 2026:
+#                     until then it hid 8,711 carries (md/CHANGELOG.md).
+TRANSPARENT_EVENTS = frozenset({"Challenge", "Attempted Tackle"})
 
 
 # ── Carry row factory ──────────────────────────────────────────────────────────

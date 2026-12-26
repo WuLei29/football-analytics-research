@@ -298,6 +298,8 @@ Full qualifier list: see `data/mapping/opta-qualifiers.js`.
 
 Carries are **synthesised** between consecutive provider events when the ball moved without a recorded event. Key rules (implemented in `carries.py`):
 
+**Skipped when pairing two actions** (`TRANSPARENT_EVENTS`): an opponent's `Challenge` or, since 26 Dec 2026, `Attempted Tackle`. Neither touches the ball. An `Attempted Tackle` does **not** imply a take-on: only 10 % have a `Take On` beside them, against 99.97 % of `Challenge`.
+
 **Never insert a carry when**:
 - Next event is `BallTouch`, `BallRecovery`, `Aerial`, or `CornerAwarded`
 - Current event is `Foul` or `Card`

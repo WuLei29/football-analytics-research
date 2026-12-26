@@ -205,3 +205,37 @@ def test_failed_take_on_then_own_ball_recovery_is_not_a_carry():
     ]
     _, carries = run(rows)
     assert carries.empty
+
+
+# ── Attempted Tackle is transparent (26 Dec 2026) ─────────────────────────────
+
+def test_attempted_tackle_does_not_hide_the_receivers_carry():
+    # Espanyol at Valencia, 31'03": Hinojo -> Javi, Guerra misses his tackle.
+    rows = [
+        ev(0, "Pass", HOME, P1, 48.2, 60.4, end_x=56.1, end_y=44.5),
+        ev(1, "Attempted Tackle", AWAY, P3, 50.1, 23.8, outcome="failure"),
+        ev(2, "Pass", HOME, P2, 63.7, 39.8, end_x=86.0, end_y=20.1),
+    ]
+    out, carries = run(rows)
+    assert carry_keys(carries) == {(P2, (56.1, 44.5), (63.7, 39.8))}
+    assert list(out["event_type"]) == ["Pass", "Attempted Tackle", "Carry", "Pass"]
+
+
+def test_attempted_tackle_is_never_a_carry_origin():
+    rows = [
+        ev(0, "Pass", AWAY, P3, 40, 30, end_x=50, end_y=30, outcome="failure"),
+        ev(1, "Attempted Tackle", HOME, P1, 45, 40, outcome="failure"),
+        ev(2, "Pass", HOME, P2, 60, 30, end_x=70, end_y=30),
+    ]
+    _, carries = run(rows)
+    assert carries.empty
+
+
+def test_no_carry_across_a_possession_change_through_an_attempted_tackle():
+    rows = [
+        ev(0, "Pass", HOME, P1, 40, 30, end_x=50, end_y=30),
+        ev(1, "Attempted Tackle", AWAY, P3, 45, 40, outcome="failure"),
+        ev(2, "Pass", AWAY, P3, 60, 30, end_x=70, end_y=30),
+    ]
+    _, carries = run(rows)
+    assert carries.empty

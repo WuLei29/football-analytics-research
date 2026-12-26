@@ -10,6 +10,29 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 26 Dec 2026 — Carries hidden by an Attempted Tackle
+
+`carries.py` paired two actions across an opponent's `Challenge` but not across
+an `Attempted Tackle`, so the receiver's run was lost and the chain jumped on
+the pitch. `TRANSPARENT_EVENTS` now holds both. Applied to the loaded matches as
+an insert of the missing rows only (no reload), then VAEP, game state,
+sequences, `VACUUM FULL`, gold and export. 599 matches:
+
+- Carries 309,260 → **317,971** (+8,711); progressive 17,304 → 18,316; carry xT
+  429 → 449. No existing event changed `sequence_id`, except two orphan
+  `Attempted Tackle` rows that now sit inside a chain.
+- `gold.plays`: 176,092 before and after, 280 with another `play_type`.
+  `counter_attack` 2,627 → **2,504**: the added run lengthens the path, so
+  directness falls below 0.75. Espanyol at Valencia 30'59" is one of them.
+- `gold.pass_receptions`: 7,074 of 472,305 have another first action (the carry).
+- Percentiles: same rows; carry metrics and `shot_creating_actions` move most.
+- G5 reads 4.96 pp, above its 3 pp alert, before and after: not from this change.
+- Stored carries lose the half-second of their midpoint clock (`second` is
+  `smallint`), so a plain `vaep.py` backfill does not reproduce load-time VAEP
+  (up to 0.056). The 25,033 VAEP rows updated here were scored with it restored.
+
+Backup: `silver.events_backup_20261226`.
+
 ## 26 Dec 2026 — Lab: the last four placeholders
 
 1.5 pass flows, 1.14 shot map, 3.4 counter-attack catalogue and 4.8 finishers,

@@ -421,7 +421,7 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
 - **Weekend run**: full order above → `python -m src.silver.events.sequences` →
   `python -m src.gold.build_gold` → gates (`GOLD_LAYER.md §9.5`) →
   `python -m src.export` → commit `web/public/data`.
-- **Snapshots to drop once satisfied**: `silver.events_backup_20260921`,
+- **Snapshots to drop once satisfied**: `silver.events_backup_20261226`, `silver.events_backup_20260921`,
   `silver.sequences_backup_20260816`.
 
 ### Future Scope
