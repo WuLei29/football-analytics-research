@@ -435,6 +435,27 @@ export const demoSequenceEntries: SequenceEntry[] = [
     danger: 0.121,
     actions: demoSequenceActions,
   },
+  // Every mark of the stretches between actions (28 Dec 2026): a loose ball
+  // after the tackle, a carry past a missed tackle, an unlogged move before
+  // the last pass, and an offside.
+  {
+    sequence_id: "S-0977",
+    primary_phase: "high_transition",
+    outcome: "offside",
+    start_minute: 61,
+    start_second: 20,
+    duration_s: 12.4,
+    event_count: 5,
+    xt: 0.052,
+    danger: 0.071,
+    actions: [
+      { kind: "other", type: "tackle", x: 52, y: 20, end_x: null, end_y: null, player_id: 23, surname: "El Hilali", shirt_number: 23, outcome: "success" },
+      { kind: "other", type: "ball_recovery", x: 58, y: 33, end_x: null, end_y: null, player_id: 10, surname: "Milla", shirt_number: 24, outcome: "success", rivals: [{ type: "deflection", surname: "Rioja" }] },
+      { kind: "carry", type: "carry", x: 58, y: 33, end_x: 71, end_y: 38, player_id: 10, surname: "Milla", shirt_number: 24, outcome: "success", rivals: [{ type: "attempted_tackle", surname: "Guerra" }] },
+      { kind: "pass", type: "pass", x: 71, y: 38, end_x: 82, end_y: 52, player_id: 10, surname: "Milla", shirt_number: 24, outcome: "success" },
+      { kind: "pass", type: "offside_pass", x: 88, y: 49, end_x: 97, end_y: 36, player_id: 7, surname: "Expósito", shirt_number: 8, outcome: "fail", offside: "Riedel" },
+    ],
+  },
   {
     sequence_id: "S-0118",
     primary_phase: "counter_attack",

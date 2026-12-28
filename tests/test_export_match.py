@@ -1,6 +1,6 @@
 """Pure-function tests for src/export/match.py (no database)."""
 
-from src.export.match import _defence, _progression, _shots, chain_index
+from src.export.match import _defence, _progression, _shots, chain_index, tie_rivals
 
 SEQUENCES = [{"sequence_id": "70_away_015"}, {"sequence_id": "70_away_002"}]
 
@@ -43,3 +43,35 @@ def test_progression_and_defence_rows_carry_s():
         "minute": 3, "player_name": "C", "sequence_id": "70_home_001",
     }], 35.0, s)
     assert defence["actions"][0]["s"] is None
+
+
+# ── tie_rivals: which action an opponent's event explains ─────────────────────
+
+def _own(json_index: float, player_id: int) -> dict:
+    return {"sequence_id": "s", "json_index": json_index, "player_id": player_id}
+
+
+def _rival(json_index: float, event_type: str, outcome: str, victim_id: int | None = None) -> dict:
+    return {"sequence_id": "s", "json_index": json_index, "event_type": event_type,
+            "outcome": outcome, "surname": "Guerra", "victim_id": victim_id}
+
+
+def test_a_missed_tackle_goes_on_the_carry_that_beat_it():
+    # Valencia 31'05": the carry shares the tackle's json_index.
+    chain = [_own(545.0, 1), _own(546.0, 2), _own(547.0, 2)]
+    tie_rivals(chain, [_rival(546.0, "Attempted Tackle", "failure", 2)])
+    assert [e.get("rivals") for e in chain] == [
+        None, [{"type": "attempted_tackle", "surname": "Guerra"}], None]
+
+
+def test_a_late_tackle_goes_on_the_pass_it_was_aimed_at():
+    chain = [_own(10.0, 1), _own(12.0, 2)]
+    tie_rivals(chain, [_rival(11.0, "Attempted Tackle", "failure", 1)])
+    assert "rivals" in chain[0] and "rivals" not in chain[1]
+
+
+def test_a_deflection_is_told_from_a_touch_and_the_rest_is_left_out():
+    chain = [_own(10.0, 1), _own(14.0, 2)]
+    tie_rivals(chain, [_rival(11.0, "Ball touch", "success"), _rival(12.0, "Ball touch", "failure"),
+                       _rival(13.0, "Foul", "success")])
+    assert [r["type"] for r in chain[1]["rivals"]] == ["deflection", "touch"]

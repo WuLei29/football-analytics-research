@@ -341,6 +341,11 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   `event_count ≥ 3` for style views; failed actions earn 0 xT.
 
 **Sequence detail** (screen 02)
+- Between actions (28 Dec 2026, `lib/viz/chain.ts`): a jump of 3 m or more
+  gets sparse slate dots, no arrowhead, not a step of the chain. "Balón suelto"
+  after a tackle, block, clearance or failed pass; "sin acción registrada" after
+  an action that kept the ball. None after a saved shot. An offside pass ends in
+  a team flag. The opponent is never drawn: `rivals` go in the hover card.
 - Use: `SequenceDetail`. Its vocabulary (pass arrow, curved cross, dotted carry,
   take-on dot, shot to `goal_mouth_y`, start halo, end ring, regain diamond) is
   the house language for any action-by-action drawing.

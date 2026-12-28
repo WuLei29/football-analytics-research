@@ -1527,7 +1527,7 @@
     ],
     "same_zone": 59
   },
-  "generated_at": "2026-12-28T17:44:27Z",
+  "generated_at": "2026-12-28T18:11:32Z",
   "match": {
     "away": {
       "abbr": "ALA",
@@ -3300,6 +3300,12 @@
           "minute": 64,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Guevara",
+              "type": "aerial"
+            }
+          ],
           "second": 18,
           "shirt_number": 19,
           "surname": "García",
@@ -4060,6 +4066,12 @@
           "minute": 86,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Garcés",
+              "type": "aerial"
+            }
+          ],
           "second": 58,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -4204,6 +4216,12 @@
           "minute": 40,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Parada",
+              "type": "aerial"
+            }
+          ],
           "second": 29,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4299,6 +4317,12 @@
           "minute": 66,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Garcés",
+              "type": "aerial"
+            }
+          ],
           "second": 6,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4372,6 +4396,12 @@
           "minute": 61,
           "outcome": "success",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Martínez",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 41,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4572,6 +4602,12 @@
           "minute": 79,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Blanco",
+              "type": "aerial"
+            }
+          ],
           "second": 13,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4724,6 +4760,16 @@
           "minute": 36,
           "outcome": "success",
           "player_id": 2357,
+          "rivals": [
+            {
+              "surname": "Pacheco",
+              "type": "tackle"
+            },
+            {
+              "surname": "Pacheco",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 34,
           "shirt_number": 17,
           "surname": "Carreras",
@@ -5368,6 +5414,12 @@
           "minute": 44,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Blanco",
+              "type": "tackle"
+            }
+          ],
           "second": 19,
           "shirt_number": 19,
           "surname": "García",
@@ -5470,6 +5522,12 @@
           "minute": 65,
           "outcome": "success",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Aleñá",
+              "type": "challenge"
+            }
+          ],
           "second": 9,
           "shirt_number": 38,
           "surname": "Riedel",
@@ -5568,6 +5626,12 @@
           "minute": 65,
           "outcome": "success",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Pacheco",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 22,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -5624,6 +5688,12 @@
           "minute": 65,
           "outcome": "success",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Guevara",
+              "type": "deflection"
+            }
+          ],
           "second": 28,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -5754,6 +5824,12 @@
           "minute": 33,
           "outcome": "success",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Protesoni",
+              "type": "challenge"
+            }
+          ],
           "second": 49,
           "shirt_number": 19,
           "surname": "García",
@@ -6108,6 +6184,12 @@
           "minute": 23,
           "outcome": "success",
           "player_id": 2357,
+          "rivals": [
+            {
+              "surname": "Parada",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 49,
           "shirt_number": 17,
           "surname": "Carreras",
@@ -6212,6 +6294,12 @@
           "minute": 17,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Pacheco",
+              "type": "aerial"
+            }
+          ],
           "second": 7,
           "shirt_number": 19,
           "surname": "García",
@@ -6408,6 +6496,12 @@
           "minute": 27,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Protesoni",
+              "type": "aerial"
+            }
+          ],
           "second": 26,
           "shirt_number": 19,
           "surname": "García",
@@ -6712,6 +6806,12 @@
           "minute": 39,
           "outcome": "success",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Martínez",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 10,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -6796,6 +6896,12 @@
           "minute": 39,
           "outcome": "success",
           "player_id": 2357,
+          "rivals": [
+            {
+              "surname": "Aleñá",
+              "type": "challenge"
+            }
+          ],
           "second": 18,
           "shirt_number": 17,
           "surname": "Carreras",
@@ -6954,6 +7060,12 @@
           "minute": 80,
           "outcome": "success",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Blanco",
+              "type": "challenge"
+            }
+          ],
           "second": 33,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -7826,6 +7938,12 @@
           "minute": 46,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Ibáñez",
+              "type": "challenge"
+            }
+          ],
           "second": 24,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -8174,6 +8292,7 @@
           "end_y": 31.4,
           "kind": "pass",
           "minute": 82,
+          "offside": "García",
           "outcome": "fail",
           "player_id": 2346,
           "second": 42,
@@ -8306,6 +8425,12 @@
           "minute": 45,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Garcés",
+              "type": "aerial"
+            }
+          ],
           "second": 5,
           "shirt_number": 19,
           "surname": "García",
@@ -8428,6 +8553,12 @@
           "minute": 45,
           "outcome": "success",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Aleñá",
+              "type": "challenge"
+            }
+          ],
           "second": 4,
           "shirt_number": 19,
           "surname": "García",
@@ -9764,6 +9895,12 @@
           "minute": 63,
           "outcome": "fail",
           "player_id": 2346,
+          "rivals": [
+            {
+              "surname": "Otto",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 55,
           "shirt_number": 11,
           "surname": "Milla",
@@ -10414,6 +10551,12 @@
           "minute": 31,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Protesoni",
+              "type": "aerial"
+            }
+          ],
           "second": 58,
           "shirt_number": 19,
           "surname": "García",
@@ -10856,6 +10999,12 @@
           "minute": 93,
           "outcome": "fail",
           "player_id": 2361,
+          "rivals": [
+            {
+              "surname": "Guevara",
+              "type": "aerial"
+            }
+          ],
           "second": 44,
           "shirt_number": 15,
           "surname": "Rubio",
@@ -12548,6 +12697,12 @@
           "minute": 16,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Boyé",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 20,
           "shirt_number": 22,
           "surname": "Romero",
@@ -13348,6 +13503,12 @@
           "minute": 35,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Calebe",
+              "type": "touch"
+            }
+          ],
           "second": 53,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -13922,6 +14083,12 @@
           "minute": 31,
           "outcome": "success",
           "player_id": 2357,
+          "rivals": [
+            {
+              "surname": "Boyé",
+              "type": "challenge"
+            }
+          ],
           "second": 33,
           "shirt_number": 17,
           "surname": "Carreras",
@@ -14414,6 +14581,12 @@
           "minute": 67,
           "outcome": "fail",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Enriquez",
+              "type": "deflection"
+            }
+          ],
           "second": 25,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -15404,6 +15577,12 @@
           "minute": 48,
           "outcome": "success",
           "player_id": 2348,
+          "rivals": [
+            {
+              "surname": "Otto",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 57,
           "shirt_number": 14,
           "surname": "Terrats",
@@ -16972,6 +17151,12 @@
           "minute": 47,
           "outcome": "success",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Parada",
+              "type": "tackle"
+            }
+          ],
           "second": 26,
           "shirt_number": 38,
           "surname": "Riedel",
@@ -17198,6 +17383,12 @@
           "minute": 87,
           "outcome": "success",
           "player_id": 2346,
+          "rivals": [
+            {
+              "surname": "Ibáñez",
+              "type": "touch"
+            }
+          ],
           "second": 51,
           "shirt_number": 11,
           "surname": "Milla",
@@ -18128,6 +18319,12 @@
           "minute": 45,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Calebe",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 34,
           "shirt_number": 22,
           "surname": "Romero",
@@ -18244,6 +18441,12 @@
           "minute": 36,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Blanco",
+              "type": "tackle"
+            }
+          ],
           "second": 47,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -19612,6 +19815,12 @@
           "minute": 49,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Calebe",
+              "type": "deflection"
+            }
+          ],
           "second": 3,
           "shirt_number": 22,
           "surname": "Romero",
@@ -19782,6 +19991,12 @@
           "minute": 66,
           "outcome": "fail",
           "player_id": 2346,
+          "rivals": [
+            {
+              "surname": "Guevara",
+              "type": "touch"
+            }
+          ],
           "second": 46,
           "shirt_number": 11,
           "surname": "Milla",

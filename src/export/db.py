@@ -823,7 +823,14 @@ def fetch_sequences(conn, match_id: int, team_id: int, min_events: int
     })
 
 
-SEQUENCE_EVENTS_SQL = """
+# The team-mate caught offside: Opta puts his source id in Q7 of the pass.
+OFFSIDE_SURNAME = """(SELECT COALESCE(op.short_last_name, op.last_name)
+        FROM jsonb_array_elements(e.raw_data -> 'qualifier') oq
+        JOIN silver.players op ON op.source_player_id = oq ->> 'value'
+        WHERE e.event_type = 'Offside Pass' AND oq ->> 'qualifierId' = '7'
+        LIMIT 1)"""
+
+SEQUENCE_EVENTS_SQL = f"""
 SELECT e.sequence_id,
        e.event_id,
        e.json_index,
@@ -841,7 +848,8 @@ SELECT e.sequence_id,
        -- pass sub-types (Q1/Q3/Q4) and the restarts (Q5/Q6/Q107/Q124/Q279).
        COALESCE(ARRAY(SELECT (q ->> 'qualifierId')::int
                       FROM jsonb_array_elements(e.raw_data -> 'qualifier') q),
-                ARRAY[]::int[])                    AS qualifier_ids
+                ARRAY[]::int[])                    AS qualifier_ids,
+       {OFFSIDE_SURNAME} AS offside_surname
 FROM silver.events e
 LEFT JOIN silver.players p ON p.player_id = e.player_id
 LEFT JOIN silver.match_lineups ml
@@ -869,6 +877,35 @@ def fetch_sequence_events(conn, match_id: int, team_id: int,
     return _rows(conn, SEQUENCE_EVENTS_SQL, {
         "match_id": match_id, "team_id": team_id, "sequence_ids": sequence_ids,
     })
+
+
+# The other side of the same chains: the opponent's touches and failed contests
+# that never took the ball. Never drawn; match.with_rivals ties each one to an
+# action, so its hover card can say why the ball or the player moved.
+# `victim_id` is the player an Attempted Tackle was aimed at (Q399).
+SEQUENCE_RIVALS_SQL = """
+SELECT e.sequence_id, e.json_index, e.event_type, e.outcome,
+       COALESCE(p.known_name, p.short_last_name, p.last_name) AS surname,
+       (SELECT vp.player_id
+        FROM jsonb_array_elements(e.raw_data -> 'qualifier') vq
+        JOIN silver.players vp ON vp.source_player_id = vq ->> 'value'
+        WHERE vq ->> 'qualifierId' = '399'
+        LIMIT 1) AS victim_id
+FROM silver.events e
+JOIN gold.sequences s ON s.sequence_id = e.sequence_id AND s.match_id = e.match_id
+JOIN silver.players p ON p.player_id = e.player_id
+WHERE e.sequence_id = ANY(%(sequence_ids)s)
+  AND e.team_id <> s.team_id
+  AND e.event_type = ANY(%(types)s)
+ORDER BY e.sequence_id, e.json_index, e.event_id
+"""
+
+
+def fetch_sequence_rivals(conn, sequence_ids: list[str], types: list[str]
+                          ) -> list[dict[str, Any]]:
+    if not sequence_ids:
+        return []
+    return _rows(conn, SEQUENCE_RIVALS_SQL, {"sequence_ids": sequence_ids, "types": types})
 
 
 MATCH_PLAYER_COLUMNS = [
@@ -1222,7 +1259,7 @@ ORDER BY s.sequence_id
 """
 
 # SEQUENCE_EVENTS_SQL without the match scope.
-PLAYER_SEQUENCE_EVENTS_SQL = """
+PLAYER_SEQUENCE_EVENTS_SQL = f"""
 SELECT e.sequence_id,
        e.event_id,
        e.json_index,
@@ -1238,7 +1275,8 @@ SELECT e.sequence_id,
        COALESCE(e.jersey_number, ml.shirt_number) AS shirt_number,
        COALESCE(ARRAY(SELECT (q ->> 'qualifierId')::int
                       FROM jsonb_array_elements(e.raw_data -> 'qualifier') q),
-                ARRAY[]::int[])                    AS qualifier_ids
+                ARRAY[]::int[])                    AS qualifier_ids,
+       {OFFSIDE_SURNAME} AS offside_surname
 FROM silver.events e
 LEFT JOIN silver.players p ON p.player_id = e.player_id
 LEFT JOIN silver.match_lineups ml
@@ -1635,7 +1673,7 @@ ORDER BY p.match_id, p.period, p.start_minute, p.start_second, p.play_id
 """
 
 # The same columns as SEQUENCE_EVENTS_SQL, so match._actions reads them.
-LAB_PLAY_EVENTS_SQL = """
+LAB_PLAY_EVENTS_SQL = f"""
 SELECT s.play_id, e.sequence_id, e.event_id, e.json_index, e.event_type,
        e.minute, e.second, e.x, e.y, e.end_x, e.end_y, e.outcome, e.spadl_result_id,
        e.player_id, e.xg, e.goal_mouth_y,
@@ -1643,14 +1681,15 @@ SELECT s.play_id, e.sequence_id, e.event_id, e.json_index, e.event_type,
        COALESCE(e.jersey_number, ml.shirt_number) AS shirt_number,
        COALESCE(ARRAY(SELECT (q ->> 'qualifierId')::int
                       FROM jsonb_array_elements(e.raw_data -> 'qualifier') q),
-                ARRAY[]::int[])                    AS qualifier_ids
+                ARRAY[]::int[])                    AS qualifier_ids,
+       {OFFSIDE_SURNAME} AS offside_surname
 FROM gold.plays p
 JOIN gold.sequences s ON s.play_id = p.play_id
 JOIN silver.events e  ON e.sequence_id = s.sequence_id AND e.team_id = p.team_id
 LEFT JOIN silver.players pl ON pl.player_id = e.player_id
 LEFT JOIN silver.match_lineups ml
        ON ml.match_id = e.match_id AND ml.player_id = e.player_id
-WHERE p.competition_season_id = %(cs_id)s AND {plays}
+WHERE p.competition_season_id = %(cs_id)s AND {{plays}}
   AND e.x IS NOT NULL
 ORDER BY s.play_id, e.json_index, e.event_id
 """

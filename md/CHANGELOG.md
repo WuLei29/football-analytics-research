@@ -70,6 +70,15 @@ The author asked how the literature uses VAEP and approved the changes.
   type), value per action in 1.16, cost per 100 losses in 3.5. What is too noisy
   to rank shows no place: DATA_LAB §8.6.
 
+## 28 Dec 2026 — What happens between two actions of a chain
+
+The chain pitch (`SequenceDetail`, everywhere through `ChainCard`) joins a jump
+of 3 m or more with sparse dots, marks an offside pass with a flag, and words
+the opponent's failed contests in the hover card and the action list. Data:
+`actions[].offside` and `actions[].rivals` in the match, player and lab files
+(WEB_DATA §7.3), both optional, nothing else changed. 1,175 of Espanyol's 5,081
+chains had such a jump. The key drew a carry as dots; it now matches the pitch.
+
 ## 26 Dec 2026 — Carries hidden by an Attempted Tackle
 
 `carries.py` paired two actions across an opponent's `Challenge` but not across

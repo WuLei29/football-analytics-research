@@ -1599,7 +1599,7 @@
     ],
     "same_zone": 57
   },
-  "generated_at": "2026-12-28T17:44:27Z",
+  "generated_at": "2026-12-28T18:11:32Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -3696,6 +3696,12 @@
           "minute": 94,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Salinas",
+              "type": "aerial"
+            }
+          ],
           "second": 29,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4242,6 +4248,12 @@
           "minute": 15,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Ramón",
+              "type": "aerial"
+            }
+          ],
           "second": 3,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -4845,6 +4857,12 @@
           "minute": 22,
           "outcome": "success",
           "player_id": 2355,
+          "rivals": [
+            {
+              "surname": "Ramón",
+              "type": "challenge"
+            }
+          ],
           "second": 0,
           "shirt_number": 28,
           "surname": "Hernández",
@@ -5234,6 +5252,12 @@
           "minute": 94,
           "outcome": "success",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Belocian",
+              "type": "deflection"
+            }
+          ],
           "second": 51,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -6061,6 +6085,12 @@
           "minute": 37,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Belocian",
+              "type": "aerial"
+            }
+          ],
           "second": 1,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -6075,6 +6105,12 @@
           "minute": 37,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "touch"
+            }
+          ],
           "second": 4,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -6331,6 +6367,12 @@
           "minute": 35,
           "outcome": "success",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 1,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -6761,6 +6803,12 @@
           "minute": 93,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Salinas",
+              "type": "challenge"
+            }
+          ],
           "second": 47,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -6919,6 +6967,12 @@
           "minute": 71,
           "outcome": "success",
           "player_id": 2130,
+          "rivals": [
+            {
+              "surname": "Luque",
+              "type": "deflection"
+            }
+          ],
           "second": 41,
           "shirt_number": 15,
           "surname": "Zaragoza",
@@ -7063,6 +7117,12 @@
           "minute": 64,
           "outcome": "success",
           "player_id": 2355,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "challenge"
+            }
+          ],
           "second": 11,
           "shirt_number": 28,
           "surname": "Hernández",
@@ -7091,6 +7151,12 @@
           "minute": 64,
           "outcome": "success",
           "player_id": 2355,
+          "rivals": [
+            {
+              "surname": "Salinas",
+              "type": "challenge"
+            }
+          ],
           "second": 14,
           "shirt_number": 28,
           "surname": "Hernández",
@@ -7245,6 +7311,12 @@
           "minute": 54,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Salinas",
+              "type": "aerial"
+            }
+          ],
           "second": 13,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -7327,6 +7399,12 @@
           "minute": 59,
           "outcome": "success",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "challenge"
+            }
+          ],
           "second": 22,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -7989,6 +8067,12 @@
           "minute": 73,
           "outcome": "success",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 59,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -9011,6 +9095,12 @@
           "minute": 27,
           "outcome": "success",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Ramón",
+              "type": "touch"
+            }
+          ],
           "second": 17,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -10031,6 +10121,12 @@
           "minute": 41,
           "outcome": "success",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Belocian",
+              "type": "aerial"
+            }
+          ],
           "second": 32,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -10401,6 +10497,7 @@
           "end_y": 35.3,
           "kind": "pass",
           "minute": 57,
+          "offside": "Fernández",
           "outcome": "fail",
           "player_id": 2130,
           "second": 17,
@@ -11605,6 +11702,12 @@
           "minute": 2,
           "outcome": "fail",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Salinas",
+              "type": "aerial"
+            }
+          ],
           "second": 25,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -11707,6 +11810,12 @@
           "minute": 92,
           "outcome": "success",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "touch"
+            }
+          ],
           "second": 15,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -12661,6 +12770,12 @@
           "minute": 56,
           "outcome": "success",
           "player_id": 4790,
+          "rivals": [
+            {
+              "surname": "Mantilla",
+              "type": "tackle"
+            }
+          ],
           "second": 24,
           "shirt_number": 16,
           "surname": "Drkusic",
@@ -12931,6 +13046,16 @@
           "minute": 66,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Ramón",
+              "type": "touch"
+            },
+            {
+              "surname": "Ramón",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 11,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -13737,6 +13862,12 @@
           "minute": 3,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Canales",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 46,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -15432,6 +15563,12 @@
           "minute": 17,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Vicente",
+              "type": "touch"
+            }
+          ],
           "second": 9,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -16134,6 +16271,7 @@
           "end_y": 6.1,
           "kind": "pass",
           "minute": 19,
+          "offside": "El Hilali",
           "outcome": "fail",
           "player_id": 4790,
           "second": 15,
@@ -16680,6 +16818,12 @@
           "minute": 13,
           "outcome": "fail",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "tackle"
+            }
+          ],
           "second": 36,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -16888,6 +17032,7 @@
           "end_y": 33.9,
           "kind": "pass",
           "minute": 64,
+          "offside": "Fernández",
           "outcome": "fail",
           "player_id": 2363,
           "second": 53,
@@ -17526,6 +17671,7 @@
           "end_y": 55.2,
           "kind": "pass",
           "minute": 67,
+          "offside": "Zaragoza",
           "outcome": "fail",
           "player_id": 4777,
           "second": 45,
@@ -18376,6 +18522,12 @@
           "minute": 45,
           "outcome": "fail",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "touch"
+            }
+          ],
           "second": 17,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -19325,6 +19477,12 @@
           "minute": 60,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Zabiri",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 2,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -19796,6 +19954,12 @@
           "minute": 20,
           "outcome": "fail",
           "player_id": 4785,
+          "rivals": [
+            {
+              "surname": "Prati",
+              "type": "touch"
+            }
+          ],
           "second": 13,
           "shirt_number": 22,
           "surname": "Calatrava Torrado",
@@ -20996,6 +21160,12 @@
           "minute": 32,
           "outcome": "fail",
           "player_id": 2355,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "deflection"
+            }
+          ],
           "second": 50,
           "shirt_number": 28,
           "surname": "Hernández",
@@ -21049,6 +21219,16 @@
           "minute": 33,
           "outcome": "fail",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Martín",
+              "type": "attempted_tackle"
+            },
+            {
+              "surname": "Prati",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 43,
           "shirt_number": 8,
           "surname": "Expósito",

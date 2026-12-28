@@ -34,7 +34,7 @@ import pandas as pd
 from . import db, lab_totals
 from .config import EXPORT_TEAMS, FORMATION_LABELS, LAB_PERIODS, club_identity
 from .io import Writer, r
-from .match import _actions, _body_part, _shot_outcome, end_action, start_kind
+from .match import _actions, _body_part, _shot_outcome, end_action, start_kind, with_rivals
 from .seasons import SeasonMeta
 
 log = logging.getLogger(__name__)
@@ -143,7 +143,7 @@ def _drawn_plays(conn, cs_id: int, team_id: int, which: str
                  ) -> tuple[list[dict[str, Any]], dict[Any, list[dict[str, Any]]]]:
     plays, events = db.fetch_lab_drawn_plays(conn, cs_id, team_id, lab_totals.SET_PIECES, which)
     by_play: dict[Any, list[dict[str, Any]]] = {}
-    for e in events:
+    for e in with_rivals(conn, events):
         by_play.setdefault(e["play_id"], []).append(e)
     return plays, by_play
 

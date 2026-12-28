@@ -371,6 +371,22 @@ const sequenceActionTypeLabels: Record<string, string> = {
   corner_awarded: "Córner concedido",
 };
 
+/**
+ * `actions[].rivals[].type`: what the opponent did without taking the ball.
+ * A missed tackle does not imply a dribble (Opta logs that as a take-on), so
+ * it never says he was beaten.
+ */
+const sequenceRivalLabels: Record<string, string> = {
+  attempted_tackle: "Entrada fallida de",
+  challenge: "Regate a",
+  tackle: "Entrada de",
+  aerial: "Duelo aéreo con",
+  deflection: "Rebote en",
+  touch: "Toque de",
+};
+
+export const sequenceRival = (key: string, surname: string) => `${label(sequenceRivalLabels, key)} ${surname}`;
+
 export function sequenceActionType(key: string): string {
   return label(sequenceActionTypeLabels, key);
 }
@@ -543,6 +559,10 @@ export const viz = {
        the ball was won. The instruction sits under the legend in italics. */
     sequenceStart: "Inicio de la jugada",
     sequenceRegain: "Balón recuperado",
+    /* 28 Dec 2026, shown only on a chain that has one. */
+    offside: "Fuera de juego",
+    looseBall: "Balón suelto",
+    unlogged: "Sin acción registrada",
   },
 
 
@@ -928,6 +948,9 @@ export const sequenceHover = {
   fail: "Fallado",
   forward: (m: string, ahead: boolean) => (ahead ? `${m} m hacia delante` : `${m} m hacia atrás`),
   xg: (xg: string) => `xG del tiro: ${xg}`,
+  offside: (who: string) => `Fuera de juego de ${who}`,
+  /** The stretch before the action that no event covers (lib/viz/chain.ts). */
+  gap: (m: string, loose: boolean) => (loose ? `Antes, ${m} m de balón suelto` : `Antes, ${m} m sin acción registrada`),
   start: (how: string) => `Inicio: ${how}`,
   end: (how: string) => `Final: ${how}`,
   hint: "Entra con Tab y recorre las acciones con las flechas.",

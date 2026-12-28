@@ -1207,7 +1207,7 @@
     ],
     "same_zone": 60
   },
-  "generated_at": "2026-12-28T17:44:27Z",
+  "generated_at": "2026-12-28T18:11:32Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -3068,6 +3068,12 @@
           "minute": 89,
           "outcome": "success",
           "player_id": 2345,
+          "rivals": [
+            {
+              "surname": "Camavinga",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 42,
           "shirt_number": 20,
           "surname": "Roca",
@@ -3096,6 +3102,12 @@
           "minute": 89,
           "outcome": "success",
           "player_id": 2345,
+          "rivals": [
+            {
+              "surname": "Bellingham",
+              "type": "tackle"
+            }
+          ],
           "second": 45,
           "shirt_number": 20,
           "surname": "Roca",
@@ -3138,6 +3150,12 @@
           "minute": 89,
           "outcome": "success",
           "player_id": 2352,
+          "rivals": [
+            {
+              "surname": "Carvajal",
+              "type": "challenge"
+            }
+          ],
           "second": 49,
           "shirt_number": 16,
           "surname": "Koleosho",
@@ -3738,6 +3756,12 @@
           "minute": 33,
           "outcome": "success",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Courtois",
+              "type": "challenge"
+            }
+          ],
           "second": 11,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -5196,6 +5220,12 @@
           "minute": 3,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Éder Militão",
+              "type": "tackle"
+            }
+          ],
           "second": 14,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -5378,6 +5408,12 @@
           "minute": 67,
           "outcome": "success",
           "player_id": 2357,
+          "rivals": [
+            {
+              "surname": "Mastantuono",
+              "type": "challenge"
+            }
+          ],
           "second": 19,
           "shirt_number": 17,
           "surname": "Carreras",
@@ -5634,6 +5670,12 @@
           "minute": 52,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Vinícius Júnior",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 3,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -7871,6 +7913,12 @@
           "minute": 17,
           "outcome": "success",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Valverde",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 33,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -8067,6 +8115,12 @@
           "minute": 16,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Éder Militão",
+              "type": "aerial"
+            }
+          ],
           "second": 51,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -8203,6 +8257,12 @@
           "minute": 88,
           "outcome": "fail",
           "player_id": 2352,
+          "rivals": [
+            {
+              "surname": "Carvajal",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 0,
           "shirt_number": 16,
           "surname": "Koleosho",
@@ -8283,6 +8343,12 @@
           "minute": 5,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Mastantuono",
+              "type": "challenge"
+            }
+          ],
           "second": 46,
           "shirt_number": 22,
           "surname": "Romero",
@@ -8669,6 +8735,12 @@
           "minute": 86,
           "outcome": "success",
           "player_id": 2345,
+          "rivals": [
+            {
+              "surname": "Asencio",
+              "type": "deflection"
+            }
+          ],
           "second": 9,
           "shirt_number": 20,
           "surname": "Roca",
@@ -8820,6 +8892,12 @@
           "minute": 83,
           "outcome": "success",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Carreras",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 27,
           "shirt_number": 19,
           "surname": "García",
@@ -9560,6 +9638,12 @@
           "minute": 60,
           "outcome": "success",
           "player_id": 2377,
+          "rivals": [
+            {
+              "surname": "Güler",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 45,
           "shirt_number": 7,
           "surname": "Puado",
@@ -9728,6 +9812,12 @@
           "minute": 27,
           "outcome": "success",
           "player_id": 2362,
+          "rivals": [
+            {
+              "surname": "Vinícius Júnior",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 37,
           "shirt_number": 10,
           "surname": "Lozano",
@@ -11404,6 +11494,12 @@
           "minute": 27,
           "outcome": "fail",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Mbappé",
+              "type": "deflection"
+            }
+          ],
           "second": 26,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -11636,6 +11732,12 @@
           "minute": 51,
           "outcome": "fail",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Mastantuono",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 9,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -13022,6 +13124,12 @@
           "minute": 38,
           "outcome": "fail",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Vinícius Júnior",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 18,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -13772,6 +13880,12 @@
           "minute": 92,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Güler",
+              "type": "challenge"
+            }
+          ],
           "second": 25,
           "shirt_number": 22,
           "surname": "Romero",
@@ -14860,6 +14974,12 @@
           "minute": 86,
           "outcome": "success",
           "player_id": 2345,
+          "rivals": [
+            {
+              "surname": "Carvajal",
+              "type": "challenge"
+            }
+          ],
           "second": 20,
           "shirt_number": 20,
           "surname": "Roca",
@@ -15088,6 +15208,12 @@
           "minute": 7,
           "outcome": "fail",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Carreras",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 29,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -16204,6 +16330,12 @@
           "minute": 72,
           "outcome": "fail",
           "player_id": 2352,
+          "rivals": [
+            {
+              "surname": "Tchouaméni",
+              "type": "challenge"
+            }
+          ],
           "second": 23,
           "shirt_number": 16,
           "surname": "Koleosho",

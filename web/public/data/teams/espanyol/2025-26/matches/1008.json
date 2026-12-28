@@ -1522,7 +1522,7 @@
     ],
     "same_zone": 38
   },
-  "generated_at": "2026-12-28T17:44:27Z",
+  "generated_at": "2026-12-28T18:11:32Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -3376,6 +3376,12 @@
           "minute": 52,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "touch"
+            }
+          ],
           "second": 30,
           "shirt_number": 19,
           "surname": "García",
@@ -3390,6 +3396,16 @@
           "minute": 52,
           "outcome": "success",
           "player_id": 2346,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "deflection"
+            },
+            {
+              "surname": "Rubén García",
+              "type": "challenge"
+            }
+          ],
           "second": 31,
           "shirt_number": 11,
           "surname": "Milla",
@@ -4183,6 +4199,12 @@
           "minute": 3,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Catena",
+              "type": "aerial"
+            }
+          ],
           "second": 15,
           "shirt_number": 19,
           "surname": "García",
@@ -4197,6 +4219,12 @@
           "minute": 3,
           "outcome": "success",
           "player_id": 2366,
+          "rivals": [
+            {
+              "surname": "Catena",
+              "type": "deflection"
+            }
+          ],
           "second": 20,
           "shirt_number": 8,
           "surname": "Expósito",
@@ -4769,6 +4797,12 @@
           "minute": 61,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Gómez",
+              "type": "challenge"
+            }
+          ],
           "second": 35,
           "shirt_number": 22,
           "surname": "Romero",
@@ -4783,6 +4817,12 @@
           "minute": 61,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 36,
           "shirt_number": 22,
           "surname": "Romero",
@@ -5053,6 +5093,12 @@
           "minute": 60,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "challenge"
+            }
+          ],
           "second": 9,
           "shirt_number": 22,
           "surname": "Romero",
@@ -5109,6 +5155,12 @@
           "minute": 60,
           "outcome": "success",
           "player_id": 2369,
+          "rivals": [
+            {
+              "surname": "Raúl García",
+              "type": "challenge"
+            }
+          ],
           "second": 14,
           "shirt_number": 18,
           "surname": "Pickel",
@@ -5239,6 +5291,12 @@
           "minute": 23,
           "outcome": "success",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Rosier",
+              "type": "touch"
+            }
+          ],
           "second": 45,
           "shirt_number": 19,
           "surname": "García",
@@ -5621,6 +5679,12 @@
           "minute": 82,
           "outcome": "success",
           "player_id": 2345,
+          "rivals": [
+            {
+              "surname": "Galán",
+              "type": "challenge"
+            }
+          ],
           "second": 8,
           "shirt_number": 20,
           "surname": "Roca",
@@ -5975,6 +6039,12 @@
           "minute": 94,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "challenge"
+            }
+          ],
           "second": 38,
           "shirt_number": 22,
           "surname": "Romero",
@@ -6260,6 +6330,12 @@
           "minute": 68,
           "outcome": "success",
           "player_id": 2346,
+          "rivals": [
+            {
+              "surname": "Rosier",
+              "type": "challenge"
+            }
+          ],
           "second": 14,
           "shirt_number": 11,
           "surname": "Milla",
@@ -6804,6 +6880,12 @@
           "minute": 56,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Torró",
+              "type": "aerial"
+            }
+          ],
           "second": 19,
           "shirt_number": 19,
           "surname": "García",
@@ -7004,6 +7086,12 @@
           "minute": 94,
           "outcome": "fail",
           "player_id": 2369,
+          "rivals": [
+            {
+              "surname": "Iker Muñoz",
+              "type": "aerial"
+            }
+          ],
           "second": 1,
           "shirt_number": 18,
           "surname": "Pickel",
@@ -7310,6 +7398,12 @@
           "minute": 38,
           "outcome": "fail",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Boyomo",
+              "type": "tackle"
+            }
+          ],
           "second": 34,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -7324,6 +7418,12 @@
           "minute": 38,
           "outcome": "fail",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Boyomo",
+              "type": "deflection"
+            }
+          ],
           "second": 37,
           "shirt_number": 19,
           "surname": "García",
@@ -7814,6 +7914,12 @@
           "minute": 47,
           "outcome": "success",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Muñoz",
+              "type": "touch"
+            }
+          ],
           "second": 6,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -7842,6 +7948,12 @@
           "minute": 47,
           "outcome": "success",
           "player_id": 2353,
+          "rivals": [
+            {
+              "surname": "Bretones",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 11,
           "shirt_number": 19,
           "surname": "García",
@@ -8266,6 +8378,12 @@
           "minute": 79,
           "outcome": "success",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Galán",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 22,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -8902,6 +9020,12 @@
           "minute": 0,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "deflection"
+            }
+          ],
           "second": 16,
           "shirt_number": 22,
           "surname": "Romero",
@@ -9060,6 +9184,12 @@
           "minute": 64,
           "outcome": "success",
           "player_id": 2374,
+          "rivals": [
+            {
+              "surname": "Boyomo",
+              "type": "touch"
+            }
+          ],
           "second": 12,
           "shirt_number": 24,
           "surname": "Dolan",
@@ -9514,6 +9644,12 @@
           "minute": 92,
           "outcome": "fail",
           "player_id": 2373,
+          "rivals": [
+            {
+              "surname": "Budimir",
+              "type": "deflection"
+            }
+          ],
           "second": 5,
           "shirt_number": 13,
           "surname": "Dmitrovic",
@@ -12012,6 +12148,12 @@
           "minute": 19,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Oroz",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 30,
           "shirt_number": 22,
           "surname": "Romero",
@@ -12040,6 +12182,12 @@
           "minute": 19,
           "outcome": "success",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Rubén García",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 34,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -12338,6 +12486,12 @@
           "minute": 25,
           "outcome": "success",
           "player_id": 2358,
+          "rivals": [
+            {
+              "surname": "Moncayola",
+              "type": "challenge"
+            }
+          ],
           "second": 8,
           "shirt_number": 22,
           "surname": "Romero",
@@ -12490,6 +12644,7 @@
           "end_y": 34.3,
           "kind": "pass",
           "minute": 60,
+          "offside": "García",
           "outcome": "fail",
           "player_id": 2373,
           "second": 35,
@@ -13118,6 +13273,12 @@
           "minute": 31,
           "outcome": "fail",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Oroz",
+              "type": "deflection"
+            }
+          ],
           "second": 10,
           "shirt_number": 38,
           "surname": "Riedel",
@@ -13236,6 +13397,12 @@
           "minute": 39,
           "outcome": "fail",
           "player_id": 2073,
+          "rivals": [
+            {
+              "surname": "Oroz",
+              "type": "deflection"
+            }
+          ],
           "second": 28,
           "shirt_number": 4,
           "surname": "González de Zárate Quirós",
@@ -13330,6 +13497,7 @@
           "end_y": 14.1,
           "kind": "pass",
           "minute": 76,
+          "offside": "Sánchez",
           "outcome": "fail",
           "player_id": 2359,
           "second": 46,
@@ -13976,6 +14144,12 @@
           "minute": 78,
           "outcome": "fail",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Raúl García",
+              "type": "deflection"
+            }
+          ],
           "second": 54,
           "shirt_number": 38,
           "surname": "Riedel",
@@ -14783,6 +14957,7 @@
           "end_y": 39.2,
           "kind": "pass",
           "minute": 71,
+          "offside": "Fernández",
           "outcome": "fail",
           "player_id": 2373,
           "second": 43,
@@ -15050,6 +15225,12 @@
           "minute": 91,
           "outcome": "success",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Iker Muñoz",
+              "type": "deflection"
+            }
+          ],
           "second": 55,
           "shirt_number": 38,
           "surname": "Riedel",

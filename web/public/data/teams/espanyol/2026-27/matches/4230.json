@@ -1453,7 +1453,7 @@
     ],
     "same_zone": 68
   },
-  "generated_at": "2026-12-28T17:44:27Z",
+  "generated_at": "2026-12-28T18:11:32Z",
   "match": {
     "away": {
       "abbr": "ESP",
@@ -3209,6 +3209,12 @@
           "minute": 11,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Canales",
+              "type": "challenge"
+            }
+          ],
           "second": 59,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -3605,6 +3611,12 @@
           "minute": 56,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Laporte",
+              "type": "aerial"
+            }
+          ],
           "second": 15,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -4221,6 +4233,12 @@
           "minute": 58,
           "outcome": "fail",
           "player_id": 2375,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 38,
           "shirt_number": 21,
           "surname": "Hinojo",
@@ -4309,6 +4327,12 @@
           "minute": 65,
           "outcome": "success",
           "player_id": 4794,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 42,
           "shirt_number": 20,
           "surname": "Silva Moscardo de Salles",
@@ -5865,6 +5889,12 @@
           "minute": 48,
           "outcome": "fail",
           "player_id": 5410,
+          "rivals": [
+            {
+              "surname": "Rincón",
+              "type": "deflection"
+            }
+          ],
           "second": 7,
           "shirt_number": 36,
           "surname": "Santiago Vargas",
@@ -5967,6 +5997,12 @@
           "minute": 60,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Álvarez",
+              "type": "aerial"
+            }
+          ],
           "second": 30,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -6053,6 +6089,12 @@
           "minute": 62,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Laporte",
+              "type": "aerial"
+            }
+          ],
           "second": 18,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -6485,6 +6527,12 @@
           "minute": 21,
           "outcome": "fail",
           "player_id": 5410,
+          "rivals": [
+            {
+              "surname": "Rincón",
+              "type": "aerial"
+            }
+          ],
           "second": 55,
           "shirt_number": 36,
           "surname": "Santiago Vargas",
@@ -6499,6 +6547,16 @@
           "minute": 21,
           "outcome": "success",
           "player_id": 5410,
+          "rivals": [
+            {
+              "surname": "Rincón",
+              "type": "deflection"
+            },
+            {
+              "surname": "Rincón",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 58,
           "shirt_number": 36,
           "surname": "Santiago Vargas",
@@ -7197,6 +7255,12 @@
           "minute": 24,
           "outcome": "success",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Álvarez",
+              "type": "aerial"
+            }
+          ],
           "second": 34,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -7455,6 +7519,12 @@
           "minute": 29,
           "outcome": "success",
           "player_id": 2347,
+          "rivals": [
+            {
+              "surname": "Sancet",
+              "type": "deflection"
+            }
+          ],
           "second": 25,
           "shirt_number": 1,
           "surname": "Fortuño",
@@ -8615,6 +8685,12 @@
           "minute": 26,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Canales",
+              "type": "challenge"
+            }
+          ],
           "second": 58,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -8657,6 +8733,12 @@
           "minute": 27,
           "outcome": "success",
           "player_id": 2362,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 1,
           "shirt_number": 10,
           "surname": "Lozano",
@@ -8787,6 +8869,12 @@
           "minute": 79,
           "outcome": "success",
           "player_id": 2355,
+          "rivals": [
+            {
+              "surname": "Álvarez",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 43,
           "shirt_number": 28,
           "surname": "Hernández",
@@ -9207,6 +9295,12 @@
           "minute": 30,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Álvarez",
+              "type": "aerial"
+            }
+          ],
           "second": 17,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -9395,6 +9489,12 @@
           "minute": 24,
           "outcome": "fail",
           "player_id": 2359,
+          "rivals": [
+            {
+              "surname": "Álvarez",
+              "type": "aerial"
+            }
+          ],
           "second": 17,
           "shirt_number": 9,
           "surname": "Fernández",
@@ -9467,6 +9567,12 @@
           "minute": 10,
           "outcome": "success",
           "player_id": 2362,
+          "rivals": [
+            {
+              "surname": "Sancet",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 20,
           "shirt_number": 10,
           "surname": "Lozano",
@@ -10015,6 +10121,7 @@
           "end_y": 18.0,
           "kind": "pass",
           "minute": 54,
+          "offside": "Milla",
           "outcome": "fail",
           "player_id": 2362,
           "second": 20,
@@ -11163,6 +11270,12 @@
           "minute": 7,
           "outcome": "fail",
           "player_id": 5410,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "aerial"
+            }
+          ],
           "second": 36,
           "shirt_number": 36,
           "surname": "Santiago Vargas",
@@ -11803,6 +11916,12 @@
           "minute": 76,
           "outcome": "success",
           "player_id": 2363,
+          "rivals": [
+            {
+              "surname": "Gerenabarrena",
+              "type": "challenge"
+            }
+          ],
           "second": 6,
           "shirt_number": 23,
           "surname": "El Hilali",
@@ -12989,8 +13108,15 @@
           "end_y": 39.9,
           "kind": "pass",
           "minute": 87,
+          "offside": "Fernández",
           "outcome": "fail",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Navarro",
+              "type": "challenge"
+            }
+          ],
           "second": 45,
           "shirt_number": 5,
           "surname": "Riedel",
@@ -13683,6 +13809,12 @@
           "minute": 10,
           "outcome": "success",
           "player_id": 2362,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "touch"
+            }
+          ],
           "second": 53,
           "shirt_number": 10,
           "surname": "Lozano",
@@ -15453,6 +15585,12 @@
           "minute": 88,
           "outcome": "success",
           "player_id": 2362,
+          "rivals": [
+            {
+              "surname": "Gerenabarrena",
+              "type": "tackle"
+            }
+          ],
           "second": 7,
           "shirt_number": 10,
           "surname": "Lozano",
@@ -16159,6 +16297,7 @@
           "end_y": 20.5,
           "kind": "pass",
           "minute": 35,
+          "offside": "Milla",
           "outcome": "fail",
           "player_id": 2360,
           "second": 6,
@@ -16365,6 +16504,12 @@
           "minute": 59,
           "outcome": "success",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Sancet",
+              "type": "attempted_tackle"
+            }
+          ],
           "second": 5,
           "shirt_number": 5,
           "surname": "Riedel",
@@ -17437,6 +17582,12 @@
           "minute": 10,
           "outcome": "success",
           "player_id": 2372,
+          "rivals": [
+            {
+              "surname": "Prados",
+              "type": "tackle"
+            }
+          ],
           "second": 1,
           "shirt_number": 26,
           "surname": "Bauzà",
@@ -17949,6 +18100,12 @@
           "minute": 65,
           "outcome": "fail",
           "player_id": 2360,
+          "rivals": [
+            {
+              "surname": "Berenguer",
+              "type": "deflection"
+            }
+          ],
           "second": 25,
           "shirt_number": 6,
           "surname": "Cabrera",
@@ -19232,6 +19389,12 @@
           "minute": 48,
           "outcome": "fail",
           "player_id": 2372,
+          "rivals": [
+            {
+              "surname": "Berenguer",
+              "type": "touch"
+            }
+          ],
           "second": 53,
           "shirt_number": 26,
           "surname": "Bauzà",
@@ -19536,6 +19699,12 @@
           "minute": 46,
           "outcome": "success",
           "player_id": 2372,
+          "rivals": [
+            {
+              "surname": "Nico Williams",
+              "type": "deflection"
+            }
+          ],
           "second": 20,
           "shirt_number": 26,
           "surname": "Bauzà",
@@ -19734,6 +19903,12 @@
           "minute": 71,
           "outcome": "success",
           "player_id": 2356,
+          "rivals": [
+            {
+              "surname": "Nico Williams",
+              "type": "aerial"
+            }
+          ],
           "second": 56,
           "shirt_number": 5,
           "surname": "Riedel",

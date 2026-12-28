@@ -723,6 +723,53 @@ def end_action(outcome: str | None, last: dict[str, Any]) -> str | None:
     return END_ACTION_BY_TYPE.get(event_type, "other")
 
 
+# The opponent's events a chain can hold without losing the ball, and the key
+# the site words them by. `Ball touch` success is a deflection (it hit him).
+RIVAL_KEYS = {
+    ("Attempted Tackle", "failure"): "attempted_tackle",
+    ("Challenge", "failure"): "challenge",
+    ("Tackle", "failure"): "tackle",
+    ("Aerial", "failure"): "aerial",
+    ("Ball touch", "success"): "deflection",
+    ("Ball touch", "failure"): "touch",
+}
+
+
+def tie_rivals(events: list[dict[str, Any]], rivals: list[dict[str, Any]]
+               ) -> list[dict[str, Any]]:
+    """Put each opponent event on the own action it explains, as `rivals`.
+
+    That is the first action from it on, unless Opta names the player it was
+    aimed at (Q399) and only the action before is his: a tackle that arrives
+    after the pass. A carry synthesised around a missed tackle shares its
+    `json_index`, hence the `>=`.
+    """
+    chains: dict[str, list[dict[str, Any]]] = {}
+    for event in events:
+        chains.setdefault(event["sequence_id"], []).append(event)
+    for rival in rivals:
+        key = RIVAL_KEYS.get((rival["event_type"], rival["outcome"]))
+        chain = chains.get(rival["sequence_id"])
+        if key is None or not chain:
+            continue
+        at = rival["json_index"]
+        after = next((e for e in chain if e["json_index"] >= at), None)
+        before = next((e for e in reversed(chain) if e["json_index"] < at), None)
+        victim = rival["victim_id"]
+        target = after or before
+        if (victim is not None and before is not None and before["player_id"] == victim
+                and (after is None or after["player_id"] != victim)):
+            target = before
+        target.setdefault("rivals", []).append({"type": key, "surname": rival["surname"]})
+    return events
+
+
+def with_rivals(conn, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return tie_rivals(events, db.fetch_sequence_rivals(
+        conn, sorted({e["sequence_id"] for e in events}),
+        sorted({event_type for event_type, _ in RIVAL_KEYS})))
+
+
 def _actions(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for event in events:
@@ -754,6 +801,11 @@ def _actions(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         }
         if kind == "shot":
             action["xg"] = r_value(event["xg"])
+        # Only where they say something: most actions have neither.
+        if event.get("offside_surname"):
+            action["offside"] = event["offside_surname"]
+        if event.get("rivals"):
+            action["rivals"] = event["rivals"]
         out.append(action)
     return out
 
@@ -873,17 +925,17 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
     side = "home" if team_id == home_id else "away"
 
     sequence_rows = db.fetch_sequences(conn, match_id, team_id, SEQUENCE_MIN_EVENTS)
-    sequence_events = db.fetch_sequence_events(
+    sequence_events = with_rivals(conn, db.fetch_sequence_events(
         conn, match_id, team_id, [row["sequence_id"] for row in sequence_rows]
-    )
+    ))
     # The chain list first: the map rows point into it (`s`).
     sequences = _sequences(sequence_rows, sequence_events)
     s = chain_index(sequences)
     # The 1-2 action chains of the sequence lab's plays, in a list of their
     # own: `s` indexes `sequences` and must not move.
     short_rows = db.fetch_short_chains(conn, match_id, team_id, SEQUENCE_MIN_EVENTS)
-    short_chains = _sequences(short_rows, db.fetch_sequence_events(
-        conn, match_id, team_id, [row["sequence_id"] for row in short_rows]))
+    short_chains = _sequences(short_rows, with_rivals(conn, db.fetch_sequence_events(
+        conn, match_id, team_id, [row["sequence_id"] for row in short_rows])))
     for chain in short_chains:
         del chain["rank"], chain["points"]
 

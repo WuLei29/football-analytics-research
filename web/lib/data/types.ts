@@ -522,6 +522,14 @@ export interface MatchSequenceAction {
   outcome: "success" | "fail";
   /** Only present on a shot. */
   xg?: number | null;
+  /** Only on an offside pass (28 Dec 2026): the team-mate caught offside. */
+  offside?: string;
+  /**
+   * The opponent's events this action explains, absent when none (28 Dec
+   * 2026): `attempted_tackle`, `challenge`, `tackle`, `aerial`, `deflection`
+   * or `touch`, translated by `sequenceRival` in `lib/labels.ts`.
+   */
+  rivals?: { type: string; surname: string }[];
 }
 
 /**

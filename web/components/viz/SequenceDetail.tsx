@@ -31,7 +31,7 @@
  *   cross     the same line, curved                       — the curve IS the
  *                                                            cross; no colour
  *                                                            needed to say so
- *   carry     dotted line, a dot at each end              — the ball travels
+ *   carry     short dashes, a dot at each end             — the ball travels
  *                                                            with the player
  *   take-on   a single team-colour dot                    — a point event
  *   shot      arrow to where it crossed the goal line     — `end_y` is the
@@ -52,6 +52,13 @@
  *                                                            (DefensiveActions)
  *   other     a hollow ring                               — a touch, a claim,
  *                                                            named on hover
+ *   offside   the pass, plus a small team flag at its end — the linesman's: why
+ *                                                            the chain stops
+ *   gap       a sparse row of slate dots, no arrowhead    — nobody's action:
+ *                                                            the ball was loose,
+ *                                                            or a move Opta did
+ *                                                            not log (lib/viz/
+ *                                                            chain.ts)
  *   start     a team-colour ring around the first mark    — where the chain
  *                                                            began; the tooltip
  *                                                            says how
@@ -64,6 +71,12 @@
  * get different answers when they should. Where the ball ENDED has no mark of
  * its own: the last arrowhead plus the hover card say it, and a ring there
  * was tried and taken out the same day as clutter.
+ *
+ * The opponent is not drawn (28 Dec 2026): his missed tackles and deflections
+ * come as `rivals` on the action they explain, for the caller's card. A gap is
+ * not an action either: hovering it opens the card of the action it leads to,
+ * so "Acción 3 de 7" keeps counting actions and the arrow keys need no extra
+ * stop.
  *
  * Hover (20 Sep 2026, card and keyboard since 2 Nov 2026 at the author's
  * request): the shared white `HoverCard`, as on every other chart, at a
@@ -93,6 +106,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { gapBefore } from "@/lib/viz/chain";
 import { PITCH_VIEWBOX, project, type Orientation } from "@/lib/viz/pitch";
 
 import { HoverCard } from "./HoverCard";
@@ -125,6 +139,13 @@ export interface SequenceAction {
   outcome: "success" | "fail";
   /** Only on a shot. */
   xg?: number | null;
+  /** Only on an offside pass: the team-mate caught offside. */
+  offside?: string;
+  /**
+   * The opponent's failed contests and deflections this action explains
+   * (WEB_DATA §7.3). Absent when there were none.
+   */
+  rivals?: { type: string; surname: string }[];
 }
 
 /** Which of the chain's two ends a hovered action is, if either. */
@@ -188,6 +209,9 @@ const REGAIN_TYPES = new Set([
 /** Line marks, whose hover target is the line itself. */
 const LINE_KINDS = new Set(["pass", "cross", "carry", "clearance", "shot"]);
 
+/** Height of the offside flag's pole. */
+const FLAG = 3.2;
+
 /** Faded when another action is hovered. */
 const DIMMED = 0.3;
 
@@ -233,6 +257,7 @@ export function SequenceDetail({
   const roleOf = (i: number): ActionRole =>
     i === 0 ? "start" : i === actions.length - 1 ? "end" : null;
 
+  const gaps = actions.map((_, i) => gapBefore(actions, i));
   const first = actions[0];
   const hoveredAction = hovered !== null ? actions[hovered] : null;
   const card = describe && hoveredAction && hovered !== null ? describe(hoveredAction, roleOf(hovered), hovered) : null;
@@ -250,8 +275,27 @@ export function SequenceDetail({
         onMouseLeave={() => setHovered(null)}
       >
         <PitchLines orientation={orientation} />
-        {/* z 2 — the travel of the ball. */}
+        {/* z 2 — the travel of the ball, the unlogged stretches under it. */}
         <g fill="none">
+          {gaps.map((gap, i) => {
+            if (!gap) return null;
+            const from = at(gap.from.x, gap.from.y);
+            const to = at(actions[i].x, actions[i].y);
+            return (
+              <line
+                key={`gap-${i}`}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke="var(--color-slate)"
+                strokeWidth={0.45}
+                strokeOpacity={0.45 * opacityOf(i)}
+                strokeDasharray="0.01 1.5"
+                strokeLinecap="round"
+              />
+            );
+          })}
           {actions.map((action, i) => {
             const from = at(action.x, action.y);
             const end = endOf(action);
@@ -403,6 +447,21 @@ export function SequenceDetail({
           })}
         </g>
 
+        {/* z 5 — the offside flag, where the pass was going. */}
+        {actions.map((action, i) => {
+          if (action.type !== "offside_pass") return null;
+          const end = endOf(action);
+          const p = at(end.x, end.y);
+          // Upright, or hanging where the top edge would cut it off.
+          const up = p.y - FLAG > vy ? -1 : 1;
+          return (
+            <g key={`offside-${i}`} opacity={opacityOf(i)}>
+              <line x1={p.x} y1={p.y} x2={p.x} y2={p.y + up * FLAG} stroke="var(--color-team)" strokeWidth={0.35} strokeLinecap="round" />
+              <path d={`M${p.x},${p.y + up * FLAG} l2.4,${-0.9 * up} l-2.4,${-0.9 * up} Z`} fill="var(--color-team)" />
+            </g>
+          );
+        })}
+
         {/* z 6 — the players, one node per consecutive block of touches. */}
         <g>
           {playerNodes(actions).map((node) => {
@@ -459,6 +518,23 @@ export function SequenceDetail({
             or focused one shows a faint team halo along its path. */}
         {describe && (
           <g fill="transparent" stroke="transparent">
+            {gaps.map((gap, i) => {
+              if (!gap) return null;
+              const from = at(gap.from.x, gap.from.y);
+              const to = at(actions[i].x, actions[i].y);
+              return (
+                <line
+                  key={`gap-${i}`}
+                  x1={from.x}
+                  y1={from.y}
+                  x2={to.x}
+                  y2={to.y}
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                  onMouseEnter={() => setHovered(i)}
+                />
+              );
+            })}
             {actions.map((action, i) => {
               const from = at(action.x, action.y);
               const end = endOf(action);

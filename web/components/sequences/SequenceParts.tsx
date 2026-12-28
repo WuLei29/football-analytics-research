@@ -41,12 +41,14 @@ import {
   sequenceHover,
   sequenceKind,
   sequencePhase,
+  sequenceRival,
   sequenceTrigger,
   viz,
   type SequenceMetric,
 } from "@/lib/labels";
 
 import type { SequenceEntry } from "@/lib/data/sequences";
+import { gapBefore } from "@/lib/viz/chain";
 import { SequenceDetail, type ActionRole, type ActionTooltip, type SequenceAction } from "@/components/viz/SequenceDetail";
 
 export const clockOf = (minute: number | null | undefined, second: number | null | undefined) =>
@@ -117,7 +119,7 @@ export function ChainCard({
         />
       </div>
 
-      <ChainKey focusName={focusName} />
+      <ChainKey chain={chain} focusName={focusName} />
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 min-[420px]:grid-cols-3 sm:grid-cols-5">
         {[
@@ -141,11 +143,14 @@ export function ChainCard({
         <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-[14px] marker:text-slate">
           {chain.actions.map((a, i) => (
             <li key={i}>
-              {copy.chainActionLine(
-                clockOf(a.minute, a.second),
-                sequenceActionType(a.type),
-                a.surname ? (a.shirt_number !== null ? `${a.surname} (${a.shirt_number})` : a.surname) : null,
-              )}
+              {[
+                copy.chainActionLine(
+                  clockOf(a.minute, a.second),
+                  sequenceActionType(a.type),
+                  a.surname ? (a.shirt_number !== null ? `${a.surname} (${a.shirt_number})` : a.surname) : null,
+                ),
+                ...actionNotes(chain, a, i),
+              ].join(" · ")}
             </li>
           ))}
         </ol>
@@ -159,21 +164,32 @@ const TRAVEL_KINDS = new Set(["pass", "cross", "carry"]);
 /** Kinds whose success or failure is the point of the action. */
 const OUTCOME_KINDS = new Set(["pass", "cross", "carry", "take_on"]);
 
+/** What explains an action from outside it: the offside, the opponent, the stretch before it. */
+function actionNotes(chain: SequenceEntry, a: SequenceAction, i: number): string[] {
+  const gap = gapBefore(chain.actions, i);
+  return [
+    ...(a.offside ? [sequenceHover.offside(a.offside)] : []),
+    ...(a.rivals ?? []).map((rival) => sequenceRival(rival.type, rival.surname)),
+    ...(gap ? [sequenceHover.gap(dec(gap.metres, 0), gap.loose)] : []),
+  ];
+}
+
 /** One action's hover card on the chain pitch. */
 function describeAction(chain: SequenceEntry, a: SequenceAction, role: ActionRole, i: number): ActionTooltip {
   const H = sequenceHover;
   const lines: string[] = [];
   if (a.surname) lines.push(a.shirt_number !== null ? `${a.surname} (${a.shirt_number})` : a.surname);
   const detail: string[] = [];
-  if (OUTCOME_KINDS.has(a.kind)) detail.push(a.outcome === "success" ? H.success : H.fail);
-  if (TRAVEL_KINDS.has(a.kind) && a.end_x != null) {
+  if (OUTCOME_KINDS.has(a.kind) && !a.offside) detail.push(a.outcome === "success" ? H.success : H.fail);
+  if (TRAVEL_KINDS.has(a.kind) && a.end_x != null && !a.offside) {
     const dx = a.end_x - a.x;
     if (Math.abs(dx) >= 1) detail.push(H.forward(dec(Math.abs(dx), 0), dx > 0));
   }
   if (a.kind === "shot" && a.xg != null) detail.push(H.xg(dec(a.xg, 2)));
   if (detail.length) lines.push(detail.join(" · "));
+  lines.push(...actionNotes(chain, a, i));
   if (role === "start" && chain.start_kind) lines.push(H.start(sequenceTrigger(chain.start_kind)));
-  if (role === "end") lines.push(H.end(sequenceEnding(chain.outcome, chain.end_action)));
+  if (role === "end" && !a.offside) lines.push(H.end(sequenceEnding(chain.outcome, chain.end_action)));
   lines.push(H.step(i + 1, chain.actions.length));
   return { title: H.title(sequenceActionType(a.type), clockOf(a.minute, a.second)), lines };
 }
@@ -182,8 +198,10 @@ function describeAction(chain: SequenceEntry, a: SequenceAction, role: ActionRol
  * The marks of `SequenceDetail`, in its Pizarra colours:
  * the handoff `SequenceLegend` vocabulary, drawn as real marks.
  */
-function ChainKey({ focusName }: { focusName?: string }) {
+function ChainKey({ chain, focusName }: { chain: SequenceEntry; focusName?: string }) {
   const L = viz.legend;
+  const gaps = chain.actions.map((_, i) => gapBefore(chain.actions, i)).filter((g) => g !== null);
+  const gapWords = [gaps.some((g) => g.loose) && L.looseBall, gaps.some((g) => !g.loose) && L.unlogged].filter(Boolean);
   const sw = (child: ReactNode, w = 14) => (
     <svg viewBox={`0 0 ${w} 12`} width={w} height="12" aria-hidden="true" className="mr-1.5 inline-block shrink-0">
       {child}
@@ -199,10 +217,18 @@ function ChainKey({ focusName }: { focusName?: string }) {
     [sw(<rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="var(--color-team)" />), L.sequenceRegain],
     [sw(<circle cx="6" cy="6" r="4.5" fill="var(--color-team)" />), L.finisher],
     [line(), L.pass],
-    [line("0.1 3.5"), L.carry],
-    [line("3 2.5"), L.clearance],
+    // As the pitch draws them: a carry in short dashes, a clearance in long ones.
+    [line("2.4 3.8"), L.carry],
+    [line("7 5.5"), L.clearance],
     [sw(<path d="M1 10 Q11 0 21 8" fill="none" stroke="var(--color-slate)" strokeWidth="1.6" strokeLinecap="round" />, 22), L.cross],
     [line(undefined, "var(--color-team)"), L.shot],
+    // Only when this chain has one: most do not.
+    ...(chain.actions.some((a) => a.type === "offside_pass")
+      ? [[sw(<path d="M4 11 V1 L11 3.8 L4 6.6" fill="var(--color-team)" stroke="var(--color-team)" strokeWidth="1.2" strokeLinejoin="round" />), L.offside] as [ReactNode, string]]
+      : []),
+    ...(gapWords.length
+      ? [[sw(<line x1="1.5" y1="6" x2="21" y2="6" stroke="var(--color-slate)" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 6" />, 22), gapWords.join(" / ")] as [ReactNode, string]]
+      : []),
   ];
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate">

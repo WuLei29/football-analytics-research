@@ -67,7 +67,7 @@ from .config import (
 )
 from .io import Writer, as_int, r, r_coord, r_rate, r_value
 from .pass_groups import GroupSpec, group_passes
-from .match import _body_part, _sequences as match_sequences, _shot_outcome
+from .match import _body_part, _sequences as match_sequences, _shot_outcome, with_rivals
 from .player_percentiles import band_for
 from .seasons import SeasonMeta
 from .squad import display_name
@@ -486,7 +486,7 @@ def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
                         | set(top_ids(rows, "peak_p_score", PLAYER_TOP_SEQUENCES)))
     entries = match_sequences(
         db.fetch_player_sequence_rows(conn, team_id, season_ids),
-        db.fetch_player_sequence_events(conn, team_id, season_ids),
+        with_rivals(conn, db.fetch_player_sequence_events(conn, team_id, season_ids)),
     )
     by_id = {
         row["sequence_id"]: int(row["match_id"])
