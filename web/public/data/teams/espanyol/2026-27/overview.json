@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T21:52:22Z",
+  "generated_at": "2026-12-28T17:43:33Z",
   "kpis": [
     {
       "key": "points",
@@ -45,7 +45,7 @@
     {
       "key": "set_piece_goals_for",
       "peer_n": 20,
-      "rank": 10,
+      "rank": 8,
       "secondary": {
         "key": "set_piece_goal_share",
         "value": 15.8
@@ -104,21 +104,21 @@
       "unit": null
     },
     {
-      "key": "vaep_per_90",
+      "key": "vaep_no_shots_per_90",
       "rows": [
-        {
-          "name": "Edu Expósito",
-          "player_id": 2366,
-          "position_group": "MID",
-          "shirt_number": 8,
-          "value": 0.3
-        },
         {
           "name": "Bryan Zaragoza",
           "player_id": 2130,
           "position_group": "W",
           "shirt_number": 15,
           "value": 0.27
+        },
+        {
+          "name": "Edu Expósito",
+          "player_id": 2366,
+          "position_group": "MID",
+          "shirt_number": 8,
+          "value": 0.25
         },
         {
           "name": "Q. Hartman",
@@ -654,7 +654,7 @@
     ],
     "window": 5
   },
-  "schema_version": 2,
+  "schema_version": 3,
   "season": {
     "is_final": false,
     "label": "2026/2027",

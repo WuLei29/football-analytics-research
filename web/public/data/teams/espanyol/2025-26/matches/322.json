@@ -1377,7 +1377,7 @@
     ],
     "same_zone": 32
   },
-  "generated_at": "2026-12-26T21:52:22Z",
+  "generated_at": "2026-12-28T17:44:27Z",
   "match": {
     "away": {
       "abbr": "RAY",
@@ -2017,6 +2017,7 @@
         "minute": 15,
         "name": "Unai López",
         "off_name": null,
+        "own_goal": false,
         "period": 1,
         "player_id": 1767,
         "side": "away",
@@ -2027,6 +2028,7 @@
         "minute": 30,
         "name": "Pol Lozano",
         "off_name": null,
+        "own_goal": false,
         "period": 1,
         "player_id": 2362,
         "side": "home",
@@ -2037,6 +2039,7 @@
         "minute": 38,
         "name": "Roberto Fernández",
         "off_name": null,
+        "own_goal": false,
         "period": 1,
         "player_id": 2359,
         "side": "home",
@@ -2047,6 +2050,7 @@
         "minute": 41,
         "name": "N. Mendy",
         "off_name": null,
+        "own_goal": false,
         "period": 1,
         "player_id": 1760,
         "side": "away",
@@ -2057,6 +2061,7 @@
         "minute": 47,
         "name": null,
         "off_name": null,
+        "own_goal": false,
         "period": 1,
         "player_id": null,
         "side": null,
@@ -2067,6 +2072,7 @@
         "minute": 49,
         "name": "Gerard Gumbau",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1764,
         "side": "away",
@@ -2077,6 +2083,7 @@
         "minute": 51,
         "name": "Sergio Camello",
         "off_name": "Gerard Gumbau",
+        "own_goal": false,
         "period": 2,
         "player_id": 1733,
         "side": "away",
@@ -2087,6 +2094,7 @@
         "minute": 55,
         "name": "C. Pickel",
         "off_name": "Pol Lozano",
+        "own_goal": false,
         "period": 2,
         "player_id": 2369,
         "side": "home",
@@ -2097,6 +2105,7 @@
         "minute": 62,
         "name": "Óscar Valentín",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1748,
         "side": "away",
@@ -2107,6 +2116,7 @@
         "minute": 63,
         "name": "Unai López",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1767,
         "side": "away",
@@ -2117,6 +2127,7 @@
         "minute": 69,
         "name": "I. Balliu",
         "off_name": "Fran Pérez",
+        "own_goal": false,
         "period": 2,
         "player_id": 1757,
         "side": "away",
@@ -2127,6 +2138,7 @@
         "minute": 69,
         "name": "Álvaro García",
         "off_name": "Jorge de Frutos",
+        "own_goal": false,
         "period": 2,
         "player_id": 1747,
         "side": "away",
@@ -2137,6 +2149,7 @@
         "minute": 72,
         "name": "Pep Chavarría",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1754,
         "side": "away",
@@ -2147,6 +2160,7 @@
         "minute": 75,
         "name": "Urko González de Zárate",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 2073,
         "side": "home",
@@ -2157,6 +2171,7 @@
         "minute": 76,
         "name": "T. Dolan",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 2374,
         "side": "home",
@@ -2167,6 +2182,7 @@
         "minute": 79,
         "name": "Kike García",
         "off_name": "Roberto Fernández",
+        "own_goal": false,
         "period": 2,
         "player_id": 2353,
         "side": "home",
@@ -2177,6 +2193,7 @@
         "minute": 79,
         "name": "Ramón Terrats",
         "off_name": "Edu Expósito",
+        "own_goal": false,
         "period": 2,
         "player_id": 2348,
         "side": "home",
@@ -2187,6 +2204,7 @@
         "minute": 85,
         "name": "Randy Nteka",
         "off_name": "N. Mendy",
+        "own_goal": false,
         "period": 2,
         "player_id": 1752,
         "side": "away",
@@ -2197,6 +2215,7 @@
         "minute": 86,
         "name": "T. Dolan",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 2374,
         "side": "home",
@@ -2207,6 +2226,7 @@
         "minute": 86,
         "name": "A. Batalla",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1750,
         "side": "away",
@@ -2217,6 +2237,7 @@
         "minute": 88,
         "name": "Rubén Sánchez",
         "off_name": "Pere Milla",
+        "own_goal": false,
         "period": 2,
         "player_id": 2354,
         "side": "home",
@@ -2227,6 +2248,7 @@
         "minute": 95,
         "name": "I. Balliu",
         "off_name": null,
+        "own_goal": false,
         "period": 2,
         "player_id": 1757,
         "side": "away",
@@ -2506,6 +2528,7 @@
     ],
     "side": "home"
   },
+  "own_goals": [],
   "players": [
     {
       "key": "recoveries",
@@ -3082,7 +3105,7 @@
       "y": 52.6
     }
   ],
-  "schema_version": 2,
+  "schema_version": 3,
   "sequences": [
     {
       "actions": [
@@ -3143,6 +3166,7 @@
           "y": 27.3
         }
       ],
+      "danger": 0.169,
       "duration_s": 4.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -3180,7 +3204,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 54,
-      "vaep": 0.02,
       "xg": null,
       "xt": 0.233
     },
@@ -3230,6 +3253,7 @@
           "y": 36.0
         }
       ],
+      "danger": 0.116,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -3267,7 +3291,6 @@
       "start_kind": "corner",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": 0.021,
       "xg": 0.09,
       "xt": 0.22
     },
@@ -3372,6 +3395,7 @@
           "y": 19.3
         }
       ],
+      "danger": 0.079,
       "duration_s": 11.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -3425,7 +3449,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 33,
-      "vaep": 0.041,
       "xg": null,
       "xt": 0.052
     },
@@ -3572,6 +3595,7 @@
           "y": 48.3
         }
       ],
+      "danger": 0.108,
       "duration_s": 13.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -3625,7 +3649,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 21,
-      "vaep": 0.024,
       "xg": null,
       "xt": 0.045
     },
@@ -3731,6 +3754,7 @@
           "y": 19.7
         }
       ],
+      "danger": 0.087,
       "duration_s": 16.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -3784,7 +3808,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 31,
-      "vaep": 0.019,
       "xg": 0.033,
       "xt": 0.042
     },
@@ -4029,6 +4052,7 @@
           "y": 21.6
         }
       ],
+      "danger": 0.203,
       "duration_s": 25.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -4082,7 +4106,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 42,
-      "vaep": 0.05,
       "xg": null,
       "xt": 0.036
     },
@@ -4159,6 +4182,7 @@
           "y": 10.5
         }
       ],
+      "danger": 0.07,
       "duration_s": 8.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -4200,7 +4224,6 @@
       "start_kind": "take_on",
       "start_trigger": "take_on",
       "start_zone": 31,
-      "vaep": 0.014,
       "xg": null,
       "xt": 0.034
     },
@@ -4305,6 +4328,7 @@
           "y": 12.9
         }
       ],
+      "danger": 0.08,
       "duration_s": 23.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -4358,7 +4382,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 13,
-      "vaep": 0.029,
       "xg": null,
       "xt": 0.03
     },
@@ -4561,6 +4584,7 @@
           "y": 9.7
         }
       ],
+      "danger": 0.037,
       "duration_s": 20.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -4614,7 +4638,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 44,
-      "vaep": 0.017,
       "xg": null,
       "xt": 0.03
     },
@@ -4733,6 +4756,7 @@
           "y": 17.7
         }
       ],
+      "danger": 0.041,
       "duration_s": 11.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -4786,7 +4810,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 55,
-      "vaep": -0.004,
       "xg": null,
       "xt": 0.027
     },
@@ -4836,6 +4859,7 @@
           "y": 21.8
         }
       ],
+      "danger": 0.08,
       "duration_s": 1.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -4873,7 +4897,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 52,
-      "vaep": 0.025,
       "xg": 0.036,
       "xt": 0.026
     },
@@ -4950,6 +4973,7 @@
           "y": 8.6
         }
       ],
+      "danger": 0.046,
       "duration_s": 8.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -4995,7 +5019,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 41,
-      "vaep": 0.019,
       "xg": null,
       "xt": 0.025
     },
@@ -5115,6 +5138,7 @@
           "y": 45.1
         }
       ],
+      "danger": 0.102,
       "duration_s": 11.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -5164,7 +5188,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 24,
-      "vaep": 0.03,
       "xg": 0.038,
       "xt": 0.019
     },
@@ -5325,6 +5348,7 @@
           "y": 9.4
         }
       ],
+      "danger": 0.031,
       "duration_s": 14.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -5378,7 +5402,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 35,
-      "vaep": 0.01,
       "xg": null,
       "xt": 0.017
     },
@@ -5441,6 +5464,7 @@
           "y": 3.9
         }
       ],
+      "danger": 0.021,
       "duration_s": 8.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -5482,7 +5506,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 32,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.016
     },
@@ -5531,6 +5554,7 @@
           "y": 58.8
         }
       ],
+      "danger": 0.03,
       "duration_s": 5.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -5568,7 +5592,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 32,
-      "vaep": 0.008,
       "xg": null,
       "xt": 0.015
     },
@@ -5673,6 +5696,7 @@
           "y": 56.4
         }
       ],
+      "danger": 0.027,
       "duration_s": 22.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -5726,7 +5750,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 13,
-      "vaep": 0.029,
       "xg": null,
       "xt": 0.015
     },
@@ -5831,6 +5854,7 @@
           "y": 60.5
         }
       ],
+      "danger": 0.029,
       "duration_s": 8.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -5884,7 +5908,6 @@
       "start_kind": "take_on",
       "start_trigger": "take_on",
       "start_zone": 54,
-      "vaep": 0.02,
       "xg": null,
       "xt": 0.014
     },
@@ -6045,6 +6068,7 @@
           "y": 62.7
         }
       ],
+      "danger": 0.022,
       "duration_s": 18.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -6098,7 +6122,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 32,
-      "vaep": 0.003,
       "xg": null,
       "xt": 0.013
     },
@@ -6245,6 +6268,7 @@
           "y": 34.8
         }
       ],
+      "danger": 0.046,
       "duration_s": 11.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -6294,7 +6318,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 32,
-      "vaep": 0.045,
       "xg": null,
       "xt": 0.013
     },
@@ -6427,6 +6450,7 @@
           "y": 62.0
         }
       ],
+      "danger": 0.022,
       "duration_s": 15.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -6480,7 +6504,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 41,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.011
     },
@@ -6530,6 +6553,7 @@
           "y": 22.6
         }
       ],
+      "danger": 0.039,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -6567,7 +6591,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 41,
-      "vaep": 0.017,
       "xg": 0.026,
       "xt": 0.01
     },
@@ -6644,6 +6667,7 @@
           "y": 11.2
         }
       ],
+      "danger": 0.013,
       "duration_s": 6.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -6685,7 +6709,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 21,
-      "vaep": -0.003,
       "xg": null,
       "xt": 0.008
     },
@@ -6734,6 +6757,7 @@
           "y": 17.2
         }
       ],
+      "danger": 0.009,
       "duration_s": 4.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -6767,7 +6791,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 13,
-      "vaep": 0.0,
       "xg": null,
       "xt": 0.007
     },
@@ -6844,6 +6867,7 @@
           "y": 63.2
         }
       ],
+      "danger": 0.014,
       "duration_s": 10.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -6889,7 +6913,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 32,
-      "vaep": 0.007,
       "xg": null,
       "xt": 0.007
     },
@@ -7050,6 +7073,7 @@
           "y": 59.4
         }
       ],
+      "danger": 0.028,
       "duration_s": 14.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -7103,7 +7127,6 @@
       "start_kind": "block",
       "start_trigger": "block",
       "start_zone": 45,
-      "vaep": 0.009,
       "xg": null,
       "xt": 0.006
     },
@@ -7278,6 +7301,7 @@
           "y": 18.4
         }
       ],
+      "danger": 0.009,
       "duration_s": 32.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -7331,7 +7355,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 12,
-      "vaep": -0.003,
       "xg": null,
       "xt": 0.006
     },
@@ -7464,6 +7487,7 @@
           "y": 59.0
         }
       ],
+      "danger": 0.03,
       "duration_s": 11.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -7517,7 +7541,6 @@
       "start_kind": "block",
       "start_trigger": "block",
       "start_zone": 65,
-      "vaep": 0.01,
       "xg": null,
       "xt": 0.006
     },
@@ -7608,6 +7631,7 @@
           "y": 48.3
         }
       ],
+      "danger": 0.011,
       "duration_s": 7.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -7657,7 +7681,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 24,
-      "vaep": 0.002,
       "xg": null,
       "xt": 0.006
     },
@@ -7720,6 +7743,7 @@
           "y": 31.2
         }
       ],
+      "danger": 0.018,
       "duration_s": 4.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -7757,7 +7781,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 23,
-      "vaep": -0.001,
       "xg": null,
       "xt": 0.006
     },
@@ -7834,6 +7857,7 @@
           "y": 28.4
         }
       ],
+      "danger": 0.009,
       "duration_s": 10.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -7875,7 +7899,6 @@
       "start_kind": "goal_kick",
       "start_trigger": "pass",
       "start_zone": 13,
-      "vaep": -0.003,
       "xg": null,
       "xt": 0.005
     },
@@ -8078,6 +8101,7 @@
           "y": 21.8
         }
       ],
+      "danger": 0.053,
       "duration_s": 20.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8131,7 +8155,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 55,
-      "vaep": -0.008,
       "xg": null,
       "xt": 0.005
     },
@@ -8208,6 +8231,7 @@
           "y": 61.9
         }
       ],
+      "danger": 0.007,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8249,7 +8273,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 45,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.004
     },
@@ -8298,6 +8321,7 @@
           "y": 20.2
         }
       ],
+      "danger": 0.013,
       "duration_s": 3.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -8335,7 +8359,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 21,
-      "vaep": 0.002,
       "xg": null,
       "xt": 0.004
     },
@@ -8440,6 +8463,7 @@
           "y": 57.5
         }
       ],
+      "danger": 0.006,
       "duration_s": 10.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8489,7 +8513,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 21,
-      "vaep": -0.002,
       "xg": null,
       "xt": 0.003
     },
@@ -8538,6 +8561,7 @@
           "y": 64.2
         }
       ],
+      "danger": 0.017,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8571,7 +8595,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": 0.013,
       "xg": null,
       "xt": 0.003
     },
@@ -8634,6 +8657,7 @@
           "y": 3.7
         }
       ],
+      "danger": 0.038,
       "duration_s": 6.0,
       "end_action": "take_on",
       "ends_in_shot": false,
@@ -8671,7 +8695,6 @@
       "start_kind": "tackle",
       "start_trigger": "tackle",
       "start_zone": 61,
-      "vaep": -0.005,
       "xg": null,
       "xt": 0.003
     },
@@ -8720,6 +8743,7 @@
           "y": 64.1
         }
       ],
+      "danger": 0.025,
       "duration_s": 1.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8757,7 +8781,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": 0.024,
       "xg": null,
       "xt": 0.003
     },
@@ -8806,6 +8829,7 @@
           "y": 66.0
         }
       ],
+      "danger": 0.01,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -8839,7 +8863,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 25,
-      "vaep": -0.004,
       "xg": null,
       "xt": 0.003
     },
@@ -8944,6 +8967,7 @@
           "y": 27.1
         }
       ],
+      "danger": 0.005,
       "duration_s": 4.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -8997,7 +9021,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 24,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.003
     },
@@ -9074,6 +9097,7 @@
           "y": 62.6
         }
       ],
+      "danger": 0.002,
       "duration_s": 4.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -9119,7 +9143,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 15,
-      "vaep": -0.004,
       "xg": null,
       "xt": 0.002
     },
@@ -9196,6 +9219,7 @@
           "y": 25.4
         }
       ],
+      "danger": 0.01,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9241,7 +9265,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 41,
-      "vaep": -0.001,
       "xg": null,
       "xt": 0.002
     },
@@ -9458,6 +9481,7 @@
           "y": 0.7
         }
       ],
+      "danger": 0.006,
       "duration_s": 20.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9511,7 +9535,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 25,
-      "vaep": 0.0,
       "xg": null,
       "xt": 0.002
     },
@@ -9588,6 +9611,7 @@
           "y": 18.6
         }
       ],
+      "danger": 0.008,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9633,7 +9657,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 22,
-      "vaep": 0.002,
       "xg": null,
       "xt": 0.002
     },
@@ -9682,6 +9705,7 @@
           "y": 65.7
         }
       ],
+      "danger": 0.003,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9715,7 +9739,6 @@
       "start_kind": "goal_kick",
       "start_trigger": "pass",
       "start_zone": 13,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.001
     },
@@ -9764,6 +9787,7 @@
           "y": 29.9
         }
       ],
+      "danger": 0.003,
       "duration_s": 1.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -9801,7 +9825,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 13,
-      "vaep": 0.013,
       "xg": null,
       "xt": 0.001
     },
@@ -9850,6 +9873,7 @@
           "y": 33.3
         }
       ],
+      "danger": 0.027,
       "duration_s": 12.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9887,7 +9911,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 13,
-      "vaep": -0.011,
       "xg": null,
       "xt": 0.001
     },
@@ -9950,6 +9973,7 @@
           "y": 63.5
         }
       ],
+      "danger": 0.005,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -9991,7 +10015,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 35,
-      "vaep": -0.0,
       "xg": null,
       "xt": 0.001
     },
@@ -10040,6 +10063,7 @@
           "y": 49.9
         }
       ],
+      "danger": 0.006,
       "duration_s": 1.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -10073,7 +10097,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 24,
-      "vaep": 0.003,
       "xg": null,
       "xt": 0.001
     },
@@ -10150,6 +10173,7 @@
           "y": 30.9
         }
       ],
+      "danger": 0.005,
       "duration_s": 4.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -10195,7 +10219,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 21,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.001
     },
@@ -10286,6 +10309,7 @@
           "y": 23.5
         }
       ],
+      "danger": 0.003,
       "duration_s": 19.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -10331,7 +10355,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 14,
-      "vaep": 0.005,
       "xg": null,
       "xt": 0.001
     },
@@ -10450,6 +10473,7 @@
           "y": 46.7
         }
       ],
+      "danger": 0.003,
       "duration_s": 5.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -10499,7 +10523,6 @@
       "start_kind": "tackle",
       "start_trigger": "tackle",
       "start_zone": 25,
-      "vaep": -0.001,
       "xg": null,
       "xt": 0.0
     },
@@ -10576,6 +10599,7 @@
           "y": 20.4
         }
       ],
+      "danger": 0.009,
       "duration_s": 12.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -10621,7 +10645,6 @@
       "start_kind": "keeper",
       "start_trigger": "keeper",
       "start_zone": 12,
-      "vaep": 0.01,
       "xg": null,
       "xt": 0.0
     },
@@ -10670,6 +10693,7 @@
           "y": 4.1
         }
       ],
+      "danger": 0.013,
       "duration_s": 6.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -10707,7 +10731,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 61,
-      "vaep": 0.009,
       "xg": null,
       "xt": 0.0
     },
@@ -10756,6 +10779,7 @@
           "y": 31.7
         }
       ],
+      "danger": 0.018,
       "duration_s": 1.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -10793,7 +10817,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 53,
-      "vaep": -0.002,
       "xg": null,
       "xt": 0.0
     },
@@ -10842,6 +10865,7 @@
           "y": 64.5
         }
       ],
+      "danger": 0.049,
       "duration_s": 3.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -10879,7 +10903,6 @@
       "start_kind": "tackle",
       "start_trigger": "tackle",
       "start_zone": 64,
-      "vaep": 0.006,
       "xg": null,
       "xt": 0.0
     },
@@ -10928,6 +10951,7 @@
           "y": 8.0
         }
       ],
+      "danger": 0.018,
       "duration_s": 2.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -10965,7 +10989,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 61,
-      "vaep": 0.013,
       "xg": null,
       "xt": 0.0
     },
@@ -11028,6 +11051,7 @@
           "y": 24.2
         }
       ],
+      "danger": 0.041,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -11065,7 +11089,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 42,
-      "vaep": -0.005,
       "xg": null,
       "xt": 0.0
     },
@@ -11142,6 +11165,7 @@
           "y": 14.5
         }
       ],
+      "danger": 0.004,
       "duration_s": 8.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -11187,7 +11211,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 12,
-      "vaep": 0.028,
       "xg": null,
       "xt": 0.0
     },
@@ -11264,6 +11287,7 @@
           "y": 45.4
         }
       ],
+      "danger": 0.005,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -11309,7 +11333,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 23,
-      "vaep": 0.006,
       "xg": null,
       "xt": -0.0
     },
@@ -11400,6 +11423,7 @@
           "y": 31.6
         }
       ],
+      "danger": 0.007,
       "duration_s": 14.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -11449,7 +11473,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 23,
-      "vaep": -0.007,
       "xg": null,
       "xt": -0.0
     },
@@ -11512,6 +11535,7 @@
           "y": 26.1
         }
       ],
+      "danger": 0.005,
       "duration_s": 3.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -11553,7 +11577,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 24,
-      "vaep": 0.001,
       "xg": null,
       "xt": -0.001
     },
@@ -11602,6 +11625,7 @@
           "y": 44.5
         }
       ],
+      "danger": 0.003,
       "duration_s": 1.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -11639,7 +11663,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 13,
-      "vaep": -0.003,
       "xg": null,
       "xt": -0.001
     },
@@ -11716,6 +11739,7 @@
           "y": 54.6
         }
       ],
+      "danger": 0.004,
       "duration_s": 2.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -11761,7 +11785,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 13,
-      "vaep": 0.008,
       "xg": null,
       "xt": -0.001
     },
@@ -11950,6 +11973,7 @@
           "y": 7.8
         }
       ],
+      "danger": 0.003,
       "duration_s": 20.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -12003,7 +12027,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 22,
-      "vaep": 0.001,
       "xg": null,
       "xt": -0.001
     },
@@ -12108,6 +12131,7 @@
           "y": 49.6
         }
       ],
+      "danger": 0.003,
       "duration_s": 8.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -12161,7 +12185,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 31,
-      "vaep": 0.001,
       "xg": null,
       "xt": -0.001
     },
@@ -12224,6 +12247,7 @@
           "y": 63.0
         }
       ],
+      "danger": 0.002,
       "duration_s": 7.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -12265,7 +12289,6 @@
       "start_kind": "goal_kick",
       "start_trigger": "pass",
       "start_zone": 13,
-      "vaep": -0.003,
       "xg": null,
       "xt": -0.002
     },
@@ -12370,6 +12393,7 @@
           "y": 44.3
         }
       ],
+      "danger": 0.006,
       "duration_s": 9.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -12423,7 +12447,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 31,
-      "vaep": 0.004,
       "xg": null,
       "xt": -0.004
     },
@@ -12556,6 +12579,7 @@
           "y": 26.6
         }
       ],
+      "danger": 0.009,
       "duration_s": 17.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -12609,7 +12633,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 34,
-      "vaep": -0.0,
       "xg": null,
       "xt": -0.005
     },
@@ -12672,6 +12695,7 @@
           "y": 26.7
         }
       ],
+      "danger": 0.006,
       "duration_s": 9.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -12713,7 +12737,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 43,
-      "vaep": -0.003,
       "xg": null,
       "xt": -0.006
     },
@@ -12846,6 +12869,7 @@
           "y": 26.0
         }
       ],
+      "danger": 0.01,
       "duration_s": 10.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -12899,7 +12923,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 41,
-      "vaep": -0.008,
       "xg": null,
       "xt": -0.006
     },
@@ -13004,6 +13027,7 @@
           "y": 5.5
         }
       ],
+      "danger": 0.014,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13053,7 +13077,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 51,
-      "vaep": -0.003,
       "xg": null,
       "xt": -0.006
     },
@@ -13102,6 +13125,7 @@
           "y": 51.1
         }
       ],
+      "danger": 0.026,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13139,7 +13163,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": 0.012,
       "xg": null,
       "xt": -0.008
     },
@@ -13314,6 +13337,7 @@
           "y": 29.4
         }
       ],
+      "danger": 0.013,
       "duration_s": 14.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13367,7 +13391,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 24,
-      "vaep": -0.0,
       "xg": null,
       "xt": -0.009
     },
@@ -13416,6 +13439,7 @@
           "y": 53.9
         }
       ],
+      "danger": 0.017,
       "duration_s": 3.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -13453,7 +13477,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": 0.005,
       "xg": null,
       "xt": -0.011
     },
@@ -13628,6 +13651,7 @@
           "y": 18.2
         }
       ],
+      "danger": 0.01,
       "duration_s": 23.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13681,7 +13705,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 55,
-      "vaep": -0.014,
       "xg": null,
       "xt": -0.013
     },
@@ -13730,6 +13753,7 @@
           "y": 20.3
         }
       ],
+      "danger": 0.002,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13763,7 +13787,6 @@
       "start_kind": "block",
       "start_trigger": "block",
       "start_zone": 22,
-      "vaep": -0.025,
       "xg": null,
       "xt": null
     },
@@ -13812,6 +13835,7 @@
           "y": 6.1
         }
       ],
+      "danger": 0.003,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13845,7 +13869,6 @@
       "start_kind": "block",
       "start_trigger": "block",
       "start_zone": 31,
-      "vaep": -0.003,
       "xg": null,
       "xt": null
     },
@@ -13894,6 +13917,7 @@
           "y": 64.1
         }
       ],
+      "danger": 0.003,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13927,7 +13951,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 25,
-      "vaep": -0.016,
       "xg": null,
       "xt": null
     },
@@ -13976,6 +13999,7 @@
           "y": 55.9
         }
       ],
+      "danger": 0.005,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14009,7 +14033,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 13,
-      "vaep": -0.008,
       "xg": null,
       "xt": null
     },
@@ -14072,6 +14095,7 @@
           "y": 2.9
         }
       ],
+      "danger": 0.007,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14109,7 +14133,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 12,
-      "vaep": 0.015,
       "xg": null,
       "xt": null
     },
@@ -14158,6 +14181,7 @@
           "y": 64.3
         }
       ],
+      "danger": 0.006,
       "duration_s": 9.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14191,7 +14215,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 13,
-      "vaep": 0.001,
       "xg": null,
       "xt": null
     }
@@ -14229,6 +14252,7 @@
           "y": 31.1
         }
       ],
+      "danger": 0.094,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -14247,7 +14271,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 51,
-      "vaep": 0.04,
       "xg": 0.08,
       "xt": 0.236
     },
@@ -14282,6 +14305,7 @@
           "y": 63.1
         }
       ],
+      "danger": 0.023,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14300,7 +14324,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 45,
-      "vaep": 0.003,
       "xg": null,
       "xt": 0.02
     },
@@ -14335,6 +14358,7 @@
           "y": 16.5
         }
       ],
+      "danger": 0.025,
       "duration_s": 2.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -14353,7 +14377,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 51,
-      "vaep": 0.011,
       "xg": null,
       "xt": 0.013
     },
@@ -14388,6 +14411,7 @@
           "y": 62.6
         }
       ],
+      "danger": 0.005,
       "duration_s": 5.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -14406,7 +14430,6 @@
       "start_kind": "goal_kick",
       "start_trigger": "pass",
       "start_zone": 13,
-      "vaep": -0.001,
       "xg": null,
       "xt": 0.008
     },
@@ -14441,6 +14464,7 @@
           "y": 62.6
         }
       ],
+      "danger": 0.004,
       "duration_s": 2.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -14459,7 +14483,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 35,
-      "vaep": -0.002,
       "xg": null,
       "xt": 0.002
     },
@@ -14494,6 +14517,7 @@
           "y": 33.7
         }
       ],
+      "danger": 0.003,
       "duration_s": 1.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -14512,7 +14536,6 @@
       "start_kind": "kick_off",
       "start_trigger": "pass",
       "start_zone": 33,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.0
     },
@@ -14533,6 +14556,7 @@
           "y": 67.7
         }
       ],
+      "danger": 0.023,
       "duration_s": 0.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -14551,7 +14575,6 @@
       "start_kind": "corner",
       "start_trigger": "pass",
       "start_zone": 65,
-      "vaep": -0.026,
       "xg": null,
       "xt": 0.0
     },
@@ -14572,6 +14595,7 @@
           "y": 23.0
         }
       ],
+      "danger": 0.01,
       "duration_s": 0.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -14590,7 +14614,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 52,
-      "vaep": 0.006,
       "xg": null,
       "xt": 0.0
     },
@@ -14611,6 +14634,7 @@
           "y": 1.8
         }
       ],
+      "danger": 0.024,
       "duration_s": 0.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14629,7 +14653,6 @@
       "start_kind": "free_kick",
       "start_trigger": "pass",
       "start_zone": 41,
-      "vaep": 0.022,
       "xg": null,
       "xt": 0.0
     },
@@ -14650,6 +14673,7 @@
           "y": 0.3
         }
       ],
+      "danger": 0.031,
       "duration_s": 0.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -14668,7 +14692,6 @@
       "start_kind": "corner",
       "start_trigger": "pass",
       "start_zone": 61,
-      "vaep": -0.018,
       "xg": null,
       "xt": 0.0
     },
@@ -14689,6 +14712,7 @@
           "y": 46.6
         }
       ],
+      "danger": 0.004,
       "duration_s": 0.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -14707,7 +14731,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 44,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.0
     },
@@ -14728,6 +14751,7 @@
           "y": 37.3
         }
       ],
+      "danger": 0.004,
       "duration_s": 0.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14746,7 +14770,6 @@
       "start_kind": "pass",
       "start_trigger": "pass",
       "start_zone": 43,
-      "vaep": -0.002,
       "xg": null,
       "xt": 0.0
     },
@@ -14781,6 +14804,7 @@
           "y": 4.6
         }
       ],
+      "danger": 0.002,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14799,7 +14823,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 22,
-      "vaep": 0.001,
       "xg": null,
       "xt": 0.0
     },
@@ -14834,6 +14857,7 @@
           "y": 62.1
         }
       ],
+      "danger": 0.003,
       "duration_s": 1.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -14852,7 +14876,6 @@
       "start_kind": "throw_in",
       "start_trigger": "pass",
       "start_zone": 15,
-      "vaep": 0.0,
       "xg": null,
       "xt": -0.001
     },
@@ -14874,6 +14897,7 @@
           "y": 34.0
         }
       ],
+      "danger": null,
       "duration_s": 0.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -14892,7 +14916,6 @@
       "start_kind": "rebound",
       "start_trigger": "rebound",
       "start_zone": 63,
-      "vaep": 0.188,
       "xg": 0.79,
       "xt": null
     },
@@ -14927,6 +14950,7 @@
           "y": 32.7
         }
       ],
+      "danger": null,
       "duration_s": 2.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -14945,7 +14969,6 @@
       "start_kind": "recovery",
       "start_trigger": "recovery",
       "start_zone": 53,
-      "vaep": null,
       "xg": null,
       "xt": null
     },
@@ -14980,6 +15003,7 @@
           "y": 2.4
         }
       ],
+      "danger": 0.008,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14998,7 +15022,6 @@
       "start_kind": "tackle",
       "start_trigger": "tackle",
       "start_zone": 41,
-      "vaep": -0.007,
       "xg": null,
       "xt": null
     },
@@ -15020,6 +15043,7 @@
           "y": 36.2
         }
       ],
+      "danger": null,
       "duration_s": 0.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -15038,7 +15062,6 @@
       "start_kind": "rebound",
       "start_trigger": "rebound",
       "start_zone": 53,
-      "vaep": -0.009,
       "xg": 0.036,
       "xt": null
     },
@@ -15073,6 +15096,7 @@
           "y": 24.9
         }
       ],
+      "danger": 0.005,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -15091,7 +15115,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 23,
-      "vaep": -0.009,
       "xg": null,
       "xt": null
     },
@@ -15126,6 +15149,7 @@
           "y": 51.4
         }
       ],
+      "danger": 0.003,
       "duration_s": 2.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -15144,7 +15168,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 14,
-      "vaep": -0.005,
       "xg": null,
       "xt": null
     },
@@ -15179,6 +15202,7 @@
           "y": 61.2
         }
       ],
+      "danger": 0.02,
       "duration_s": 4.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -15197,7 +15221,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 54,
-      "vaep": -0.005,
       "xg": null,
       "xt": null
     },
@@ -15232,6 +15255,7 @@
           "y": 20.5
         }
       ],
+      "danger": 0.007,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -15250,7 +15274,6 @@
       "start_kind": "interception",
       "start_trigger": "interception",
       "start_zone": 31,
-      "vaep": -0.007,
       "xg": null,
       "xt": null
     },
@@ -15272,6 +15295,7 @@
           "y": 34.6
         }
       ],
+      "danger": null,
       "duration_s": 0.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -15290,7 +15314,6 @@
       "start_kind": "rebound",
       "start_trigger": "rebound",
       "start_zone": 63,
-      "vaep": 0.036,
       "xg": 0.101,
       "xt": null
     },
@@ -15325,6 +15348,7 @@
           "y": 51.1
         }
       ],
+      "danger": 0.011,
       "duration_s": 3.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -15343,7 +15367,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 14,
-      "vaep": -0.004,
       "xg": null,
       "xt": null
     },
@@ -15378,6 +15401,7 @@
           "y": 59.4
         }
       ],
+      "danger": 0.004,
       "duration_s": 1.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -15396,7 +15420,6 @@
       "start_kind": "clearance",
       "start_trigger": "clearance",
       "start_zone": 15,
-      "vaep": -0.001,
       "xg": null,
       "xt": null
     }

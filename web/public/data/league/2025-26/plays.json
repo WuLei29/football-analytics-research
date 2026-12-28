@@ -348,7 +348,7 @@
       "team_id": 20
     }
   ],
-  "generated_at": "2026-12-26T21:52:22Z",
+  "generated_at": "2026-12-28T17:43:33Z",
   "kinds": [
     "pass",
     "carry",
@@ -372,7 +372,9 @@
     "period_end",
     "interrupted",
     "retained",
-    "turnover"
+    "turnover",
+    "own_goal",
+    "own_goal_for"
   ],
   "phases": [
     "buildup",
@@ -400,8 +402,8 @@
     "shots",
     "goals"
   ],
-  "plays": 81719,
-  "schema_version": 2,
+  "plays": 81697,
+  "schema_version": 3,
   "season": {
     "label": "2025/2026",
     "slug": "2025-26"

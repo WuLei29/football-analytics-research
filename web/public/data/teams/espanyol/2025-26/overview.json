@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T21:52:22Z",
+  "generated_at": "2026-12-28T17:43:33Z",
   "kpis": [
     {
       "key": "points",
@@ -45,13 +45,13 @@
     {
       "key": "set_piece_goals_for",
       "peer_n": 20,
-      "rank": 5,
+      "rank": 7,
       "secondary": {
         "key": "set_piece_goal_share",
-        "value": 25.6
+        "value": 23.3
       },
       "unit": null,
-      "value": 11
+      "value": 10
     }
   ],
   "leaders": [
@@ -91,7 +91,7 @@
           "player_id": 2360,
           "position_group": "CB",
           "shirt_number": 6,
-          "value": 4
+          "value": 3
         },
         {
           "name": "T. Dolan",
@@ -104,28 +104,21 @@
       "unit": null
     },
     {
-      "key": "vaep_per_90",
+      "key": "vaep_no_shots_per_90",
       "rows": [
-        {
-          "name": "Carlos Romero",
-          "player_id": 2358,
-          "position_group": "LB",
-          "shirt_number": 22,
-          "value": 0.23
-        },
         {
           "name": "Edu Expósito",
           "player_id": 2366,
           "position_group": "MID",
           "shirt_number": 8,
-          "value": 0.2
+          "value": 0.21
         },
         {
-          "name": "Pol Lozano",
-          "player_id": 2362,
-          "position_group": "MID",
-          "shirt_number": 10,
-          "value": 0.15
+          "name": "Carlos Romero",
+          "player_id": 2358,
+          "position_group": "LB",
+          "shirt_number": 22,
+          "value": 0.17
         },
         {
           "name": "O. El Hilali",
@@ -142,11 +135,18 @@
           "value": 0.09
         },
         {
-          "name": "Rubén Sánchez",
-          "player_id": 2354,
-          "position_group": "RB",
-          "shirt_number": 2,
-          "value": 0.08
+          "name": "Fernando Calero",
+          "player_id": 2349,
+          "position_group": "CB",
+          "shirt_number": 5,
+          "value": 0.09
+        },
+        {
+          "name": "Pol Lozano",
+          "player_id": 2362,
+          "position_group": "MID",
+          "shirt_number": 10,
+          "value": 0.09
         }
       ],
       "unit": null
@@ -1158,7 +1158,7 @@
     ],
     "window": 5
   },
-  "schema_version": 2,
+  "schema_version": 3,
   "season": {
     "is_final": true,
     "label": "2025/2026",
