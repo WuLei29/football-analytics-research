@@ -51,7 +51,8 @@ export interface SequenceEntry {
   duration_s: number;
   event_count: number;
   xt: number;
-  vaep: number;
+  /** The highest chance of scoring before a shot, 0-1 (`gold.sequences.peak_p_score`). */
+  danger: number | null;
   actions: SequenceAction[];
   /**
    * Which match the chain is from — "J9 · OVI (V)" — when the list spans
@@ -76,7 +77,7 @@ export function sequenceEntry(s: Omit<MatchSequence, "rank" | "points">, context
     duration_s: s.duration_s,
     event_count: s.events,
     xt: s.xt ?? 0,
-    vaep: s.vaep ?? 0,
+    danger: s.danger,
     actions: s.actions,
     context,
   };

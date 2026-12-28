@@ -469,6 +469,7 @@ SELECT e.event_id, e.minute, e.period, e.type_id, e.event_type, e.team_id,
        CASE WHEN e.type_id = 19 AND e.prev_type_id = 18
                  AND e.prev_team_id = e.team_id
             THEN po.match_name END AS off_player_name,
+       gold.is_own_goal(e.raw_data)  AS own_goal,
        e.raw_data -> 'qualifier' AS qualifiers
 FROM ev e
 LEFT JOIN silver.players p  ON p.player_id  = e.player_id
@@ -597,14 +598,54 @@ SELECT e.event_id,
 FROM silver.events e
 LEFT JOIN silver.players p ON p.player_id = e.player_id
 WHERE e.match_id = %(match_id)s
-  AND e.event_type IN ('Goal', 'Attempt Saved', 'Miss', 'Post')
+  AND gold.is_shot(e.event_type, e.raw_data)
 ORDER BY e.period, e.minute, e.json_index, e.event_id
 """
 
 
 def fetch_shots(conn, match_id: int) -> list[dict[str, Any]]:
-    """Both teams' shots. Mirroring the opponent happens in match.py."""
+    """Both teams' shots. Mirroring the opponent happens in match.py.
+
+    An own goal is not a shot (`gold.is_shot`): it ships in a list of its own,
+    `fetch_own_goals`, so nothing that counts shots can include one.
+    """
     return _rows(conn, SHOTS_SQL, {"match_id": match_id})
+
+
+# Opta logs an own goal in its SCORER's frame; `x`, `y` here are in the frame of
+# the team that BENEFITS, the side of the pitch it is drawn on. The chain is the
+# one gold gave the outcome `own_goal_for`: always the last before the goal.
+OWN_GOALS_SQL = """
+SELECT e.match_id, e.team_id AS scorer_team_id, e.player_id,
+       COALESCE(p.match_name, e.player_name) AS player_name,
+       e.minute, 105 - e.x AS x, 68 - e.y AS y,
+       c.sequence_id, c.play_id, c.play_type
+FROM silver.events e
+JOIN silver.matches m USING (match_id)
+LEFT JOIN silver.players p ON p.player_id = e.player_id
+LEFT JOIN LATERAL (
+    SELECT s.sequence_id, pl.play_id, pl.play_type
+    FROM gold.sequences s
+    JOIN gold.plays pl ON pl.play_id = s.play_id
+    JOIN silver.events last ON last.event_id = s.end_event_id
+    WHERE s.match_id = e.match_id AND s.outcome = 'own_goal_for'
+      AND s.team_id <> e.team_id
+      AND (last.json_index, last.event_id) < (e.json_index, e.event_id)
+    ORDER BY last.json_index DESC, last.event_id DESC
+    LIMIT 1
+) c ON TRUE
+WHERE e.event_type = 'Goal' AND gold.is_own_goal(e.raw_data)
+  AND m.status = 'completed'
+  AND (%(match_id)s::int IS NULL OR e.match_id = %(match_id)s)
+  AND (%(cs_id)s::int IS NULL OR m.competition_season_id = %(cs_id)s)
+ORDER BY e.match_id, e.period, e.json_index, e.event_id
+"""
+
+
+def fetch_own_goals(conn, match_id: int | None = None, cs_id: int | None = None
+                    ) -> list[dict[str, Any]]:
+    """The own goals of one match, or of one season."""
+    return _rows(conn, OWN_GOALS_SQL, {"match_id": match_id, "cs_id": cs_id})
 
 
 # The 12 x 8 grid of xt.py (§3.3). Binned with those exact edges, so the
@@ -746,7 +787,7 @@ def fetch_defensive_actions(conn, match_id: int, team_id: int
 # step reaches match.py as a NULL and fails there loudly, not as a missing row.
 SEQUENCES_SQL = """
 SELECT s.sequence_id, s.period, s.start_minute, s.start_second, s.duration_seconds,
-       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.vaep,
+       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.peak_p_score,
        s.start_zone, s.start_trigger, s.outcome, s.primary_phase,
        s.final_third_entry, s.penalty_box_entry,
        p.play_type, s.is_second_play
@@ -1106,7 +1147,7 @@ SELECT e.event_id, e.match_id, m.matchday, e.sequence_id,
        e.raw_data -> 'qualifier' @> '[{{"qualifierId": 20}}]'  AS right_foot,
        e.raw_data -> 'qualifier' @> '[{{"qualifierId": 72}}]'  AS left_foot
 {_PLAYER_EVENTS_FROM}
-  AND e.event_type IN ('Goal', 'Attempt Saved', 'Miss', 'Post')
+  AND gold.is_shot(e.event_type, e.raw_data)
   AND e.x IS NOT NULL
 ORDER BY m.match_date, e.match_id, e.period, e.minute, e.json_index, e.event_id
 """
@@ -1144,7 +1185,7 @@ def fetch_player_defence(conn, cs_id: int, team_id: int, player_id: int
 # sequence_id, because both files come out of the same export run.
 PLAYER_SEQUENCE_INDEX_SQL = """
 SELECT s.sequence_id, s.match_id, s.start_event_id,
-       s.xt, s.vaep, s.shot_count, s.pass_count
+       s.xt, s.peak_p_score, s.shot_count, s.pass_count
 FROM gold.sequence_players sp
 JOIN gold.sequences s ON s.sequence_id = sp.sequence_id
 JOIN silver.matches m ON m.match_id = s.match_id
@@ -1169,7 +1210,7 @@ def fetch_player_sequence_index(conn, cs_id: int, team_id: int, player_id: int,
 # fetch.
 PLAYER_SEQUENCE_ROWS_SQL = """
 SELECT s.sequence_id, s.match_id, s.period, s.start_minute, s.start_second, s.duration_seconds,
-       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.vaep,
+       s.event_count, s.pass_count, s.shot_count, s.xt, s.xg, s.peak_p_score,
        s.start_zone, s.start_trigger, s.outcome, s.primary_phase,
        s.final_third_entry, s.penalty_box_entry,
        p.play_type, s.is_second_play
@@ -1305,6 +1346,27 @@ ORDER BY 1, 2
 """
 
 
+# Every play by tipo de jugada, with the VAEP of the team's own actions in it.
+# Shots are left out, as in the player figures: the goals would decide it.
+VAEP_PLAY_TYPES_SQL = """
+SELECT p.match_id, p.team_id, p.play_type,
+       COUNT(DISTINCT p.play_id) AS n, COALESCE(SUM(e.vaep_value), 0) AS v
+FROM gold.plays p
+JOIN gold.sequences s ON s.play_id = p.play_id
+LEFT JOIN silver.events e
+       ON e.sequence_id = s.sequence_id AND e.team_id = p.team_id
+      AND e.spadl_type_id NOT IN (11, 12, 13)
+WHERE p.competition_season_id = %(cs_id)s
+  AND p.play_type = ANY(%(types)s)
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3
+"""
+
+
+def fetch_vaep_play_types(conn, cs_id: int, types: list[str]) -> list[dict[str, Any]]:
+    return _rows(conn, VAEP_PLAY_TYPES_SQL, {"cs_id": cs_id, "types": types})
+
+
 def fetch_vaep_zones(conn, cs_id: int, team_id: int) -> list[dict[str, Any]]:
     return _rows(conn, VAEP_ZONES_SQL, {"cs_id": cs_id, "team_id": team_id})
 
@@ -1346,7 +1408,8 @@ def fetch_vaep_delivery_means(conn, cs_id: int) -> list[dict[str, Any]]:
 def fetch_league_opponents(conn, cs_id: int) -> list[dict[str, Any]]:
     """Who played whom, for the "against" side, with the season's checks."""
     return _rows(conn, """
-        SELECT match_id, team_id, opponent_team_id, points, xg_difference, xt_net
+        SELECT match_id, team_id, opponent_team_id, matchday, is_home,
+               points, xg_difference, xt_net
         FROM gold.team_match_stats
         WHERE competition_season_id = %(cs_id)s
         ORDER BY match_id, team_id""", {"cs_id": cs_id})
@@ -1429,7 +1492,7 @@ SELECT e.event_id, e.match_id, e.team_id, e.player_id, e.period,
        gold.action_length(e.x, e.y, e.end_x, e.end_y)      AS length,
        gold.is_progressive(e.x, e.y, e.end_x, e.end_y)     AS progressive,
        COALESCE({_has(2)}, FALSE)   AS is_cross,
-       COALESCE({_has(28)}, FALSE)  AS own_goal,
+       gold.is_own_goal(e.raw_data) AS own_goal,
        COALESCE({_has(124)}, FALSE) AS goal_kick,
        COALESCE({_has(6)} OR {_has(107)} OR {_has(124)} OR {_has(5)} OR {_has(279)}, FALSE) AS restart
 FROM silver.events e
@@ -1555,16 +1618,17 @@ def fetch_formation_slots(conn) -> list[dict[str, Any]]:
 
 # The two sets of plays the lab draws one by one: every set piece of the club's
 # matches, both sides; and the club's own open-play plays that end in a shot or
-# are a counter-attack (blocks 1.14 and 3.4). They never overlap.
+# in a rival's own goal, or are a counter-attack (blocks 1.14 and 3.4). They
+# never overlap.
 LAB_SET_PIECE_PLAYS = """%(team_id)s IN (p.team_id, p.opponent_team_id)
   AND p.play_type = ANY(%(types)s)"""
 LAB_OPEN_PLAYS = """p.team_id = %(team_id)s AND NOT p.play_type = ANY(%(types)s)
-  AND (p.shot_count > 0 OR p.play_type = 'counter_attack')"""
+  AND (p.shot_count > 0 OR p.outcome = 'own_goal_for' OR p.play_type = 'counter_attack')"""
 
 LAB_PLAY_HEADERS_SQL = """
 SELECT p.play_id, p.match_id, p.team_id, p.play_type, p.period,
        p.start_minute, p.start_second, p.duration_seconds,
-       p.shot_count, p.goal_count, p.xg, p.xt, p.vaep, p.outcome, p.start_trigger
+       p.shot_count, p.goal_count, p.xg, p.xt, p.peak_p_score, p.outcome, p.start_trigger
 FROM gold.plays p
 WHERE p.competition_season_id = %(cs_id)s AND {plays}
 ORDER BY p.match_id, p.period, p.start_minute, p.start_second, p.play_id
@@ -1600,7 +1664,7 @@ def fetch_lab_drawn_plays(conn, cs_id: int, team_id: int, set_pieces: list[str],
                  for sql in (LAB_PLAY_HEADERS_SQL, LAB_PLAY_EVENTS_SQL))
 
 
-# Blocks 1.14 and 4.8: the club's shots, own goals out. The columns
+# Blocks 1.14 and 4.8: the club's shots (own goals: OWN_GOALS_SQL). The columns
 # match._shot_outcome and match._body_part read, plus the play.
 LAB_SHOTS_SQL = f"""
 SELECT e.match_id, s.play_id, p.play_type, e.player_id,
@@ -1615,8 +1679,7 @@ JOIN gold.plays p ON p.play_id = s.play_id
 LEFT JOIN silver.players pl ON pl.player_id = e.player_id
 WHERE m.competition_season_id = %(cs_id)s AND e.team_id = %(team_id)s
   AND m.status = 'completed'
-  AND e.event_type IN ('Goal', 'Attempt Saved', 'Miss', 'Post')
-  AND NOT COALESCE({_has(28)}, FALSE)
+  AND gold.is_shot(e.event_type, e.raw_data)
 ORDER BY e.match_id, e.json_index, e.event_id
 """
 
@@ -1685,7 +1748,7 @@ PLAY_PHASES = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attackin
 PLAYS_SQL = f"""
 SELECT p.play_id, p.match_id, p.team_id, p.is_home, p.period, p.start_minute,
        p.start_second, p.duration_seconds, p.event_count, p.play_type, p.outcome,
-       p.shot_count, p.goal_count, p.xg_play, p.xt, p.vaep,
+       p.shot_count, p.goal_count, p.xg_play, p.xt, p.peak_p_score,
        f.start_goals_for - f.start_goals_against AS goal_diff,
        {", ".join(f"h.has_{k}" for k in PLAY_PHASES)}
 FROM gold.plays p
@@ -1719,7 +1782,7 @@ WHERE p.competition_season_id = %(cs_id)s AND {PLAY_IN_LAB}
   AND (e.event_type IN ('Pass', 'Offside Pass', 'Carry', 'Take On', 'Miss',
                         'Attempt Saved', 'Post', 'Ball recovery', 'Interception')
        OR (e.event_type = 'Tackle' AND e.outcome = 'success')
-       OR (e.event_type = 'Goal' AND NOT COALESCE({_has(28)}, FALSE)))
+       OR gold.is_goal(e.event_type, e.raw_data))
 ORDER BY s.play_id, e.json_index, e.event_id
 """
 

@@ -11,20 +11,23 @@
  * Both pitches compose on `<Pitch>`, as every chart on the site does, with
  * the markings in `--color-chalk` so they sit quietly on a panel. At 112 px a
  * shot keeps only its position and whether it was a goal; size by xG would be
- * noise at this scale.
+ * noise at this scale. `ownGoals` are the rival's, that count for Espanyol.
  */
 
 import { project } from "@/lib/viz/pitch";
 
+import { OwnGoalMark } from "@/components/viz/OwnGoalMark";
 import { Pitch } from "@/components/viz/Pitch";
 
 const W = "w-[76px] sm:w-[112px]";
 
 export function ShotsThumb({
   shots,
+  ownGoals,
   title,
 }: {
   shots: { x: number; y: number; outcome: string }[];
+  ownGoals: { x: number; y: number }[];
   title: string;
 }) {
   return (
@@ -44,6 +47,10 @@ export function ShotsThumb({
               strokeWidth={0.9}
             />
           );
+        })}
+        {ownGoals.map((g, i) => {
+          const p = project("horizontal", g.x, g.y);
+          return <OwnGoalMark key={`own-${i}`} x={p.x} y={p.y} r={3} ink="var(--color-rival)" />;
         })}
       </Pitch>
     </div>

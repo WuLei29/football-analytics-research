@@ -4,7 +4,7 @@
  * PlaySelector — the plays the search found, one drawn large (the page's
  * spot panel, as on the match and player pages).
  *
- * Renders: the heading with the xT / VAEP switch, `ChainCard` and
+ * Renders: the heading with the xT / Peligro switch, `ChainCard` and
  * `SequenceList` (`components/sequences/SequenceParts`).
  * Props: `rows` (indexes into the club's `plays`), `own`, `team`, `season`.
  * Data:  the list comes from `teams/{team}/{season}/plays.json`; the actions
@@ -21,7 +21,7 @@ import { ChainCard, MetricSwitch, SequenceList } from "@/components/sequences/Se
 import { sequenceEntry, type SequenceEntry } from "@/lib/data/sequences";
 import type { MatchFile, MatchShortChain } from "@/lib/data/types";
 import { num } from "@/lib/format";
-import { metricDefinitions, player as playerCopy, sequenceLab as copy, type SequenceMetric } from "@/lib/labels";
+import { DEFAULT_SEQUENCE_METRIC, metricDefinitions, player as playerCopy, sequenceLab as copy, type SequenceMetric } from "@/lib/labels";
 import type { LeaguePlaysMeta, OwnPlays } from "@/lib/sequence-lab/file";
 
 /** The list is for reading, not for export: the best ones, by the metric. */
@@ -62,7 +62,7 @@ export function PlaySelector({
   team: string;
   season: string;
 }) {
-  const [metric, setMetric] = useState<SequenceMetric>("xt");
+  const [metric, setMetric] = useState<SequenceMetric>(DEFAULT_SEQUENCE_METRIC);
   const [picked, setPicked] = useState<string | null>(null);
   const [chain, setChain] = useState<SequenceEntry | null>(null);
   const [failed, setFailed] = useState(false);
@@ -71,10 +71,10 @@ export function PlaySelector({
   const list = useMemo(() => {
     const at = metric === "xt" ? 6 : 7;
     return [...rows]
-      .sort((a, b) => (own.plays[b][at] as number) - (own.plays[a][at] as number) || a - b)
+      .sort((a, b) => ((own.plays[b][at] as number | null) ?? -1) - ((own.plays[a][at] as number | null) ?? -1) || a - b)
       .slice(0, LIST_MAX)
       .map((row) => {
-        const [m, , minute, second, duration_s, event_count, xt, vaep, , , ids] = own.plays[row];
+        const [m, , minute, second, duration_s, event_count, xt, danger, , , ids] = own.plays[row];
         const match = own.matches[m];
         const { type, outcome } = codes(row);
         const seq: SequenceEntry = {
@@ -87,7 +87,7 @@ export function PlaySelector({
           duration_s,
           event_count,
           xt,
-          vaep,
+          danger,
           actions: [],
           context: playerCopy.sequenceContext(match.matchday, match.opponent_abbr, match.is_home),
         };
@@ -135,7 +135,7 @@ export function PlaySelector({
           </h2>
           {list.length > 0 && (
             <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">
-              {copy.selectorDek(num(list.length), num(rows.length), metricDefinitions[metric].abbr)}
+              {copy.selectorDek(num(list.length), num(rows.length), metricDefinitions[metric].inText)} {metricDefinitions[metric].short}
             </p>
           )}
         </div>

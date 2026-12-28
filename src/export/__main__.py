@@ -182,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         # like the manifest they ignore --season.
         if "vaep" in steps:
             published = load_seasons(conn)
+            vaep.build_league(conn, writer, published, generated_at)
             for team_cfg in EXPORT_TEAMS:
                 vaep.build_team(conn, writer, team_cfg, published, generated_at)
             vaep.build_model(conn, writer, published, generated_at)

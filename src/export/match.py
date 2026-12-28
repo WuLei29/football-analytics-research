@@ -30,6 +30,7 @@ Two conventions carry most of the risk in this file, both from §3:
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from datetime import datetime
 from typing import Any, Callable
 
@@ -173,6 +174,10 @@ def _markers(rows: list[dict[str, Any]], home_id: int, away_id: int
 
     `label_key` is a key, not a sentence: the Spanish lives in the site's
     labels file (§3.7).
+
+    `side` of a goal is the side it COUNTS for. Opta logs an own goal (Q28)
+    under its scorer's team, so it is flipped here and flagged `own_goal`;
+    `player_id` and `name` stay the scorer's.
     """
     out: list[dict[str, Any]] = []
     for row in rows:
@@ -198,6 +203,9 @@ def _markers(rows: list[dict[str, Any]], home_id: int, away_id: int
             side = "home"
         elif team_id == away_id:
             side = "away"
+        own_goal = kind == "goal" and bool(row["own_goal"])
+        if own_goal:
+            side = "away" if side == "home" else "home"
         # Half time belongs to neither side, so it is drawn without one even
         # though the event carries a team.
         if kind == "period":
@@ -214,6 +222,7 @@ def _markers(rows: list[dict[str, Any]], home_id: int, away_id: int
             # The player a substitute replaced (db.MARKERS_SQL); null on
             # every other marker, and on a sub whose pair is not adjacent.
             "off_name": row["off_player_name"] if kind == "sub" else None,
+            "own_goal": own_goal,
         })
 
     # Markers outside the two halves (period 14 is the post-match End event)
@@ -380,6 +389,27 @@ def _shots(rows: list[dict[str, Any]], team_id: int, home_id: int,
     return out
 
 
+def _own_goals(rows: list[dict[str, Any]], team_id: int, home_id: int,
+               s: ChainOf) -> list[dict[str, Any]]:
+    """The own goals, for the shot maps only (§7.1). They are no shots, so they
+    never enter `shots`. `side` is the team that BENEFITS; `x`, `y` arrive in
+    its frame, so only the opponent's are mirrored, as in `_shots`."""
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        ours = int(row["scorer_team_id"]) != team_id
+        x, y = float(row["x"]), float(row["y"])
+        out.append({
+            "side": "home" if (int(row["scorer_team_id"]) != home_id) else "away",
+            "player_id": as_int(row["player_id"]),
+            "name": row["player_name"],
+            "minute": as_int(row["minute"]),
+            "x": r_coord(x if ours else PITCH_X - x),
+            "y": r_coord(y if ours else PITCH_Y - y),
+            "s": s(row) if ours else None,
+        })
+    return out
+
+
 # ---------------------------------------------------------------------------
 # xt_grid, progression, defence (§7.1)
 # ---------------------------------------------------------------------------
@@ -486,6 +516,7 @@ def _defence(rows: list[dict[str, Any]], line_x: Any, s: ChainOf) -> dict[str, A
 # Opta qualifier ids the sequence block reads (opta-events-reference §qualifiers).
 Q_LONG_BALL, Q_CROSS, Q_HEAD_PASS, Q_THROUGH_BALL = 1, 2, 3, 4
 Q_FREE_KICK, Q_CORNER, Q_THROW_IN, Q_GOAL_KICK, Q_KICK_OFF = 5, 6, 107, 124, 279
+Q_OWN_GOAL = 28
 
 # Opta's goalmouth frame (Q102) is the pitch-width 0-100 scale with the posts
 # at 45.2 and 54.8, so 9.6 units span the 7.32 m goal. Low goal_mouth_y is the
@@ -535,7 +566,8 @@ PLAY_TYPES = frozenset({
 def action_kind(event_type: str, qualifier_ids: list[int]) -> str:
     """One of the seven kinds the detailed sequence view draws (§7.3)."""
     if event_type in SHOT_TYPES:
-        return "shot"
+        # An own goal ends its scorer's chain and is not a shot at the far goal.
+        return "other" if Q_OWN_GOAL in qualifier_ids else "shot"
     if event_type == "Carry":
         return "carry"
     if event_type == "Take On":
@@ -707,7 +739,8 @@ def _actions(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
         action = {
             "kind": kind,
-            "type": action_type(event["event_type"]),
+            "type": ("own_goal" if Q_OWN_GOAL in event["qualifier_ids"]
+                     else action_type(event["event_type"])),
             "minute": as_int(event["minute"]),
             "second": as_int(event["second"]),
             "x": r_coord(event["x"]),
@@ -758,7 +791,8 @@ def _sequences(rows: list[dict[str, Any]], events: list[dict[str, Any]]
             "passes": as_int(row["pass_count"]),
             "xt": r_value(row["xt"]),
             "xg": r_value(row["xg"]),
-            "vaep": r_value(row["vaep"]),
+            # The highest chance of scoring it reached before a shot, 0-1.
+            "danger": r_value(row["peak_p_score"]),
             "start_zone": as_int(row["start_zone"]),
             "start_trigger": row["start_trigger"],
             "start_kind": start_kind(row["start_trigger"], chain[0]),
@@ -853,21 +887,41 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
     for chain in short_chains:
         del chain["rank"], chain["points"]
 
+    momentum = _momentum(
+        db.fetch_momentum(conn, match_id),
+        db.fetch_match_markers(conn, match_id),
+        home_id, away_id,
+    )
+    goals = Counter(m["side"] for m in momentum["markers"] if m["type"] == "goal")
+    if (goals["home"], goals["away"]) != (match["home_score"], match["away_score"]):
+        raise ValueError(
+            f"match {match_id}: goal markers add up to {goals['home']}-{goals['away']}, "
+            f"the score is {match['home_score']}-{match['away_score']}"
+        )
+
+    totals = _totals(stats, home_id, away_id)
+    shots = _shots(db.fetch_shots(conn, match_id), team_id, home_id, s)
+    drawn = Counter(shot["side"] for shot in shots)
+    counted = next(row for row in totals if row["key"] == "shots")
+    if (drawn["home"], drawn["away"]) != (counted["home"], counted["away"]):
+        raise ValueError(
+            f"match {match_id}: the map draws {drawn['home']}-{drawn['away']} shots, "
+            f"the totals say {counted['home']}-{counted['away']}"
+        )
+
     payload = {
         "match": _match_block(match, stats, season, team_cfg),
-        "momentum": _momentum(
-            db.fetch_momentum(conn, match_id),
-            db.fetch_match_markers(conn, match_id),
-            home_id, away_id,
-        ),
+        "momentum": momentum,
         "network": _network(
             db.fetch_network_nodes(conn, match_id, team_id),
             db.fetch_network_edges(conn, match_id, team_id, NETWORK_MIN_COMBINATIONS),
             side,
         ),
         "flows": _flows(db.fetch_pass_flows(conn, match_id, team_id)),
-        "totals": _totals(stats, home_id, away_id),
-        "shots": _shots(db.fetch_shots(conn, match_id), team_id, home_id, s),
+        "totals": totals,
+        "shots": shots,
+        "own_goals": _own_goals(db.fetch_own_goals(conn, match_id=match_id),
+                                team_id, home_id, s),
         "xt_grid": _xt_grid(db.fetch_xt_grid(conn, match_id, team_id), side),
         "xt_zones": _xt_zones(db.fetch_xt_zones(conn, match_id, team_id), side),
         "progression": _progression(

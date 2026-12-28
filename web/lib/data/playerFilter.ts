@@ -329,7 +329,7 @@ export interface RankedSequences {
 export function rankSequences(
   index: SequenceIndexRow[],
   idx: Set<number> | null,
-  metric: "xt" | "vaep",
+  metric: "xt" | "danger",
   n: number,
 ): RankedSequences {
   const rows = index.filter((r) => keep(idx, r[0]));

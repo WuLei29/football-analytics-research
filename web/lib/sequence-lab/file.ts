@@ -56,7 +56,7 @@ export interface OwnPlays {
 
 export type OwnPlayRow = [
   match: number, period: number, minute: number, second: number, duration_s: number, events: number,
-  xt: number, vaep: number, players: number[], finisher: number | null, sequence_ids: string[],
+  xt: number, danger: number | null, players: number[], finisher: number | null, sequence_ids: string[],
 ];
 
 export interface LeaguePlays {

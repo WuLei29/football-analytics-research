@@ -5,8 +5,9 @@
  * Renders: a horizontal pitch with Espanyol's shots in `--color-team`
  * (shooting right) and the rival's in `--color-rival` (shooting left), area
  * proportional to xG; Espanyol's solid for goals, half fill on target, hollow
- * off target; the rival's outline only, solid for goals.
- * Props: `shots` (straight from the match file), `teamSide`, `lineColor`
+ * off target; the rival's outline only, solid for goals. An own goal is
+ * `OwnGoalMark`: the end of the team that benefits, the scorer's colour.
+ * Props: `shots` and `ownGoals` (straight from the match file), `teamSide`, `lineColor`
  *        (spot-line on the spot panel, chalk on a panel), `title` for a
  *        screen reader.
  * Data:  `matches/{match_id}.json` -> `shots[]` (md/WEB_DATA.md §7.1). The
@@ -19,8 +20,9 @@
  */
 
 import { project } from "@/lib/viz/pitch";
-import type { MatchShot } from "@/lib/data/types";
+import type { MatchOwnGoal, MatchShot } from "@/lib/data/types";
 
+import { OwnGoalMark } from "@/components/viz/OwnGoalMark";
 import { Pitch } from "@/components/viz/Pitch";
 
 const SIZE = { base: 0.75, k: 3.3 };
@@ -29,11 +31,13 @@ const radius = (xg: number) => SIZE.base + Math.sqrt(Math.max(0, xg)) * SIZE.k;
 
 export function MatchShots({
   shots,
+  ownGoals,
   teamSide,
   lineColor,
   title,
 }: {
   shots: Pick<MatchShot, "shot_id" | "side" | "x" | "y" | "xg" | "outcome">[];
+  ownGoals: MatchOwnGoal[];
   teamSide: "home" | "away";
   lineColor: string;
   title: string;
@@ -73,6 +77,10 @@ export function MatchShots({
             strokeWidth={0.35}
           />
         );
+      })}
+      {ownGoals.map((g, i) => {
+        const p = project("horizontal", g.x, g.y);
+        return <OwnGoalMark key={`own-${i}`} x={p.x} y={p.y} ink={g.side === teamSide ? "var(--color-rival)" : "var(--color-team)"} />;
       })}
     </Pitch>
   );

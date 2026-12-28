@@ -9,7 +9,9 @@
  * shooting left), the selected shot's possession drawn
  * over it as one round-capped stroke, and a caption under the pitch saying
  * which shot and which possession it is.
- * Props: `shots` (straight from the match file), `chains` (the possessions
+ * Props: `shots` and `ownGoals` (straight from the match file; every own goal
+ * is a control too, since its caption is the only place that names it),
+ * `chains` (the possessions
  * those shots point at, keyed by the shot's `s`), the two abbreviations,
  * and an optional `legend` node drawn between the pitch and the caption.
  * Data:  `matches/{match_id}.json` -> `shots[]` and `sequences[]`, joined by
@@ -43,9 +45,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { dec } from "@/lib/format";
-import { landing, shotOutcome } from "@/lib/labels";
+import type { MatchOwnGoal } from "@/lib/data/types";
+import { landing, ownGoalLabel, shotOutcome } from "@/lib/labels";
 import { PITCH_VIEWBOX, project, type Orientation } from "@/lib/viz/pitch";
 
+import { OwnGoalMark } from "@/components/viz/OwnGoalMark";
 import { PitchLines } from "@/components/viz/Pitch";
 
 export interface ChainShot {
@@ -106,12 +110,14 @@ function throughShot(points: [number, number][], shot: { x: number; y: number })
 
 export function ChainPitch({
   shots,
+  ownGoals,
   chains,
   teamSide,
   abbr,
   legend,
 }: {
   shots: ChainShot[];
+  ownGoals: MatchOwnGoal[];
   chains: Record<number, Chain>;
   teamSide: "home" | "away";
   abbr: { team: string; rival: string };
@@ -132,11 +138,16 @@ export function ChainPitch({
   // The default selection: the biggest chance that has a chain to draw.
   const fallback = [...linked].sort((a, b) => b.xg - a.xg)[0] ?? null;
   const [selectedId, setSelectedId] = useState<number | null>(fallback?.shot_id ?? null);
-  const selected = linked.find((s) => s.shot_id === selectedId) ?? fallback;
-  const chain = selected && selected.s != null ? chains[selected.s] : undefined;
+  /** The own goal selected instead of a shot, by its position. */
+  const [ownIndex, setOwnIndex] = useState<number | null>(null);
+  const own = ownIndex === null ? null : ownGoals[ownIndex];
+  const selected = own ? null : (linked.find((s) => s.shot_id === selectedId) ?? fallback);
+  const picked = own ?? selected;
+  const chain = picked && picked.s != null ? chains[picked.s] : undefined;
+  const ownLabel = (g: MatchOwnGoal) => ownGoalLabel(g.minute, g.name, g.side === teamSide ? abbr.rival : abbr.team);
 
   const path = chain
-    ? throughShot(chain.points, selected!)
+    ? (selected ? throughShot(chain.points, selected) : chain.points)
         .map(([x, y], i) => {
           const p = project(o, x, y);
           return `${i === 0 ? "M" : "L"}${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
@@ -182,7 +193,7 @@ export function ChainPitch({
         {/* The selected possession, drawn as one marker stroke. Keyed by the
             shot so a new selection restarts the drawing. */}
         {path && start && (
-          <g key={selected!.shot_id} pointerEvents="none">
+          <g key={selected ? selected.shot_id : `own-${ownIndex}`} pointerEvents="none">
             <path
               d={path}
               pathLength={1}
@@ -222,7 +233,10 @@ export function ChainPitch({
           const isSelected = s.shot_id === selected?.shot_id;
           const fillOpacity =
             s.outcome === "goal" ? 1 : ON_TARGET.has(s.outcome) ? 0.45 : 0;
-          const select = () => setSelectedId(s.shot_id);
+          const select = () => {
+            setSelectedId(s.shot_id);
+            setOwnIndex(null);
+          };
           return (
             <g
               key={s.shot_id}
@@ -266,21 +280,49 @@ export function ChainPitch({
             </g>
           );
         })}
+
+        {ownGoals.map((g, i) => {
+          const p = project(o, g.x, g.y);
+          const select = () => setOwnIndex(i);
+          return (
+            <g
+              key={`own-${i}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={i === ownIndex}
+              aria-label={ownLabel(g)}
+              onMouseEnter={select}
+              onFocus={select}
+              onClick={select}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  select();
+                }
+              }}
+              className="cursor-pointer outline-none"
+            >
+              <circle cx={p.x} cy={p.y} r={minHit} fill="transparent" />
+              <OwnGoalMark x={p.x} y={p.y} r={i === ownIndex ? 2 : 1.7} ink={g.side === teamSide ? "var(--color-rival)" : "var(--color-team)"} />
+              <circle cx={p.x} cy={p.y} r={2.8} fill="none" stroke="var(--color-ink)" strokeWidth={0.35} className="shot-ring" />
+            </g>
+          );
+        })}
       </svg>
 
       {legend}
 
       <figcaption className="mt-4 min-h-[3.25rem]" aria-live="polite">
-        {selected ? (
+        {picked ? (
           <>
             <p className="text-[17px] font-semibold text-ink">
-              {landing.chainCaption(selected.minute, selected.name, dec(selected.xg, 2), shotOutcome(selected.outcome))}
+              {own ? ownLabel(own) : selected && landing.chainCaption(selected.minute, selected.name, dec(selected.xg, 2), shotOutcome(selected.outcome))}
             </p>
             <p className="text-[14px] text-spot-text">
               {chain
                 ? landing.chainDetail(chain.events, chain.passes, Math.round(chain.duration_s)) +
                   (chain.xt != null ? landing.chainXt(dec(chain.xt, 2)) : "")
-                : landing.noChain}
+                : own ? landing.ownGoalNoChain : landing.noChain}
             </p>
           </>
         ) : null}

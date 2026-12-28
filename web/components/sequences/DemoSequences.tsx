@@ -13,16 +13,18 @@
 
 import { useMemo, useState } from "react";
 
-import type { SequenceMetric } from "@/lib/labels";
+import { DEFAULT_SEQUENCE_METRIC, type SequenceMetric } from "@/lib/labels";
 import type { SequenceEntry } from "@/lib/data/sequences";
 
-import { ChainCard, MetricSwitch, SequenceList } from "./SequenceParts";
+import { byMetric, ChainCard, MetricSwitch, SequenceList } from "./SequenceParts";
 
 export function DemoSequences({ sequences }: { sequences: SequenceEntry[] }) {
-  const [metric, setMetric] = useState<SequenceMetric>("xt");
-  const [selected, setSelected] = useState<string | null>(sequences[0]?.sequence_id ?? null);
+  const [metric, setMetric] = useState<SequenceMetric>(DEFAULT_SEQUENCE_METRIC);
+  const [selected, setSelected] = useState<string | null>(
+    () => [...sequences].sort(byMetric(DEFAULT_SEQUENCE_METRIC))[0]?.sequence_id ?? null,
+  );
   const rows = useMemo(
-    () => [...sequences].sort((a, b) => b[metric] - a[metric]).map((seq) => ({ key: seq.sequence_id, seq })),
+    () => [...sequences].sort(byMetric(metric)).map((seq) => ({ key: seq.sequence_id, seq })),
     [sequences, metric],
   );
   const chain = sequences.find((s) => s.sequence_id === selected) ?? sequences[0];

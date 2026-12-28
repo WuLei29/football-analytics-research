@@ -10,6 +10,66 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 28 Dec 2026 — Own goals: no shot and no goal for the scorer, in gold and on the site
+
+An own goal counts for the team that benefits and is not a shot for anyone. Gold
+counted all 49 (24 in 2025/26, 18 in 2026/27, 7 in 2024/25) as the scorer's goal,
+shot and shot on target. One definition now, in `gold_functions.sql`:
+`is_own_goal`, `is_goal`, `is_shot` (GOLD_LAYER §4.5.2), read by gold and export.
+
+- **Before → after**: exactly −49 goals, shots and shots on target per grain, no
+  row added or lost. Espanyol 2025/26: shots 482 → 480, on target 157 → 155,
+  against 522 → 521, set-piece goals 11 → 10; L. Cabrera 4 → 3 goals, José
+  Salinas 1 → 0. 2026/27: shots against 237 → 235. 31 other club-seasons lose
+  shots; 2 players lose a shot-creating action. xG, xT, phases, receptions and
+  `play_type` are the same.
+- **Outcomes**: `own_goal` (the scorer's chain) and `own_goal_for` (the chain of
+  the team that benefits, 36 of them `turnover` before), GOLD_LAYER §4.1.3. The
+  one-event scorer's chains leave `plays.bin` (22 and 17) and `short_chains`.
+- **Team conversion and goals minus xG** no longer count own goals in favour.
+  15 set-piece own goals are credited to nobody.
+- **Site**: match files ship `own_goals[]`, `lab.json` `matches[].own_goals`
+  (WEB_DATA §7.1, §10c). `OwnGoalMark` on the match map, match list, landing and
+  block 1.14: the end of the team that benefits, the colour of the scorer's team
+  (the author). The player page says nothing about them (the author). The export
+  raises if a match's map and its shot total disagree.
+- **Checked**: gates §9.5 hold; in the 55 published matches the map draws as many
+  shots as the total says, and shots scored plus own goals are the score.
+- **Not changed**: keepers' `goals_prevented`, `save_pct` and shots on target
+  faced still charge own goals to them.
+
+## 28 Dec 2026 — Lab: places over the sample's own stretch; own goals on the match page
+
+- **Places (rule pending the author's decision).** A sample is ranked against every club over the same matchdays or
+  venue, not the whole season; in a comparison each sample has its own place.
+  Charts keep the whole season. Rule and measurements: `DATA_LAB.md` §9.5. New
+  `league/{season}/lab-matches.json` and `vaep-matches.json`, fetched only for a
+  sample shorter than its season. Checked: 69 places in each of 10 samples equal
+  an independent count from the raw rows. Espanyol 2025/26, xP per match: 7th in
+  the first half, 20th in the second.
+- **Own goals** (Q28) were drawn as the scorer's goal, on the scorer's side.
+  Now `own_goal: true` on the side they count for, and out of the shot maps.
+  Content changed in 7 files only: matches 125, 580, 858, 2060, 4847 and
+  players 2350, 2360. The export raises if goal markers and score disagree.
+- Gold still counted them as the scorer's goal and shot: fixed the same day,
+  entry above.
+
+## 28 Dec 2026 — How VAEP is measured on the site
+
+The author asked how the literature uses VAEP and approved the changes.
+
+- **Plays rank by peak danger, not by summed VAEP.** New gold step
+  `sequence_danger` → `peak_p_score` on `gold.sequences` and `gold.plays`
+  (GOLD_LAYER §4.1.5). AUC for "ends in a shot" 0.923 against 0.902 for the sum.
+  Exported as `danger`; `SCHEMA_VERSION` 3. Lists open sorted by it, with xT as
+  the second option.
+- **Outfield players: VAEP without shots**, in the leaders, the KPIs and the
+  percentile cards (§4.6.11). Split-half 0.39 → 0.73. Percentiles: 17,742 rows
+  unchanged, 905 moved to the new metrics.
+- **Lab**: new block 0.8 (value by tipo de jugada against the league's same
+  type), value per action in 1.16, cost per 100 losses in 3.5. What is too noisy
+  to rank shows no place: DATA_LAB §8.6.
+
 ## 26 Dec 2026 — Carries hidden by an Attempted Tackle
 
 `carries.py` paired two actions across an opponent's `Challenge` but not across

@@ -9,13 +9,14 @@
  *     arrows (`PassFlows`): the most used, or the ones the team uses more
  *     than La Liga does.
  *   `SampleShots` (1.14) — every shot of the sample on the attacking half,
- *     filtered by outcome and by tipo de jugada; a mark opens its play.
+ *     filtered by outcome and by tipo de jugada; a mark opens its play. The
+ *     rivals' own goals are marks too (`OwnGoalMark`), counted apart.
  *   `CounterCatalogue` (3.4) — every counter-attack, best xG first, the
  *     chosen one drawn.
  *   `Finishers` (4.8) — who finishes the delivered set pieces: shots, headers,
  *     xG, goals and aerial duels in the rival's box.
  * Props: `team` (slug, for the chain files); the matches of each sample.
- * Data:  `LabMatch.flows / shots / counters / aerials`, `League.flows`
+ * Data:  `LabMatch.flows / shots / ownGoals / counters / aerials`, `League.flows`
  *        (lab.json, WEB_DATA §10c); chains through `PlayParts`.
  *
  * Deviations: copy inline (the lab demo's rule). 1.5 was specified as one
@@ -29,11 +30,12 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec, num, pct } from "@/lib/format";
-import type { LabShot } from "@/lib/data/types";
-import { sequenceKind, shotBodyPart, shotOutcome } from "@/lib/labels";
+import type { LabOwnGoal, LabShot } from "@/lib/data/types";
+import { ownGoalLabel, sequenceKind, shotBodyPart, shotOutcome } from "@/lib/labels";
 import { matchContext, PLAY_TYPES, sumFlows, type LabMatch } from "@/lib/lab/data";
 import { project } from "@/lib/viz/pitch";
 
+import { OwnGoalGlyph, OwnGoalMark } from "@/components/viz/OwnGoalMark";
 import { PassFlows, type FlowEdge } from "@/components/viz/PassFlows";
 import { PitchLines } from "@/components/viz/Pitch";
 
@@ -119,7 +121,11 @@ export function SampleFlows({ a, b }: { a: LabMatch[]; b?: LabMatch[] }) {
 // ─── 1.14: shot map ─────────────────────────────────────────────────────────
 
 type ShotRow = LabShot & { key: string; season: string; context: string };
-type ShotResult = "all" | "goal" | "on" | "off";
+/** `abbr`: the scorer's team. */
+type OwnRow = LabOwnGoal & { key: string; season: string; context: string; abbr: string };
+type MarkRow = ShotRow | OwnRow;
+const isOwn = (m: MarkRow): m is OwnRow => "abbr" in m;
+type ShotResult = "all" | "goal" | "on" | "off" | "own";
 
 const ON_TARGET = new Set(["goal", "saved", "woodwork"]);
 const isOn = (s: LabShot) => ON_TARGET.has(s.outcome);
@@ -128,7 +134,9 @@ const RESULTS: Record<ShotResult, (s: LabShot) => boolean> = {
   goal: (s) => s.outcome === "goal",
   on: isOn,
   off: (s) => !isOn(s),
+  own: () => false,
 };
+const OWN_R = 1.1;
 /** `MatchShots`' law, area by xG, at about half its size: a season holds forty times the marks. */
 const radius = (xg: number) => 0.35 + Math.sqrt(xg) * 1.7;
 /** Three tiers, so hundreds of misses stay a texture behind the goals. */
@@ -138,21 +146,27 @@ const look = (s: LabShot) =>
 const FROM_X = 66;
 const SHOT_VIEWBOX = "-1.5 -3 71 43.5";
 
-const shotTitle = (s: ShotRow) => `${s.name} · ${dec(s.xg, 2)} xG · ${shotOutcome(s.outcome)}`;
-const shotLine = (s: ShotRow) => `${s.context} · ${s.minute}' · ${sequenceKind(s.type)} · ${shotBodyPart(s.body_part).toLowerCase()}`;
+const markRadius = (m: MarkRow) => (isOwn(m) ? OWN_R : radius(m.xg));
+const shotTitle = (s: MarkRow) => isOwn(s) ? ownGoalLabel(s.minute, s.name, s.abbr) : `${s.name} · ${dec(s.xg, 2)} xG · ${shotOutcome(s.outcome)}`;
+const shotLine = (s: MarkRow) => isOwn(s) ? `${s.context} · ${sequenceKind(s.type)} · no es un tiro, sin xG` : `${s.context} · ${s.minute}' · ${sequenceKind(s.type)} · ${shotBodyPart(s.body_part).toLowerCase()}`;
 
 const shotRows = (matches: LabMatch[]): ShotRow[] =>
   matches.flatMap((m) => m.shots.map((s, i) => ({ ...s, key: `${m.id}-${i}`, season: m.season, context: matchContext(m) })));
 
-function ShotPitch({ shots, color, chosen, onPick, label }: { shots: ShotRow[]; color: string; chosen: string | null; onPick: (key: string) => void; label: string }) {
+const ownRows = (matches: LabMatch[]): OwnRow[] =>
+  matches.flatMap((m) => m.ownGoals.map((g, i) => ({ ...g, key: `${m.id}-own-${i}`, season: m.season, context: matchContext(m), abbr: m.oppAbbr })));
+
+function ShotPitch({ shots, owns, color, chosen, onPick, label }: { shots: ShotRow[]; owns: OwnRow[]; color: string; chosen: string | null; onPick: (key: string) => void; label: string }) {
   const [active, setActive] = useState<string | null>(null);
-  const refs = useRef(new Map<string, SVGCircleElement>());
-  const seen = shots.filter((s) => s.x >= FROM_X);
+  const refs = useRef(new Map<string, SVGElement>());
+  const shotsSeen = shots.filter((s) => s.x >= FROM_X);
+  // The keyboard walks the shots by date, then the own goals.
+  const seen: MarkRow[] = [...shotsSeen, ...owns];
   // Goals on top; within a tier, big chances underneath, so the small ones stay reachable.
-  const drawn = [...seen].sort((x, y) => look(x).tier - look(y).tier || y.xg - x.xg);
+  const drawn = [...shotsSeen].sort((x, y) => look(x).tier - look(y).tier || y.xg - x.xg);
   const tab = seen.find((s) => s.key === active) ?? seen.find((s) => s.key === chosen) ?? seen[0];
   const read = seen.find((s) => s.key === active) ?? seen.find((s) => s.key === chosen);
-  const onKey = (e: KeyboardEvent, s: ShotRow) => {
+  const onKey = (e: KeyboardEvent, s: MarkRow) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       onPick(s.key);
@@ -168,15 +182,15 @@ function ShotPitch({ shots, color, chosen, onPick, label }: { shots: ShotRow[]; 
     setActive(to.key);
     refs.current.get(to.key)?.focus();
   };
-  const ring = (s: ShotRow | undefined, dashed: boolean) => {
+  const ring = (s: MarkRow | undefined, dashed: boolean) => {
     if (!s) return null;
     const p = project("vertical", s.x, s.y);
-    return <circle cx={p.x} cy={p.y} r={radius(s.xg) + 0.6} fill="none" stroke="var(--color-ink)" strokeWidth={0.3} strokeDasharray={dashed ? "0.6 0.5" : undefined} pointerEvents="none" />;
+    return <circle cx={p.x} cy={p.y} r={markRadius(s) + 0.6} fill="none" stroke="var(--color-ink)" strokeWidth={0.3} strokeDasharray={dashed ? "0.6 0.5" : undefined} pointerEvents="none" />;
   };
   return (
     <div className="flex flex-col gap-2">
       <svg viewBox={SHOT_VIEWBOX} width="100%" role="group" className="block rounded-row bg-white" onMouseLeave={() => setActive(null)}
-        aria-label={`${label}: ${seen.length} tiros. Las flechas los recorren por fecha; Intro abre la jugada.`}>
+        aria-label={`${label}: ${plural(shotsSeen.length, "tiro", "tiros")}${owns.length ? ` y ${plural(owns.length, "gol", "goles")} en propia puerta del rival` : ""}. Las flechas los recorren por fecha; Intro abre la jugada.`}>
         <PitchLines orientation="vertical" color="var(--color-chalk)" />
         {drawn.map((s) => {
           const p = project("vertical", s.x, s.y);
@@ -195,6 +209,21 @@ function ShotPitch({ shots, color, chosen, onPick, label }: { shots: ShotRow[]; 
             />
           );
         })}
+        {owns.map((g) => {
+          const p = project("vertical", g.x, g.y);
+          return (
+            <g
+              key={g.key}
+              ref={(el) => { if (el) refs.current.set(g.key, el); else refs.current.delete(g.key); }}
+              role="button" tabIndex={g === tab ? 0 : -1} aria-label={`${shotTitle(g)}. ${shotLine(g)}. Abre la jugada.`}
+              className="cursor-pointer outline-none"
+              onMouseEnter={() => setActive(g.key)} onFocus={() => setActive(g.key)}
+              onClick={() => onPick(g.key)} onKeyDown={(e) => onKey(e, g)}
+            >
+              <OwnGoalMark x={p.x} y={p.y} r={OWN_R} ink="var(--color-rival)" />
+            </g>
+          );
+        })}
         {ring(seen.find((s) => s.key === chosen), true)}
         {ring(seen.find((s) => s.key === active), false)}
       </svg>
@@ -210,7 +239,7 @@ function ShotPitch({ shots, color, chosen, onPick, label }: { shots: ShotRow[]; 
   );
 }
 
-function ShotKey() {
+function ShotKey({ own }: { own: boolean }) {
   const dot = (fill: number, text: string) => (
     <li className="flex items-center gap-1.5">
       <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--color-slate)" fillOpacity={fill} stroke="var(--color-slate)" strokeWidth="1.2" /></svg>
@@ -219,7 +248,9 @@ function ShotKey() {
   );
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate">
-      {dot(1, "gol")}{dot(0.3, "a puerta")}{dot(0, "fuera o bloqueado")}<li>tamaño = xG</li>
+      {dot(1, "gol")}{dot(0.3, "a puerta")}{dot(0, "fuera o bloqueado")}
+      {own && <li className="flex items-center gap-1.5"><OwnGoalGlyph ink="var(--color-rival)" />en propia del rival</li>}
+      <li>tamaño = xG</li>
     </ul>
   );
 }
@@ -229,10 +260,16 @@ export function SampleShots({ team, a, b }: { team: string; a: LabMatch[]; b?: L
   const [type, setType] = useState("all");
   const [picked, setPicked] = useState<string | null>(null);
   const samples = useMemo(() => [shotRows(a), ...(b ? [shotRows(b)] : [])], [a, b]);
+  const ownSamples = useMemo(() => [ownRows(a), ...(b ? [ownRows(b)] : [])], [a, b]);
+  const anyOwn = ownSamples.some((rows) => rows.length > 0);
+  // No shots and no goals scored: they show under "Todos" and in a filter of their own.
+  const ownByResult = ownSamples.map((rows) => (result === "all" || result === "own" ? rows : []));
+  const ownShown = ownByResult.map((rows) => rows.filter((g) => type === "all" || g.type === type));
   const byResult = samples.map((rows) => rows.filter(RESULTS[result]));
   const shown = byResult.map((rows) => rows.filter((s) => type === "all" || s.type === type));
-  const counts = PLAY_TYPES.map((t) => [t, byResult.flat().filter((s) => s.type === t).length] as const);
-  const chosen = shown.flat().find((s) => s.key === picked) ?? [...shown[0]].sort((x, y) => y.xg - x.xg)[0] ?? null;
+  const counts = PLAY_TYPES.map((t) => [t, (result === "own" ? ownByResult : byResult).flat().filter((s) => s.type === t).length] as const);
+  const chosen: MarkRow | null = [...shown.flat(), ...ownShown.flat()].find((s) => s.key === picked)
+    ?? [...shown[0]].sort((x, y) => y.xg - x.xg)[0] ?? ownShown.flat()[0] ?? null;
   const play: PlayRef | null = chosen && { id: chosen.play, type: chosen.type, season: chosen.season, context: chosen.context };
   const chain = useChain(team, play);
 
@@ -243,11 +280,14 @@ export function SampleShots({ team, a, b }: { team: string; a: LabMatch[]; b?: L
     return (
       <div key={w} className="flex flex-col gap-2">
         {b && <SampleTitle which={w} />}
-        <p className="text-[14px] text-slate">
+        {result === "own" ? (
+          <p className="text-[14px] font-semibold text-ink">{plural(ownShown[i].length, "gol", "goles")} en propia del rival</p>
+        ) : <p className="text-[14px] text-slate">
           <span className="font-semibold text-ink">{plural(rows.length, "tiro", "tiros")}</span> · {dec(xg, 2)} xG · {plural(rows.filter(RESULTS.goal).length, "gol", "goles")}
+          {ownShown[i].length > 0 && <> + {num(ownShown[i].length)} en propia del rival</>}
           {rows.length > 0 && <> · {dec(xg / rows.length, 2)} xG por tiro</>}
-        </p>
-        <ShotPitch shots={rows} color={inkOf(w)} chosen={chosen?.key ?? null} onPick={setPicked} label={b ? `Mapa de tiros, muestra ${w}` : "Mapa de tiros"} />
+        </p>}
+        <ShotPitch shots={rows} owns={ownShown[i]} color={inkOf(w)} chosen={chosen?.key ?? null} onPick={setPicked} label={b ? `Mapa de tiros, muestra ${w}` : "Mapa de tiros"} />
         {far > 0 && <p className="text-[12px] text-slate">{plural(far, "tiro", "tiros")} desde más lejos no {far === 1 ? "cabe" : "caben"} en el dibujo; sí {far === 1 ? "cuenta" : "cuentan"} arriba.</p>}
       </div>
     );
@@ -257,11 +297,11 @@ export function SampleShots({ team, a, b }: { team: string; a: LabMatch[]; b?: L
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-row bg-white p-3">
-        <Pills label="Resultado" value={result} onChange={setResult} options={[["all", "Todos"], ["goal", "Gol"], ["on", "A puerta"], ["off", "Fuera o bloqueado"]]} />
+        <Pills label="Resultado" value={result} onChange={setResult} options={[["all", "Todos"], ["goal", "Gol"], ["on", "A puerta"], ["off", "Fuera o bloqueado"], ...(anyOwn ? [["own", "En propia"] as [ShotResult, string]] : [])]} />
         <Pills label="Tipo de jugada" value={type} onChange={setType}
           options={[["all", "Todas"], ...counts.filter(([t, n]) => n > 0 || t === type).map(([t, n]) => [t, `${sequenceKind(t)} · ${n}`] as [string, string])]} />
       </div>
-      <ShotKey />
+      <ShotKey own={anyOwn} />
       <div className="grid items-start gap-5 lg:grid-cols-2">{maps}{!b && card}</div>
       {b && <div className="mx-auto w-full max-w-[860px]">{card}</div>}
     </div>

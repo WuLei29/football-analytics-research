@@ -3,7 +3,8 @@
  *
  * One entry per metric the lab prints: Spanish label, one-line definition, how
  * it is formed from the sums of a sample (`Totals`), and which direction is
- * better. `rank` and `spread` put it against the league's clubs, whose sums go
+ * better. `rank` puts it against the clubs over the sample's own stretch
+ * (lib/lab/reference.ts) and `spread` on the scale of the whole season; both
  * through the same `get`.
  *
  * DEVIATION: the web rules put every Spanish string in `lib/labels.ts`. The
@@ -11,7 +12,9 @@
  * leaves /demo.
  */
 
-import { binMedian, CLUB, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey, type Totals } from "./data";
+import type { LabRankTotals } from "@/lib/data/types";
+
+import { binMedian, CLUB, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
 
 export type Chapter = "resumen" | "posesion" | "defensa" | "transicion" | "balon" | "marcador";
 export type Unit = "dec1" | "dec2" | "sdec2" | "pct" | "sec" | "m" | "ms" | "int";
@@ -23,7 +26,7 @@ export interface LabMetric {
   chapter: Chapter;
   unit: Unit;
   /** Formed from the sample's sums; null when the denominator is empty. */
-  get: (t: Totals) => number | null;
+  get: (t: LabRankTotals) => number | null;
   /** Which way is better; null = a style trait, no verdict. */
   better: "up" | "down" | null;
 }
@@ -40,7 +43,7 @@ const NOISY = new Set([
 ]);
 export const isNoisy = (m: LabMetric) => NOISY.has(m.key);
 
-const per = (v: number, t: Totals) => (t.matches ? v / t.matches : null);
+const per = (v: number, t: LabRankTotals) => (t.matches ? v / t.matches : null);
 const share = (a: number, b: number) => (b ? (100 * a) / b : null);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -343,15 +346,22 @@ export interface Place {
   of: number;
 }
 
+/** A club to be ranked against, over whatever matches were chosen for it. */
+export interface PeerClub {
+  abbr: string;
+  t: LabRankTotals;
+}
+
 /**
- * Where a sample would stand among the league's clubs: 1 = the best, or the
- * highest on a style trait. The other clubs count with all their matches of
- * the chosen seasons; the club's own row is replaced by the sample. Null for a
- * noisy metric: its place says nothing.
+ * Where a sample stands among the clubs: 1 = the best, or the highest on a
+ * style trait. `clubs` are over the same stretch as the sample
+ * (`Reference.clubs`); the club's own row is replaced by the sample. Null for
+ * a noisy metric (its place says nothing) and with nobody to rank against.
  */
-export function rank(m: LabMetric, v: number | null, league: League): Place | null {
+export function rank(m: LabMetric, v: number | null, clubs: PeerClub[]): Place | null {
   if (v === null || isNoisy(m)) return null;
-  const others = league.clubs.filter((c) => c.abbr !== CLUB).map((c) => m.get(c.t)).filter((x): x is number => x !== null);
+  const others = clubs.filter((c) => c.abbr !== CLUB).map((c) => m.get(c.t)).filter((x): x is number => x !== null);
+  if (others.length === 0) return null;
   const ahead = others.filter((x) => (m.better === "down" ? x < v : x > v)).length;
   return { rank: ahead + 1, of: others.length + 1 };
 }
@@ -366,4 +376,17 @@ export function spread(m: LabMetric, league: League): { mean: number; sd: number
   const xs = league.clubs.map((c) => m.get(c.t)).filter((x): x is number => x !== null);
   const mean = sum(xs) / xs.length;
   return { mean, sd: Math.sqrt(sum(xs.map((x) => (x - mean) ** 2)) / xs.length) };
+}
+
+/**
+ * How big a difference between two samples is, against what separates two
+ * clubs of the league: "small" is closer than about 3 of every 10 pairs of
+ * clubs (0.5 sd), "large" further apart than 7 of 10 (1.5 sd). It measures
+ * size, not certainty: a short sample moves a lot by chance.
+ */
+export function gapSize(m: LabMetric, d: number, league: League): "small" | "large" | null {
+  const { sd } = spread(m, league);
+  if (isNoisy(m) || !(sd > 0)) return null;
+  const z = Math.abs(d) / sd;
+  return z < 0.5 ? "small" : z >= 1.5 ? "large" : null;
 }

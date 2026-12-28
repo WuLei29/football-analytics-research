@@ -32,7 +32,7 @@ import { Exits, type ExitRow } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { getManifest, getMatch, getOverview, getSeason, getSquad, getTeam } from "@/lib/data/load";
 import { dec, longDate, signed } from "@/lib/format";
-import { matchList as copy, landing, season as seasonCopy, site } from "@/lib/labels";
+import { matchList as copy, landing, ownGoalLabel, season as seasonCopy, site } from "@/lib/labels";
 import { rivalStyle } from "@/lib/clubs";
 import { routes } from "@/lib/routes";
 
@@ -77,7 +77,11 @@ export default async function MatchListPage({ params }: PageProps) {
   const rows: MatchIndexRow[] = overview.matches.map((m, i) => {
     const file = files[i];
     const side = file?.match.team_side ?? (m.is_home ? "home" : "away");
-    return { match: m, shots: (file?.shots ?? []).filter((s) => s.side === side) };
+    return {
+      match: m,
+      shots: (file?.shots ?? []).filter((s) => s.side === side),
+      ownGoals: (file?.own_goals ?? []).filter((g) => g.side === side),
+    };
   });
 
   const played = overview.matches.length;
@@ -125,6 +129,7 @@ export default async function MatchListPage({ params }: PageProps) {
     latestFile &&
     `${latestFile.match.home.short_name} ${latestFile.match.home.goals}–${latestFile.match.away.goals} ${latestFile.match.away.short_name}`;
   const latestShots = latestFile?.shots ?? [];
+  const latestOwnGoals = latestFile?.own_goals ?? [];
   const latestXgd = latest ? latest.xg_for - latest.xg_against : 0;
 
   return (
@@ -208,14 +213,17 @@ export default async function MatchListPage({ params }: PageProps) {
               <div className="lg:self-center">
                 <MatchShots
                   shots={latestShots}
+                  ownGoals={latestOwnGoals}
                   teamSide={teamSide}
                   lineColor="var(--color-spot-line)"
                   title={copy.latestPitchLabel(
                     latestShots.filter((s) => s.side === teamSide).length,
                     latestShots.filter((s) => s.side !== teamSide).length,
+                    latestOwnGoals.map((g) =>
+                      ownGoalLabel(g.minute, g.name, latestFile.match[g.side === "home" ? "away" : "home"].abbr)),
                   )}
                 />
-                <ShotLegend rival={latestFile.match[rivalSide].abbr} />
+                <ShotLegend rival={latestFile.match[rivalSide].abbr} ownGoals={latestOwnGoals} teamSide={teamSide} />
                 {/* The same link after the pitch on a phone, where the columns
                     stack and the left one's button would come first. */}
                 <Link

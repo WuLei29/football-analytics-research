@@ -106,13 +106,13 @@ def _match(minutes, **parts):
 
 def test_kpi_value_rebuilds_totals_rates_and_per_90():
     matches = [
-        _match(90, goals=1, assists=0, tackles=2, tackles_missed=1, dribbled_past=1, vaep=0.3),
-        _match(45, goals=0, assists=2, tackles=0, tackles_missed=0, dribbled_past=0, vaep=0.15),
+        _match(90, goals=1, assists=0, tackles=2, tackles_missed=1, dribbled_past=1, vaep_no_shots=0.3),
+        _match(45, goals=0, assists=2, tackles=0, tackles_missed=0, dribbled_past=0, vaep_no_shots=0.15),
     ]
     assert kpi_value(PlayerKpi("goal_contributions"), matches) == 3
     # A rate is pooled over the matches, not an average of match rates.
     assert kpi_value(PlayerKpi("ground_duel_win_rate", "pct", 1, total=False), matches) == 50.0
-    assert kpi_value(PlayerKpi("vaep_per_90", decimals=3, total=False), matches) == 0.3
+    assert kpi_value(PlayerKpi("vaep_no_shots_per_90", decimals=3, total=False), matches) == 0.3
     # No denominator in the selection: not applicable, never 0.
     assert kpi_value(PlayerKpi("ground_duel_win_rate", "pct", 1, total=False), matches[1:]) is None
 

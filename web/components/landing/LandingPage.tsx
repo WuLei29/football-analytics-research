@@ -74,8 +74,9 @@ export async function LandingPage({ teamSlug, seasonSlug }: { teamSlug: string; 
     outcome: s.outcome,
     s: s.s ?? null,
   }));
+  const ownGoals = matchFile?.own_goals ?? [];
   const chains: Record<number, Chain> = {};
-  for (const shot of shots) {
+  for (const shot of [...shots, ...ownGoals]) {
     const seq = shot.s != null ? matchFile?.sequences[shot.s] : undefined;
     if (shot.side === teamSide && shot.s != null && seq && seq.points.length > 1) {
       chains[shot.s] = {
@@ -120,7 +121,7 @@ export async function LandingPage({ teamSlug, seasonSlug }: { teamSlug: string; 
       title: landing.chapters.match.title,
       dek: landing.chapters.match.dek,
       href: routes.matches(team.slug, season.slug),
-      thumb: <ShotsThumb shots={ourShots} title={landing.thumbMatch} />,
+      thumb: <ShotsThumb shots={ourShots} ownGoals={ownGoals.filter((g) => g.side === teamSide)} title={landing.thumbMatch} />,
     },
     {
       key: "sequence",
@@ -212,10 +213,11 @@ export async function LandingPage({ teamSlug, seasonSlug }: { teamSlug: string; 
               <div>
                 <ChainPitch
                   shots={shots}
+                  ownGoals={ownGoals}
                   chains={chains}
                   teamSide={teamSide}
                   abbr={{ team: matchFile.match[teamSide].abbr, rival: matchFile.match[rivalSide].abbr }}
-                  legend={<ShotLegend rival={matchFile.match[rivalSide].abbr} unlinked />}
+                  legend={<ShotLegend rival={matchFile.match[rivalSide].abbr} ownGoals={ownGoals} teamSide={teamSide} unlinked />}
                 />
                 {/* The same link, after the pitch on a phone, where the
                     columns stack and the left one's button would come first. */}

@@ -2,10 +2,10 @@
 
 /**
  * PlayerSequences — screen 03 block 5: the possession chains the player was
- * part of, ranked by xT or VAEP, over the matches the filter selects.
+ * part of, ranked by xT or danger, over the matches the filter selects.
  *
  * Renders: the page's light-blue spot panel (Pizarra, 24 Oct 2026): the
- * heading with the xT / VAEP switch, a white strip of four aggregate
+ * heading with the xT / Peligro switch, a white strip of four aggregate
  * figures, then the match page's sequence halves (`SequenceParts`): the
  * selected chain large on the left, with his nodes in spot-line light
  * blue, and the top ten on the right.
@@ -36,7 +36,7 @@
 import { useEffect, useMemo, useState, type ReactNode, type Ref } from "react";
 
 import { dec, EMPTY, num } from "@/lib/format";
-import { metricDefinitions, player as copy, type SequenceMetric } from "@/lib/labels";
+import { DEFAULT_SEQUENCE_METRIC, metricDefinitions, player as copy, type SequenceMetric } from "@/lib/labels";
 import { rankSequences } from "@/lib/data/playerFilter";
 import { sequenceEntry } from "@/lib/data/sequences";
 import type { MatchFile, PlayerFile, PlayerSequenceEntry } from "@/lib/data/types";
@@ -86,7 +86,7 @@ export function PlayerSequences({
   onUnpin?: () => void;
   demo?: boolean;
 }) {
-  const [metric, setMetric] = useState<SequenceMetric>("xt");
+  const [metric, setMetric] = useState<SequenceMetric>(DEFAULT_SEQUENCE_METRIC);
   const { sequences, matches, player } = file;
 
   const ranked = useMemo(
@@ -146,7 +146,7 @@ export function PlayerSequences({
   });
 
   const agg = ranked.aggregates;
-  const abbr = metricDefinitions[metric].abbr;
+  const abbr = metricDefinitions[metric].inText;
   const title = copy.sequencesHeading(player.name.last);
   // The browser keeps its selection by index; a new list is a new browser.
   const listKey = `${metric}:${pinRow?.[1] ?? ""}:${rows.map((r) => r[1]).join(",")}`;
@@ -197,7 +197,7 @@ export function PlayerSequences({
             {title}
           </h2>
           <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">
-            {copy.sequencesCaption(ranked.top.length, num(agg.sequences), abbr)}
+            {copy.sequencesCaption(ranked.top.length, num(agg.sequences), abbr)} {metricDefinitions[metric].short}
           </p>
         </div>
         <MetricSwitch value={metric} onChange={setMetric} />

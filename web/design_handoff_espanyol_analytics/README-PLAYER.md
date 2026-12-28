@@ -119,6 +119,9 @@ display:flex; flex-direction:column`. Four stacked blocks:
    uppercase `--mid`; value Outfit 700 **42px** `line-height:.86` (`--blue` for the first, headline
    KPI, `--ink` otherwise); sub DM Mono 9px `--faint`, `margin-top:3px` (per-90 or rank-in-squad line).
    **The set depends on the role** (decided 16 Oct 2026), so a centre back's card isn't four zeros.
+   **Since 28 Dec 2026 the outfield VAEP keys, here and in the §4 cards, leave the shots out**:
+   `vaep_per_90` below reads `vaep_no_shots_per_90`, and the same for the offensive and defensive
+   halves (GOLD_LAYER §4.6.11). Keepers keep the original keys.
    VAEP rather than xT is the model value here, as on the percentile cards (it covers every on-ball
    action and charges losing the ball):
 

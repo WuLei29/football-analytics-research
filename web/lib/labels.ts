@@ -101,6 +101,7 @@ export const landing = {
     `Posesión de ${events} acciones y ${passes} ${passes === 1 ? "pase" : "pases"}, ${seconds} s`,
   chainXt: (xt: string) => ` · xT ${xt}`,
   noChain: "Este tiro no tiene una posesión dibujable (menos de tres acciones).",
+  ownGoalNoChain: "Sin posesión dibujable: es del rival, o tiene menos de tres acciones.",
   openMatch: "Ver el partido completo",
 
   authorHeading: "Quién está detrás",
@@ -125,6 +126,7 @@ export const shotLegend = {
   onTarget: "A puerta",
   offTarget: "Fuera o bloqueado",
   size: "Tamaño = xG",
+  ownGoal: "En propia",
   unlinked: "Sin posesión dibujable",
 } as const;
 
@@ -151,37 +153,43 @@ export const provenance = {
  * Metric definitions.
  *
  * The two action-value metrics a reader can choose between (the sequence
- * browser today, the lab later). `short` is the one-line answer shown on
- * hover; `long` is the paragraph under it. Wherever a selector offers xT and
- * VAEP it must draw these, so the two are never explained two different ways.
+ * browser). `short` is the one-line answer beside the list; `long` is the
+ * paragraph under it; `inText` is the name inside a sentence. Wherever a
+ * selector offers them it must draw these, so they are never explained two
+ * different ways. The play's danger replaced its summed VAEP on 28 Dec 2026:
+ * the sum says how a play ended, not how far it got (GOLD_LAYER §4.1.5).
  * ------------------------------------------------------------------------ */
 
-export type SequenceMetric = "xt" | "vaep";
+export type SequenceMetric = "xt" | "danger";
+
+/** What every list of plays opens sorted by (the author, 28 Dec 2026). */
+export const DEFAULT_SEQUENCE_METRIC: SequenceMetric = "danger";
 
 export const metricDefinitions: Record<
   SequenceMetric,
-  { abbr: string; name: string; short: string; long: string }
+  { abbr: string; inText: string; name: string; short: string; long: string }
 > = {
   xt: {
     abbr: "xT",
+    inText: "xT",
     name: "Amenaza esperada",
-    short: "Cuánto acerca a la portería la acción ejecutada.",
+    short: "xT: cuánto acercan el balón a la portería sus pases y conducciones, sumados.",
     long:
       "Cada zona del campo tiene un valor según la probabilidad de marcar " +
       "desde ella. Un pase o una conducción vale la diferencia entre la zona " +
       "de llegada y la de salida. Mide la construcción del juego, no el " +
       "remate: un tiro o una entrada no suman xT.",
   },
-  vaep: {
-    abbr: "VAEP",
-    name: "Valor de la acción",
-    short: "Cuánto acerca la acción un gol a favor y cuánto aleja uno en contra.",
+  danger: {
+    abbr: "Peligro",
+    inText: "peligro",
+    name: "Peligro máximo",
+    short: "Peligro: la probabilidad de marcar más alta que tuvo la jugada antes de tirar.",
     long:
-      "Un modelo estima, antes y después de cada acción, la probabilidad de " +
-      "marcar y de encajar en las próximas diez. El VAEP es la diferencia. " +
-      "Valora tiros, regates y acciones defensivas además de pases, y tiene " +
-      "en cuenta el contexto (marcador, minuto, acciones anteriores). Un gol " +
-      "vale mucho, así que las secuencias que acaban en gol suben arriba.",
+      "El modelo VAEP estima, después de cada acción, la probabilidad de " +
+      "marcar en las diez siguientes. El peligro de una jugada es la más alta " +
+      "que alcanzó, sin contar los tiros: un mal último pase no borra lo que " +
+      "se había creado, y una gran ocasión fallada cuenta igual que un gol.",
   },
 };
 
@@ -251,7 +259,7 @@ export const metricLabels: Record<string, string> = {
 /** The four player-leader boxes on screen 01. */
 export const leaderLabels: Record<string, string> = {
   goals: "Goles",
-  vaep_per_90: "VAEP por 90",
+  vaep_no_shots_per_90: "VAEP sin tiros por 90",
   progressive_passes: "Pases progresivos",
   carries_into_final_third: "Conducciones al últ. tercio",
 };
@@ -297,6 +305,11 @@ export function shotOutcome(key: string): string {
   return label(shotOutcomeLabels, key);
 }
 
+/** An own goal on a shot map (`own_goals[]`): `abbr` is the scorer's team. */
+export function ownGoalLabel(minute: number, name: string, abbr: string): string {
+  return `Gol en propia puerta · ${minute}' · ${name} · ${abbr}`;
+}
+
 /**
  * Type of a defensive action, from `defence.actions[].type` (WEB_DATA §7).
  * The keys are the seven Opta event types the export selects.
@@ -334,6 +347,7 @@ const sequenceActionTypeLabels: Record<string, string> = {
   carry: "Conducción",
   take_on: "Regate",
   goal: "Gol",
+  own_goal: "Gol en propia puerta",
   attempt_saved: "Tiro a puerta",
   miss: "Tiro fuera",
   post: "Tiro al palo",
@@ -385,6 +399,8 @@ const sequencePhaseLabels: Record<string, string> = {
 /** `gold.sequences.outcome` — the closed enum of GOLD_LAYER §4.1.3. */
 const sequenceOutcomeLabels: Record<string, string> = {
   goal: "Gol",
+  own_goal: "Gol en propia puerta",
+  own_goal_for: "Gol en propia del rival",
   shot_saved: "Tiro parado",
   shot_blocked: "Tiro bloqueado",
   shot_off_target: "Tiro fuera",
@@ -541,7 +557,7 @@ export const viz = {
     duration: "Duración",
     events: "Acciones",
     xt: "xT",
-    vaep: "VAEP",
+    danger: "Peligro máx.",
     marks: "Marcas",
   },
 
@@ -735,8 +751,8 @@ export const matchList = {
   latestHeading: "El último partido",
   latestMeta: (matchday: number, date: string, home: boolean) =>
     `Jornada ${matchday} · ${date} · ${home ? "en casa" : "fuera"}`,
-  latestPitchLabel: (team: number, rival: number) =>
-    `Mapa de tiros del último partido: ${team} del Espanyol y ${rival} del rival.`,
+  latestPitchLabel: (team: number, rival: number, ownGoals: string[]) =>
+    [`Mapa de tiros del último partido: ${team} del Espanyol y ${rival} del rival.`, ...ownGoals.map((g) => `${g}.`)].join(" "),
   xgPair: "xG a favor – en contra",
   /* The list. */
   listHeading: "Todos los partidos",
@@ -821,10 +837,11 @@ export const matchExplorer = {
   /* The readout under the map. */
   idle: "Pasa el cursor por una marca, o entra en el mapa con Tab y recórrelo con las flechas.",
   open: "Clic o Intro: ver la jugada",
-  opened: "Es la jugada que se ve al lado",
+  opened: "Es la jugada abierta en el detalle",
   noChain: "Sin jugada dibujable: del rival, o de menos de tres acciones",
   shotTitle: (name: string, abbr: string) => `${name} · ${abbr}`,
   shotLine: (minute: number, xg: string, outcome: string, body: string) => `${minute}' · ${xg} xG · ${outcome} · ${body}`,
+  ownGoalLine: (abbr: string) => `Cuenta para ${abbr} · no es un tiro, sin xG`,
   progressionTitle: { pass: "Pase progresivo", carry: "Conducción progresiva" },
   progressionLine: (minute: number | null, xt: string | null, failed: boolean) =>
     [minute == null ? null : `${minute}'`, failed ? "fallado (0 xT)" : xt ? `xT ${xt}` : null].filter(Boolean).join(" · "),
@@ -870,6 +887,7 @@ export const matchExplorer = {
  */
 export const matchHover = {
   goalTitle: (minute: number) => `Gol · ${minute}'`,
+  ownGoalTitle: (minute: number) => `Gol en propia puerta · ${minute}'`,
   goalScorer: (name: string, abbr: string) => `${name} · ${abbr}`,
   goalScore: (score: string) => `Marcador: ${score}`,
   goalXg: (xg: string) => `xG del tiro: ${xg}`,
@@ -937,7 +955,7 @@ export const matchTotalLabels: Record<string, string> = {
   shots_on_target: "Tiros a puerta",
   big_chances: "Ocasiones claras",
   passes_completed: "Pases completados",
-  pass_completion_pct: "% acierto en pases",
+  pass_completion_pct: "% Acierto en pases",
   final_third_entries: "Entradas al último tercio",
   crosses_completed: "Centros completados",
   xt_created: "xT generado",
@@ -1053,7 +1071,7 @@ export const playerKpiLabels: Record<string, string> = {
   goals: "Goles",
   assists: "Asistencias",
   npxg: "npxG",
-  vaep_per_90: "VAEP /90",
+  vaep_no_shots_per_90: "VAEP sin tiros /90",
   goal_contributions: "Goles + asist.",
   xa: "xA",
   key_passes: "Pases clave",
@@ -1115,6 +1133,10 @@ export const spineMetricLabels: Record<string, string> = {
   vaep_per_90: "VAEP /90",
   vaep_defensive_per_90: "VAEP defensivo /90",
   vaep_offensive_per_90: "VAEP ofensivo /90",
+  // Outfield players: without shots (GOLD_LAYER §4.6.11). A keeper takes none.
+  vaep_no_shots_per_90: "VAEP sin tiros /90",
+  vaep_defensive_no_shots_per_90: "VAEP defensivo, sin tiros /90",
+  vaep_offensive_no_shots_per_90: "VAEP ofensivo, sin tiros /90",
   errors_per_90: "Errores /90",
   penalties_saved: "Penaltis parados",
   padj_interceptions_per_90: "Intercepciones",

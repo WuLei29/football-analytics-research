@@ -631,6 +631,22 @@ ALTER TABLE gold.player_match_stats
     ADD COLUMN IF NOT EXISTS ground_duel_win_rate REAL GENERATED ALWAYS AS
         (tackles::real / NULLIF(tackles + tackles_missed + dribbled_past, 0)) STORED;
 
+-- VAEP without shots, 28 Dec 2026 (§4.6.11): a goal is worth about +0.6, so
+-- with shots in, two halves of a season agree far less (md/CHANGELOG.md).
+ALTER TABLE gold.player_match_stats
+    ADD COLUMN IF NOT EXISTS vaep_no_shots           REAL NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS vaep_offensive_no_shots REAL NOT NULL DEFAULT 0;
+ALTER TABLE gold.player_season_stats
+    ADD COLUMN IF NOT EXISTS vaep_no_shots           REAL NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS vaep_offensive_no_shots REAL NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS vaep_no_shots_per_90 REAL GENERATED ALWAYS AS
+        (vaep_no_shots * 90.0 / NULLIF(minutes_played, 0)) STORED,
+    ADD COLUMN IF NOT EXISTS vaep_offensive_no_shots_per_90 REAL GENERATED ALWAYS AS
+        (vaep_offensive_no_shots * 90.0 / NULLIF(minutes_played, 0)) STORED,
+    -- the other half, so that attacking + defending = the total on a card
+    ADD COLUMN IF NOT EXISTS vaep_defensive_no_shots_per_90 REAL GENERATED ALWAYS AS
+        ((vaep_no_shots - vaep_offensive_no_shots) * 90.0 / NULLIF(minutes_played, 0)) STORED;
+
 ALTER TABLE gold.player_season_stats
     ADD COLUMN IF NOT EXISTS matches_subbed_off                   SMALLINT NOT NULL DEFAULT 0,
     ADD COLUMN IF NOT EXISTS shots_blocked                        SMALLINT NOT NULL DEFAULT 0,
@@ -848,9 +864,12 @@ FROM (VALUES
     ('gk_pass_completion_rate',                     'GK',                    TRUE , 'gk_passes', 20),
     ('long_pass_completion_rate',                   'GK',                    TRUE , 'passes_long', 10),
     ('progressive_passes_per_90',                   'GK CB RB LB MID AM',    TRUE , NULL, NULL),
-    ('vaep_per_90',                                 'GK CB RB LB MID AM W ST', TRUE , NULL, NULL),
-    ('vaep_defensive_per_90',                       'GK CB RB LB MID AM W',  TRUE , NULL, NULL),
-    ('vaep_offensive_per_90',                       'GK CB',                 TRUE , NULL, NULL),
+    ('vaep_per_90',                                 'GK',                    TRUE , NULL, NULL),
+    ('vaep_no_shots_per_90',                        'CB RB LB MID AM W ST',  TRUE , NULL, NULL),
+    ('vaep_defensive_per_90',                       'GK',                    TRUE , NULL, NULL),
+    ('vaep_defensive_no_shots_per_90',              'CB RB LB MID AM W',     TRUE , NULL, NULL),
+    ('vaep_offensive_per_90',                       'GK',                    TRUE , NULL, NULL),
+    ('vaep_offensive_no_shots_per_90',              'CB',                    TRUE , NULL, NULL),
     ('errors_per_90',                               'GK CB MID',             FALSE, NULL, NULL),
     ('padj_interceptions_per_90',                   'CB RB LB MID AM W',     TRUE , NULL, NULL),
     ('shots_blocked_per_90',                        'CB RB LB',              TRUE , NULL, NULL),

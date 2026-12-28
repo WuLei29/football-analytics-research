@@ -21,7 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = PROJECT_ROOT / "web" / "public" / "data"
 
 # Bumped when a field is removed or retyped in any published file (§2).
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 # ---------------------------------------------------------------------------
@@ -136,9 +136,9 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
                          _m("long_balls_per_90"), _m("long_ball_accuracy", "pct"),
                          _m("progressive_passes_per_90"),
                          _m("passes_into_final_third_per_90")]),
-        ("impact",      [_m("vaep_per_90", decimals=3),
-                         _m("vaep_defensive_per_90", decimals=3),
-                         _m("vaep_offensive_per_90", decimals=3),
+        ("impact",      [_m("vaep_no_shots_per_90", decimals=3),
+                         _m("vaep_defensive_no_shots_per_90", decimals=3),
+                         _m("vaep_offensive_no_shots_per_90", decimals=3),
                          _m("progressive_carries_per_90"), _m("headed_shots_per_90"),
                          _m("aerials_won_att_third_per_90")]),
     ],
@@ -146,7 +146,7 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
         ("defending",   [_m("padj_interceptions_per_90"), _m("padj_ball_recoveries_per_90"),
                          _m("padj_clearances_per_90"), _m("shots_blocked_per_90"),
                          _m("def_actions_final_third_per_90"),
-                         _m("vaep_defensive_per_90", decimals=3)]),
+                         _m("vaep_defensive_no_shots_per_90", decimals=3)]),
         ("duels",       [_m("padj_tackles_per_90"), _m("ground_duel_win_rate", "pct"),
                          _m("dribbled_past_per_90"), _m("aerials_won_per_90"),
                          _m("aerial_win_rate", "pct"), _m("fouls_committed_per_90")]),
@@ -158,13 +158,13 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
         ("creation",    [_m("crosses_per_90"), _m("cross_completion_rate", "pct"),
                          _m("passes_into_penalty_area_per_90"), _m("xa_per_90"),
                          _m("shot_creating_actions_per_90"),
-                         _m("vaep_per_90", decimals=3)]),
+                         _m("vaep_no_shots_per_90", decimals=3)]),
     ],
     "MID": [
         ("defending",   [_m("padj_interceptions_per_90"), _m("padj_ball_recoveries_per_90"),
                          _m("padj_blocked_passes_per_90"),
                          _m("def_actions_final_third_per_90"),
-                         _m("vaep_defensive_per_90", decimals=3), _m("errors_per_90")]),
+                         _m("vaep_defensive_no_shots_per_90", decimals=3), _m("errors_per_90")]),
         ("duels",       [_m("padj_tackles_per_90"), _m("ground_duel_win_rate", "pct"),
                          _m("dribbled_past_per_90"), _m("aerials_won_per_90"),
                          _m("aerial_win_rate", "pct"), _m("fouls_committed_per_90")]),
@@ -176,14 +176,14 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
                          _m("progressive_carries_per_90"), _m("xt_per_90", decimals=3)]),
         ("creation",    [_m("key_passes_per_90"), _m("xa_per_90"),
                          _m("through_balls_per_90"), _m("shot_creating_actions_per_90"),
-                         _m("npxg_per_90"), _m("vaep_per_90", decimals=3)]),
+                         _m("npxg_per_90"), _m("vaep_no_shots_per_90", decimals=3)]),
     ],
     "AM": [
         ("pressing",    [_m("padj_ball_recoveries_per_90"),
                          _m("def_actions_final_third_per_90"),
                          _m("padj_tackles_per_90"), _m("ground_duel_win_rate", "pct"),
                          _m("padj_interceptions_per_90"),
-                         _m("vaep_defensive_per_90", decimals=3)]),
+                         _m("vaep_defensive_no_shots_per_90", decimals=3)]),
         ("passing",     [_m("passes_per_90", decimals=1),
                          _m("pass_completion_rate", "pct"),
                          _m("progressive_passes_per_90"),
@@ -196,14 +196,14 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
                          _m("xt_per_90", decimals=3), _m("dispossessed_per_90")]),
         ("creation",    [_m("key_passes_per_90"), _m("xa_per_90"),
                          _m("shot_creating_actions_per_90"), _m("npxg_per_90"),
-                         _m("goals_non_penalty_per_90"), _m("vaep_per_90", decimals=3)]),
+                         _m("goals_non_penalty_per_90"), _m("vaep_no_shots_per_90", decimals=3)]),
     ],
     "W": [
         ("pressing",    [_m("padj_ball_recoveries_per_90"),
                          _m("def_actions_final_third_per_90"),
                          _m("padj_tackles_per_90"), _m("ground_duel_win_rate", "pct"),
                          _m("padj_interceptions_per_90"),
-                         _m("vaep_defensive_per_90", decimals=3)]),
+                         _m("vaep_defensive_no_shots_per_90", decimals=3)]),
         ("carrying",    [_m("take_ons_per_90"), _m("take_on_success_rate", "pct"),
                          _m("progressive_carries_into_final_third_per_90"),
                          _m("carries_into_penalty_area_per_90"),
@@ -213,7 +213,7 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
                          _m("xa_per_90"), _m("shot_creating_actions_per_90")]),
         ("finishing",   [_m("npxg_per_90"), _m("goals_non_penalty_per_90"),
                          _m("shots_per_90"), _m("touches_in_box_per_90"),
-                         _m("npxg_per_shot", decimals=3), _m("vaep_per_90", decimals=3)]),
+                         _m("npxg_per_shot", decimals=3), _m("vaep_no_shots_per_90", decimals=3)]),
     ],
     "ST": [
         ("pressing",    [_m("padj_ball_recoveries_per_90"),
@@ -224,7 +224,7 @@ PLAYER_SPINE: dict[str, list[tuple[str, list[SpineMetric]]]] = {
                          _m("passes_received_per_90", decimals=1),
                          _m("key_passes_per_90"), _m("xa_per_90"),
                          _m("shot_creating_actions_per_90"),
-                         _m("vaep_per_90", decimals=3)]),
+                         _m("vaep_no_shots_per_90", decimals=3)]),
         ("movement",    [_m("receptions_in_box_per_90"),
                          _m("progressive_receptions_per_90"),
                          _m("touches_in_box_per_90"), _m("take_on_success_rate", "pct"),
@@ -347,7 +347,7 @@ class LeaderMetric:
 # Four leader boxes, six rows each, in the design's order.
 LEADER_METRICS: list[LeaderMetric] = [
     LeaderMetric("goals"),
-    LeaderMetric("vaep_per_90", gated=True, exclude_gk=True),
+    LeaderMetric("vaep_no_shots_per_90", gated=True, exclude_gk=True),
     LeaderMetric("progressive_passes"),
     LeaderMetric("carries_into_final_third"),
 ]
@@ -503,8 +503,10 @@ class PlayerKpi:
 
 # The four headline KPIs of the profile card, per role (decided 16 Oct 2026).
 # VAEP, not xT, is the model value: it covers every on-ball action and charges
-# losing the ball. Season totals unless the key says /90 or the scale is pct.
-_VAEP90 = PlayerKpi("vaep_per_90", decimals=3, total=False)
+# losing the ball. Without shots since 28 Dec 2026: a goal is worth about +0.6,
+# so a handful of them decided the figure, and goals and npxG say it better
+# (GOLD_LAYER §4.6.11). Season totals unless the key says /90 or the scale is pct.
+_VAEP90 = PlayerKpi("vaep_no_shots_per_90", decimals=3, total=False)
 PLAYER_KPIS: dict[str, list[PlayerKpi]] = {
     "ST": [PlayerKpi("goals"), PlayerKpi("assists"),
            PlayerKpi("npxg", decimals=2), _VAEP90],
@@ -539,7 +541,7 @@ KPI_FORMULAS: dict[str, dict[str, Any]] = {
     "key_passes": {"num": {"key_passes": 1}},
     "progressive_passes": {"num": {"progressive_passes": 1}},
     "ball_recoveries": {"num": {"ball_recoveries": 1}},
-    "vaep_per_90": {"num": {"vaep": 1}, "per90": True},
+    "vaep_no_shots_per_90": {"num": {"vaep_no_shots": 1}, "per90": True},
     "pass_completion_rate": {"num": {"passes_completed": 1}, "den": {"passes": 1}},
     "ground_duel_win_rate": {"num": {"tackles": 1},
                              "den": {"tackles": 1, "tackles_missed": 1, "dribbled_past": 1}},
@@ -582,7 +584,7 @@ PASS_GROUPS_SPEC = {
 # never from the heat (GOLD_LAYER §4.7).
 RECEPTION_MAX_GAP_M = 5.0
 
-# The sequence block: the ten best chains by xT and by VAEP.
+# The sequence block: the ten best chains by xT and by peak danger.
 PLAYER_TOP_SEQUENCES = 10
 
 

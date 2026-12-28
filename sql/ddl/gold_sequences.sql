@@ -163,7 +163,8 @@ CREATE TABLE IF NOT EXISTS gold.sequences (
     next_event_team_id      INT REFERENCES silver.teams(team_id),
     outcome                 VARCHAR(18) NOT NULL
         CONSTRAINT sequences_outcome_check
-        CHECK (outcome IN ('goal','shot_saved','shot_blocked','shot_off_target',
+        CHECK (outcome IN ('goal','own_goal','own_goal_for','shot_saved',
+                           'shot_blocked','shot_off_target',
                            'shot_woodwork','corner_won','foul_won','offside',
                            'ball_out','keeper_collected','corner_conceded',
                            'foul_committed','period_end','interrupted',
@@ -395,9 +396,12 @@ CREATE TABLE IF NOT EXISTS gold.sequence_players (
 -- (corner_conceded, foul_committed, interrupted, retained). CREATE TABLE IF NOT
 -- EXISTS above no-ops on an existing database, so the CHECK is re-created
 -- explicitly. Idempotent: drops and re-adds the same constraint.
+-- 28 Dec 2026: own_goal (the scorer's chain) and own_goal_for (the chain of the
+-- team that benefits, the one right before it).
 ALTER TABLE gold.sequences DROP CONSTRAINT IF EXISTS sequences_outcome_check;
 ALTER TABLE gold.sequences ADD CONSTRAINT sequences_outcome_check
-    CHECK (outcome IN ('goal','shot_saved','shot_blocked','shot_off_target',
+    CHECK (outcome IN ('goal','own_goal','own_goal_for','shot_saved',
+                       'shot_blocked','shot_off_target',
                        'shot_woodwork','corner_won','foul_won','offside',
                        'ball_out','keeper_collected','corner_conceded',
                        'foul_committed','period_end','interrupted',
@@ -442,6 +446,12 @@ CREATE INDEX IF NOT EXISTS sequence_players_match_team_idx
 -- Written by src/gold/sequence_phases.py. Enables the phase transition matrix
 -- (`phases-of-play` skill §4.2) by self-joining phase_order = phase_order + 1.
 -- ───────────────────────────────────────────────────────────────────────────
+-- Peak danger, 28 Dec 2026 (§4.1.5): the highest P(score) after one of the
+-- team's own non-shot actions. Written by the sequence_danger step.
+ALTER TABLE gold.sequences
+    ADD COLUMN IF NOT EXISTS peak_p_score REAL;
+
+
 CREATE TABLE IF NOT EXISTS gold.sequence_phase_segments (
     sequence_id      VARCHAR(24) NOT NULL
                          REFERENCES gold.sequences(sequence_id) ON DELETE CASCADE,

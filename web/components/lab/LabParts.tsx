@@ -35,7 +35,8 @@ import { createContext, Fragment, useContext, useEffect, useId, useRef, useState
 
 import { dec, num, pct, signed } from "@/lib/format";
 import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
-import { isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place, type Unit } from "@/lib/lab/metrics";
+import { gapSize, isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place, type Unit } from "@/lib/lab/metrics";
+import type { Reference } from "@/lib/lab/reference";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
 import { Pitch } from "@/components/viz/Pitch";
@@ -44,8 +45,11 @@ import { Pitch } from "@/components/viz/Pitch";
 
 export interface LabCtx {
   compare: boolean;
-  /** The clubs of the seasons in play: every rank, mean and league mark. */
+  /** The clubs of the seasons in play, whole seasons: every mean, range and mark drawn on a chart. */
   league: League;
+  /** The clubs over each sample's own stretch: every place. */
+  refA: Reference;
+  refB: Reference | null;
   A: Totals;
   B: Totals | null;
   /** Below the sample floor: no verdict colour, a note instead. */
@@ -148,12 +152,19 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
 
 // ─── figure cards ───────────────────────────────────────────────────────────
 
-function RankChip({ m, v }: { m: LabMetric; v: number | null }) {
-  const { league } = useLab();
-  const r = rank(m, v, league);
-  if (isNoisy(m) && v !== null) {
-    return <span className="rounded-pill bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-slate">sin puesto</span>;
-  }
+/**
+ * A sample's place in the league over its own stretch, which it names unless
+ * it is the whole season: "7.º de 20 · J12-J17". Nothing under the sample
+ * floor. `brief` is the place alone, for a tile whose caption names the stretch.
+ */
+function RankChip({ m, v, which = "A", brief = false }: { m: LabMetric; v: number | null; which?: "A" | "B"; brief?: boolean }) {
+  const { refA, refB, smallA, smallB } = useLab();
+  const ref = which === "A" ? refA : refB;
+  if (!ref || v === null || (which === "A" ? smallA : smallB)) return null;
+  const quiet = (text: string) => <span className="inline-block rounded-pill bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-slate">{text}</span>;
+  if (isNoisy(m)) return quiet("sin puesto");
+  if (ref.status !== "ready") return quiet(ref.status === "loading" ? "…" : "puesto no disponible");
+  const r = rank(m, v, ref.clubs);
   if (r === null) return null;
   const top = m.better !== null && tier(r) === "good";
   const bottom = m.better !== null && tier(r) === "bad";
@@ -164,38 +175,58 @@ function RankChip({ m, v }: { m: LabMetric; v: number | null }) {
       : { background: "var(--color-panel)", color: "var(--color-slate)" };
   return (
     <span className="rounded-pill px-2.5 py-0.5 text-[12px] font-semibold" style={style}>
-      {r.rank}.º de {r.of}
+      {r.rank}.º{!brief && ` de ${r.of}${ref.label && ` · ${ref.label}`}`}
     </span>
   );
 }
 
+/** The same beside a figure of a comparison, in plain ink: "7.º · J12-J17". */
+function RankLine({ m, v, which }: { m: LabMetric; v: number | null; which: "A" | "B" }) {
+  const { refA, refB, smallA, smallB } = useLab();
+  const ref = which === "A" ? refA : refB;
+  if (!ref || (which === "A" ? smallA : smallB)) return null;
+  const r = rank(m, v, ref.clubs);
+  if (r === null) return null;
+  return (
+    <span className="text-[13px] whitespace-nowrap text-slate" title={`${r.rank}.º de ${r.of}, ${ref.phrase}`}>
+      <span className="font-semibold" style={{ color: m.better === null ? "var(--color-ink)" : tierText(r) }}>{r.rank}.º</span>
+      {ref.label && ` · ${ref.label}`}
+    </span>
+  );
+}
+
+/** "pequeña" / "grande" beside a difference, against what separates two clubs (`gapSize`). */
+function GapWord({ size }: { size: ReturnType<typeof gapSize> }) {
+  return size && <span className="ml-1.5 text-[12px] font-normal text-slate">{size === "small" ? "pequeña" : "grande"}</span>;
+}
+
 export function Figures({ keys }: { keys: string[] }) {
-  const { compare, A, B, smallA } = useLab();
+  const { compare, A, B, league } = useLab();
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       {keys.map((k) => {
         const m = METRIC[k];
         const a = m.get(A);
         const b = B ? m.get(B) : null;
+        const size = a === null || b === null ? null : gapSize(m, a - b, league);
         return (
-          <div key={k} className="flex flex-col gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
-            {!compare && !smallA && <RankChip m={m} v={a} />}
+          <div key={k} className="flex flex-col items-start gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
+            {!compare && <RankChip m={m} v={a} />}
             <MetricName m={m} className="text-[14px] font-medium text-ink" />
             {!compare ? (
               <span className="text-[30px] leading-none font-light text-ink">{fmt(m.unit, a)}</span>
             ) : (
               <div className="flex flex-col gap-1">
-                <span className="flex items-baseline gap-2">
-                  <SampleDot which="A" />
-                  <span className="text-[26px] leading-none font-light" style={{ color: A_COLOR }}>{fmt(m.unit, a)}</span>
-                </span>
-                <span className="flex items-baseline gap-2">
-                  <SampleDot which="B" />
-                  <span className="text-[20px] leading-none font-light text-slate">{fmt(m.unit, b)}</span>
-                </span>
+                {([["A", a, "text-[26px]", A_COLOR], ["B", b, "text-[20px]", "var(--color-slate)"]] as const).map(([which, v, text, color]) => (
+                  <span key={which} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <SampleDot which={which} />
+                    <span className={`${text} leading-none font-light`} style={{ color }}>{fmt(m.unit, v)}</span>
+                    <RankLine m={m} v={v} which={which} />
+                  </span>
+                ))}
                 {a !== null && b !== null && (
-                  <span className="text-[14px] font-semibold" style={{ color: deltaColor(m, a - b) }}>
-                    {fmtDelta(m.unit, a - b)}
+                  <span className="text-[14px] font-semibold" style={{ color: size === "small" ? "var(--color-slate)" : deltaColor(m, a - b) }}>
+                    {fmtDelta(m.unit, a - b)}<GapWord size={size} />
                   </span>
                 )}
               </div>
@@ -239,13 +270,14 @@ function Swatch({ color }: { color: string }) {
 
 /** What the bar colours of a league-position row mean. */
 export function VerdictKey() {
-  const { league } = useLab();
-  const of = league.clubs.length;
+  const { refA } = useLab();
+  const of = refA.of;
+  if (refA.status !== "ready") return null;
   const good = Math.floor(0.3 * of);
   const fair = Math.floor(0.7 * of);
   return (
     <div className="mt-5 flex flex-col gap-1.5 border-t border-chalk pt-3 text-[12px] text-slate">
-      <span>La cifra de la derecha es su puesto entre los {of} clubes (1.º = el mejor); la barra, lo lejos que llega (llena = 1.º). El color dice si es bueno:</span>
+      <span>La cifra de la derecha es su puesto entre los {of} clubes, {refA.phrase} (1.º = el mejor); la barra, lo lejos que llega (llena = 1.º). El color dice si es bueno:</span>
       <span className="flex flex-wrap gap-x-4 gap-y-1">
         <span className="flex items-center gap-1.5"><Swatch color="var(--color-good)" /> del 1.º al {good}.º</span>
         <span className="flex items-center gap-1.5"><Swatch color="var(--color-fair-fill)" /> del {good + 1}.º al {fair}.º</span>
@@ -258,20 +290,30 @@ export function VerdictKey() {
 }
 
 function CompareKey() {
+  const { refA, refB } = useLab();
   return (
     <p className="mt-5 border-t border-chalk pt-3 text-[12px] text-slate">
-      Cada fila: A y B sobre el rango de la liga (la raya es su media). La diferencia va en verde si A mejora, en rojo si empeora y en gris si es un rasgo de estilo o una métrica demasiado azarosa para juzgarla.
+      Entre paréntesis, el puesto de cada muestra en la liga de su propio tramo (A, {refA.phrase}; B, {refB?.phrase}). La barra es el rango de los clubes en toda la temporada, y la raya, su media. La diferencia va en verde si A mejora, en rojo si empeora y en gris si es pequeña, un rasgo de estilo o una métrica demasiado azarosa; «pequeña» y «grande» la miden contra lo que separa a dos clubes de La Liga.
     </p>
   );
 }
 
+/** A sample's place in brackets, for a row: "(7.º)". */
+function RankNote({ m, v, which }: { m: LabMetric; v: number | null; which: "A" | "B" }) {
+  const { refA, refB, smallA, smallB } = useLab();
+  const ref = which === "A" ? refA : refB;
+  const r = !ref || (which === "A" ? smallA : smallB) ? null : rank(m, v, ref.clubs);
+  if (r === null) return null;
+  return <span className="ml-1 text-[12px] font-normal text-slate" title={`${r.rank}.º de ${r.of}, ${ref!.phrase}`}>({r.rank}.º)</span>;
+}
+
 function PercentileLine({ m }: { m: LabMetric }) {
-  const { A, smallA, league } = useLab();
+  const { A, smallA, refA } = useLab();
   const v = m.get(A);
   // Review of 16 Nov 2026: the reader gets the league position, not a
   // percentile ("17.º en posesión" reads at once); the bar keeps the
   // percentile's job as a length, scaled so 1.º fills it and the last is a stub.
-  const r = smallA ? null : rank(m, v, league);
+  const r = smallA ? null : rank(m, v, refA.clubs);
   const p = r === null ? null : Math.round((100 * (r.of + 1 - r.rank)) / r.of);
   return (
     <div>
@@ -301,6 +343,7 @@ function DumbbellRow({ m }: { m: LabMetric }) {
   const a = m.get(A);
   const b = B ? m.get(B) : null;
   const { mean, sd } = spread(m, league);
+  const size = a === null || b === null ? null : gapSize(m, a - b, league);
   const lo = mean - 2.5 * sd;
   const hi = mean + 2.5 * sd;
   const xs = (v: number) => 4 + (92 * (Math.min(hi, Math.max(lo, v)) - lo)) / (hi - lo || 1);
@@ -309,10 +352,12 @@ function DumbbellRow({ m }: { m: LabMetric }) {
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
         <dt className="text-slate"><MetricName m={m} /></dt>
         <dd className="flex shrink-0 items-baseline gap-2">
-          <span className="font-medium" style={{ color: A_COLOR }}>{fmt(m.unit, a)}</span>
-          <span style={{ color: B_COLOR }}>{fmt(m.unit, b)}</span>
+          <span className="font-medium" style={{ color: A_COLOR }}>{fmt(m.unit, a)}<RankNote m={m} v={a} which="A" /></span>
+          <span style={{ color: B_COLOR }}>{fmt(m.unit, b)}<RankNote m={m} v={b} which="B" /></span>
           {a !== null && b !== null && (
-            <span className="text-[13px] font-semibold" style={{ color: deltaColor(m, a - b) }}>{fmtDelta(m.unit, a - b)}</span>
+            <span className="text-[13px] font-semibold" style={{ color: size === "small" ? "var(--color-slate)" : deltaColor(m, a - b) }}>
+              {fmtDelta(m.unit, a - b)}<GapWord size={size} />
+            </span>
           )}
         </dd>
       </div>
@@ -869,8 +914,8 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
       </p>
       <p className="text-[12px] text-slate">
         {crests
-          ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Pasa el ratón por un escudo para ver sus cifras. Líneas discontinuas: media de los demás.`
-          : `Puntos grises: los otros ${league.length} clubes. Líneas discontinuas: su media.`}
+          ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Los demás, con toda la temporada. Pasa el ratón por un escudo para ver sus cifras. Líneas discontinuas: media de los demás.`
+          : `Puntos grises: los otros ${league.length} clubes, con toda la temporada. Líneas discontinuas: su media.`}
       </p>
     </figure>
   );
@@ -1474,14 +1519,12 @@ function TileDelta({ d, vs, color }: { d: number | null; vs: "A" | "B"; color?: 
  * Block 1.15, "Huella de fases": the share of possession time in each of the
  * six zone × tempo phases, as a grid of thirds (columns, in the order of
  * the attack) by tempo (rows). Tiles are a heat of the share, one scale for
- * all of them; the league position chip in a team analysis; in a comparison
- * a grid per sample, A left and B right, each tile with its gap to the
+ * all of them, each with its league position; in a comparison a grid per sample, A left and B right, each tile with its gap to the
  * other (review of 22 Dec 2026: both samples in one tile could not be read).
  * Not drawn on a pitch on purpose: a top / bottom split of the pitch would
  * read as the flanks.
  */
 export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
-  const { smallA } = useLab();
   const sa = toShares(a);
   const sb = b ? toShares(b) : null;
   const max = Math.max(...sa, ...(sb ?? []));
@@ -1508,8 +1551,8 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
               <div key={i} role="group" aria-label={m.label} className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3"
                 style={{ background: `color-mix(in srgb, ${color} ${strength}%, white)`, color: strength >= 55 ? "white" : "var(--color-ink)" }}>
                 <span className="text-[19px] leading-none font-light sm:text-[24px]">{pct(s[i], 1)}</span>
-                {other ? <TileDelta d={s[i] - other[i]} vs={vs} />
-                  : !smallA && <span className="self-start"><RankChip m={m} v={s[i]} /></span>}
+                <span className="self-start"><RankChip m={m} v={s[i]} which={vs === "B" ? "A" : "B"} brief={other !== null} /></span>
+                {other && <TileDelta d={s[i] - other[i]} vs={vs} />}
               </div>
             );
           })}
@@ -1521,7 +1564,7 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
     <figure className="flex flex-col gap-3">
       <SamplePair a={grid(sa, A_COLOR, sb, "B")} b={sb && grid(sb, B_COLOR, sa, "A")} />
       <figcaption className="text-[12px] text-slate">
-        Parte del tiempo de posesión (juego abierto, posesiones de 3 acciones o más) que pasa en cada fase del juego. Asentada: 3 o más pases o conducciones en el tercio; rápida: menos antes de salir de él. {sb ? "Más oscuro, más tiempo: la misma escala en las dos muestras." : "Posición en la liga: más alta, más tiempo en esa fase (rasgo de estilo, sin veredicto)."}
+        Parte del tiempo de posesión (juego abierto, posesiones de 3 acciones o más) que pasa en cada fase del juego. Asentada: 3 o más pases o conducciones en el tercio; rápida: menos antes de salir de él. {sb ? "Más oscuro, más tiempo: la misma escala en las dos muestras. El puesto, en la liga del tramo de cada una (rasgo de estilo, sin veredicto)." : "Posición en la liga: más alta, más tiempo en esa fase (rasgo de estilo, sin veredicto)."}
       </figcaption>
     </figure>
   );
@@ -1538,7 +1581,6 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
  * grid per sample, as in `PhaseGrid`.
  */
 export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["phaseVia"] }) {
-  const { smallA } = useLab();
   const rate = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.shot[i]) / v.n[i] : null);
   const xg100 = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.xg[i]) / v.n[i] : null);
   /** Settled minus fast, xG per 100 possessions, in third c. */
@@ -1582,8 +1624,8 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
                   <span className="text-[19px] leading-none font-light text-ink sm:text-[24px]">{fmt("pct", v)}</span>
                   <span className="text-[12px] leading-tight text-slate">{x === null ? "—" : `${dec(x, 2)} xG / 100`}</span>
                 </span>
-                {other ? <TileDelta d={gap} vs={vs} color={deltaColor(m, gap ?? 0)} />
-                  : !smallA && <span className="self-start"><RankChip m={m} v={v} /></span>}
+                <span className="self-start"><RankChip m={m} v={v} which={vs === "B" ? "A" : "B"} brief={other !== undefined} /></span>
+                {other && <TileDelta d={gap} vs={vs} color={deltaColor(m, gap ?? 0)} />}
               </div>
             );
           })}
@@ -1595,7 +1637,7 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
     <figure className="flex flex-col gap-3">
       <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
       <figcaption className="text-[12px] text-slate">
-        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. {b ? "La diferencia va en verde si esa muestra acaba más en tiro que la otra." : "La posición en la liga es sobre el % a tiro."}
+        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. {b ? "El puesto es sobre el % a tiro, en la liga del tramo de cada una; la diferencia va en verde si esa muestra acaba más en tiro que la otra." : "El puesto en la liga es sobre el % a tiro."}
       </figcaption>
     </figure>
   );

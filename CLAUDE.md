@@ -187,6 +187,7 @@ src/
     phases.py                     #   Zone x tempo state machine (pure transform, no SQL)
     sequence_phases.py            #   Phase segments + the eleven has_* flags
     build_plays.sql               #   gold.plays: sequences grouped into plays + the tipo de jugada (md/GOLD_PLAYS.md)
+    sequence_danger.py            #   peak_p_score on sequences + plays, rebuilt from the stored VAEP (§4.1.5)
     build_team_match_stats.sql    #   gold.team_match_stats
     build_team_season_stats.sql   #   gold.team_season_stats (+ league_position pass)
     build_player_match_stats.sql  #   gold.player_match_stats
@@ -405,7 +406,7 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   labelled marks) + `SequenceLink` + `MatchSequences` (the spot panel).
   **`/metodologia` is built (22 Dec 2026)**: prose in
   `web/content/methodology.ts`, figures from `model/vaep.json`; the lab demo's
-  VAEP blocks (0.7, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
+  VAEP blocks (0.7, 0.8, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
   (WEB_DATA §10b, `python -m src.export --only vaep`).
   **The lab runs on real data (23 Dec 2026)**, still at `/demo/laboratorio`:
   `teams/{team}/lab.json` (WEB_DATA §10c, `--only lab`), definitions and which

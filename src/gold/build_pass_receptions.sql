@@ -46,6 +46,7 @@ ev AS (
            (e.event_type = 'Pass' AND e.raw_data->'qualifier' @> '[{"qualifierId": 2}]')   AS q_cross,
            (e.event_type = 'Pass' AND e.raw_data->'qualifier' @> '[{"qualifierId": 4}]')   AS q_through_ball,
            (e.event_type = 'Pass' AND e.raw_data->'qualifier' @> '[{"qualifierId": 157}]') AS q_long_ball,
+           (e.event_type = 'Goal' AND gold.is_own_goal(e.raw_data)) AS q_own_goal,
            CASE WHEN e.event_type <> 'Pass' THEN NULL
                 WHEN e.raw_data->'qualifier' @> '[{"qualifierId": 279}]' THEN 'kick_off'
                 WHEN e.raw_data->'qualifier' @> '[{"qualifierId": 6}]'   THEN 'corner'
@@ -100,6 +101,7 @@ spells AS (
            count(*)::smallint AS spell_events,
            (array_agg(event_id   ORDER BY json_index DESC, event_id DESC))[1] AS end_event_id,
            (array_agg(event_type ORDER BY json_index DESC, event_id DESC))[1] AS end_type,
+           (array_agg(q_own_goal ORDER BY json_index DESC, event_id DESC))[1] AS end_own_goal,
            (array_agg(outcome    ORDER BY json_index DESC, event_id DESC))[1] AS end_outcome,
            (array_agg(x          ORDER BY json_index DESC, event_id DESC))[1] AS end_x,
            (array_agg(y          ORDER BY json_index DESC, event_id DESC))[1] AS end_y,
@@ -158,6 +160,7 @@ SELECT
     COALESCE(gold.action_length(rc.end_x, rc.end_y, rc.rx_first_x, rc.rx_first_y), 0),
     s.spell_events, s.end_event_id,
     CASE
+        WHEN s.end_own_goal                                              THEN 'other'
         WHEN s.end_type IN ('Goal', 'Miss', 'Post', 'Attempt Saved')      THEN 'shot'
         WHEN s.end_type = 'Pass' AND s.end_outcome = 'success'           THEN 'pass_completed'
         WHEN s.end_type IN ('Pass', 'Offside Pass')                      THEN 'pass_failed'

@@ -67,6 +67,7 @@ WITH ev AS (
            (e.raw_data->'qualifier' @> '[{"qualifierId": 4}]')   AS q_through_ball,
            (e.raw_data->'qualifier' @> '[{"qualifierId": 157}]') AS q_long_ball,
            (e.raw_data->'qualifier' @> '[{"qualifierId": 214}]') AS q_big_chance,
+           (e.event_type = 'Goal' AND gold.is_own_goal(e.raw_data)) AS q_own_goal,
            m.competition_season_id,
            m.match_date::date AS match_date,
            m.home_team_id, m.away_team_id
@@ -149,7 +150,8 @@ hdr AS (
 
         -- Outcome rule 1 checks ANY event, not the last: a goal is frequently
         -- followed by a Corner Awarded or absorbed mid-sequence (§4.1.3).
-        bool_or(event_type = 'Goal')                  AS has_goal_any
+        bool_or(event_type = 'Goal' AND NOT q_own_goal) AS has_goal_any,
+        bool_or(q_own_goal)                           AS has_own_goal
     FROM ordered
     GROUP BY sequence_id
 ),
@@ -297,15 +299,18 @@ agg AS (
                                                                  AS take_ons_won,
 
         -- ── shooting ───────────────────────────────────────────────────────
-        count(*) FILTER (WHERE event_type IN ('Goal','Attempt Saved','Miss','Post'))::smallint
+        -- An own goal is a 'Goal' of its scorer and is no shot (§4.5.2).
+        count(*) FILTER (WHERE event_type IN ('Goal','Attempt Saved','Miss','Post')
+                           AND NOT q_own_goal)::smallint
                                                                  AS shot_count,
-        count(*) FILTER (WHERE event_type = 'Goal'
+        count(*) FILTER (WHERE (event_type = 'Goal' AND NOT q_own_goal)
                             OR (event_type = 'Attempt Saved'
                                 AND NOT q_blocked))::smallint
                                                                  AS shots_on_target,
         count(*) FILTER (WHERE event_type IN ('Goal','Attempt Saved','Miss','Post')
-                           AND gold.in_box(x, y))::smallint      AS shots_in_box,
-        count(*) FILTER (WHERE event_type = 'Goal')::smallint    AS goal_count,
+                           AND NOT q_own_goal AND gold.in_box(x, y))::smallint      AS shots_in_box,
+        count(*) FILTER (WHERE event_type = 'Goal' AND NOT q_own_goal)::smallint
+                                                                 AS goal_count,
         count(*) FILTER (WHERE event_type = 'Post')::smallint    AS woodwork_count,
         count(*) FILTER (WHERE q_big_chance)::smallint
                                                                  AS big_chance_count,
@@ -436,6 +441,23 @@ nxt AS (
         ORDER BY e4.json_index, e4.event_id
         LIMIT 1
     ) ob ON TRUE
+),
+
+-- The chain an own goal ended: the last one of the team that benefits before
+-- the opponent put it into its own net. Measured on all 49 (28 Dec 2026): it
+-- is always the chain right before the scorer's, 1 to 5 s earlier. The limit
+-- is the one plays use (build_plays.sql, max_gap_s).
+own_goal_for AS (
+    SELECT DISTINCT ON (og.event_id) h.sequence_id
+    FROM silver.events og
+    JOIN hdr h
+      ON h.match_id = og.match_id AND h.period = og.period
+     AND h.possessing_team_id <> og.team_id
+     AND (h.end_json_index, h.end_event_id) < (og.json_index, og.event_id)
+     AND (og.minute * 60 + og.second) - (h.end_minute * 60 + h.end_second) <= 10
+    WHERE og.event_type = 'Goal' AND gold.is_own_goal(og.raw_data)
+      AND (%(match_ids)s::int[] IS NULL OR og.match_id = ANY (%(match_ids)s::int[]))
+    ORDER BY og.event_id, h.end_json_index DESC, h.end_event_id DESC
 )
 
 INSERT INTO gold.sequences (
@@ -542,6 +564,10 @@ SELECT
     -- ── outcome (§4.1.3) — a closed enum, resolved in priority order ───────
     CASE
         WHEN h.has_goal_any                                    THEN 'goal'
+        -- The scorer's own chain, and the chain of the team that benefits.
+        WHEN h.has_own_goal                                    THEN 'own_goal'
+        WHEN h.sequence_id IN (SELECT sequence_id FROM own_goal_for)
+                                                               THEN 'own_goal_for'
         WHEN h.end_event_type = 'Attempt Saved' AND h.end_is_blocked
                                                                THEN 'shot_blocked'
         WHEN h.end_event_type = 'Attempt Saved'                THEN 'shot_saved'
@@ -741,13 +767,13 @@ SELECT
     count(*) FILTER (WHERE e.event_type = 'Carry')::smallint,
     count(*) FILTER (WHERE e.event_type = 'Take On')::smallint,
     count(*) FILTER (WHERE e.event_type = 'Take On' AND e.outcome = 'success')::smallint,
-    count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post'))::smallint,
-    count(*) FILTER (WHERE e.event_type = 'Goal')::smallint,
+    count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data))::smallint,
+    count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data))::smallint,
     sum(e.end_x - e.x) FILTER (WHERE e.event_type IN ('Pass','Carry'))::real,
 
     count(*) FILTER (WHERE e.value_assist = '16')::smallint,
     count(*) FILTER (WHERE e.value_assist IN ('13','14','15'))::smallint,
-    count(*) FILTER (WHERE e.event_type = 'Goal'
+    count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                        OR (e.event_type = 'Attempt Saved'
                            AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 82}]'))::smallint,
     count(*) FILTER (WHERE e.raw_data->'qualifier' @> '[{"qualifierId": 214}]')::smallint,

@@ -152,6 +152,7 @@ export interface LabMatch {
   season: string;
   md: number;
   opp: string;
+  oppAbbr: string;
   home: boolean;
   gf: number;
   ga: number;
@@ -166,6 +167,7 @@ export interface LabMatch {
   /** Every set piece of the match, both teams: blocks 4.3, 4.6 and 4.7. */
   setPieces: SpPlay[];
   shots: LabMatchRow["shots"];
+  ownGoals: LabMatchRow["own_goals"];
   counters: LabMatchRow["counters"];
   aerials: LabMatchRow["aerials"];
   /** Zone pairs, flat triples; `sumFlows` reads them. */
@@ -186,9 +188,9 @@ export interface Lab {
 function openMatch(season: string, m: LabMatchRow): LabMatch {
   const { gf, ga, xg, xga, pts, xp } = m.t;
   return {
-    id: String(m.match_id), matchId: m.match_id, season, md: m.matchday, opp: m.opponent, home: m.is_home,
+    id: String(m.match_id), matchId: m.match_id, season, md: m.matchday, opp: m.opponent, oppAbbr: m.opponent_abbr, home: m.is_home,
     gf, ga, xg, xga, pts, xp, goals: m.goals, net: m.net, t: m.t,
-    shots: m.shots, counters: m.counters, aerials: m.aerials, flows: m.flows,
+    shots: m.shots, ownGoals: m.own_goals, counters: m.counters, aerials: m.aerials, flows: m.flows,
     setPieces: m.set_pieces.map((p) => {
       if (!p.side || !p.end) return { ...p, zone: null };
       const { u, d } = nearFrame(p.side, p.end[0], p.end[1]);

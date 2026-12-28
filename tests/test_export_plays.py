@@ -17,7 +17,7 @@ def _event(play_id="a", event_type="Pass", zone=13, end_zone=43.0, is_gk=False, 
 def _play(play_id="a", team_id=8, **over):
     return {"play_id": play_id, "team_id": team_id, "is_home": True, "play_type": "corner",
             "outcome": "goal", "shot_count": 1, "goal_count": 1, "xg_play": 0.3456,
-            "goal_diff": -2, "xt": None, "vaep": 0.1, **{f"has_{k}": k == "direct_fk_pk" for k in PHASES}, **over}
+            "goal_diff": -2, "xt": None, "peak_p_score": 0.1, **{f"has_{k}": k == "direct_fk_pk" for k in PHASES}, **over}
 
 
 def test_zone_index_covers_the_grid():

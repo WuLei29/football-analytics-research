@@ -91,26 +91,24 @@ event_agg AS (
         -- attributes own goals to the right side. These per-period counts have
         -- to do it by hand: Q28 marks a Goal event scored into the scorer's
         -- OWN net, so it counts for the opponent.
-        count(*) FILTER (WHERE e.event_type = 'Goal' AND e.period = 1
-                           AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 28}]'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data) AND e.period = 1
                         )::smallint AS goals_scored_p1,
-        count(*) FILTER (WHERE e.event_type = 'Goal' AND e.period = 2
-                           AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 28}]'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data) AND e.period = 2
                         )::smallint AS goals_scored_p2,
         count(*) FILTER (WHERE e.event_type = 'Goal' AND e.period = 1
-                           AND e.raw_data->'qualifier' @> '[{"qualifierId": 28}]'
+                           AND gold.is_own_goal(e.raw_data)
                         )::smallint AS own_goals_p1,
         count(*) FILTER (WHERE e.event_type = 'Goal' AND e.period = 2
-                           AND e.raw_data->'qualifier' @> '[{"qualifierId": 28}]'
+                           AND gold.is_own_goal(e.raw_data)
                         )::smallint AS own_goals_p2,
         count(*) FILTER (WHERE e.event_type = 'Goal'
-                           AND e.raw_data->'qualifier' @> '[{"qualifierId": 28}]'
+                           AND gold.is_own_goal(e.raw_data)
                         )::smallint AS own_goals_total,
 
         -- ═══ §4.5.2 Shots ═════════════════════════════════════════════════
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                         )::smallint AS shots,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                             OR (e.event_type = 'Attempt Saved'
                                 AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 82}]')
                         )::smallint AS shots_on_target,
@@ -119,23 +117,23 @@ event_agg AS (
                         )::smallint AS shots_blocked,
         count(*) FILTER (WHERE e.event_type = 'Miss')::smallint AS shots_off_target,
         count(*) FILTER (WHERE e.event_type = 'Post')::smallint AS shots_woodwork,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND gold.in_box(e.x, e.y))::smallint AS shots_inside_box,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND NOT gold.in_box(e.x, e.y))::smallint AS shots_outside_box,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND e.first_time)::smallint AS shots_first_time,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND e.raw_data->'qualifier' @> '[{"qualifierId": 215}]'
                         )::smallint AS shots_individual_play,
         count(*) FILTER (WHERE e.raw_data->'qualifier' @> '[{"qualifierId": 214}]'
                         )::smallint AS big_chances,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.raw_data->'qualifier' @> '[{"qualifierId": 214}]'
                         )::smallint AS big_chances_scored,
         count(*) FILTER (WHERE e.shot_play_pattern = 'penalty')::smallint AS penalties_taken,
         count(*) FILTER (WHERE e.shot_play_pattern = 'penalty'
-                           AND e.event_type = 'Goal')::smallint AS penalties_scored,
+                           AND gold.is_goal(e.event_type, e.raw_data))::smallint AS penalties_scored,
 
         -- ═══ §4.5.3 Expected goals ════════════════════════════════════════
         COALESCE(sum(e.xg), 0)::real AS xg_for,
@@ -154,14 +152,14 @@ event_agg AS (
                  0)::real AS xg_fast_break,
         COALESCE(sum(e.xg) FILTER (WHERE e.shot_play_pattern = 'penalty'),
                  0)::real AS xg_penalty,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern = 'regular_play')::smallint
                  AS goals_open_play,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern
                                IN ('set_piece','free_kick','from_corner'))::smallint
                  AS goals_set_piece,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern = 'fast_break')::smallint
                  AS goals_fast_break,
 
@@ -378,7 +376,7 @@ event_agg AS (
                         )::smallint AS free_kicks_taken,
         count(*) FILTER (WHERE e.raw_data->'qualifier' @> '[{"qualifierId": 107}]'
                         )::smallint AS throw_ins_taken,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern
                                IN ('set_piece','free_kick','from_corner')
                         )::smallint AS set_piece_goals_for,
@@ -495,8 +493,11 @@ sequence_agg AS (
         -- sequence still holds the clock until the next one starts.
         COALESCE(sum(sc.held_sec), 0)::real             AS possession_duration_sec,
         count(*) FILTER (WHERE s.pass_count >= 10)::smallint AS long_sequences,
+        -- A shot the opponent then put into its own net ends as own_goal_for;
+        -- the chain still ended in our shot.
         count(*) FILTER (WHERE s.outcome IN ('goal','shot_saved','shot_blocked',
                                              'shot_off_target','shot_woodwork')
+                            OR (s.outcome = 'own_goal_for' AND s.shot_count > 0)
                         )::smallint AS sequences_ending_in_shot,
         count(*) FILTER (WHERE s.outcome = 'goal')::smallint AS sequences_ending_in_goal,
         count(*) FILTER (WHERE s.final_third_entry)::smallint AS final_third_entries,

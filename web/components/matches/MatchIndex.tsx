@@ -36,6 +36,8 @@ import { Crest } from "@/components/shell/Crest";
 export interface MatchIndexRow {
   match: OverviewMatch;
   shots: { x: number; y: number; outcome: string }[];
+  /** The rival's own goals, that count for Espanyol. */
+  ownGoals: { x: number; y: number }[];
 }
 
 const DISC: Record<OverviewMatch["result"], string> = {
@@ -74,7 +76,7 @@ export function MatchIndex({ rows, team }: { rows: MatchIndexRow[]; team: string
     <ol className="flex flex-col gap-2">
       {/* Newest first: the match a reader wants is almost always the last one
           played. */}
-      {[...rows].reverse().map(({ match: m, shots }) => (
+      {[...rows].reverse().map(({ match: m, shots, ownGoals }) => (
         <li key={m.match_id}>
           <Link
             href={routes.match(team, m.match_id)}
@@ -119,7 +121,7 @@ export function MatchIndex({ rows, team }: { rows: MatchIndexRow[]; team: string
             </span>
 
             <span className="hidden lg:block" aria-hidden="true">
-              {shots.length > 0 && <ShotsThumb shots={shots} title={copy.thumbLabel(m.opponent_short_name)} />}
+              {shots.length > 0 && <ShotsThumb shots={shots} ownGoals={ownGoals} title={copy.thumbLabel(m.opponent_short_name)} />}
             </span>
 
             <span className="hidden text-[18px] text-team lg:block">

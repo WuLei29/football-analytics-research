@@ -175,7 +175,11 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   frame inset went with its hover card; `goal_mouth_y/z` are still exported.)
 - Variants: filter by `shot_play_pattern` (open play / set piece / penalty),
   vertical half pitch.
-- Traps: own goals belong to the opponent; penalties are xG 0.79 (say so in the
+- Own goals: from `own_goals[]`, never `shots[]`; drawn with `viz/OwnGoalMark`
+  (ring and dot, fixed size, no xG) at the end the team that benefits attacks,
+  in the colour of the scorer's team, with their own legend entry and filter
+  when there are any. Counts keep them apart. Not on the player page.
+- Traps: penalties are xG 0.79 (say so in the
   tooltip); `Attempt Saved` + Q82 is blocked, not on target.
 - v1: `viz-catalog.md` shot_map, goalmouth_map, combined_shotmap.
 

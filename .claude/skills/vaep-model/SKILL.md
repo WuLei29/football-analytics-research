@@ -304,8 +304,8 @@ Four guards (from `socceraction.vaep.formula`, mirrored in `vaep.py`):
 |---|---|---|
 | `toolong` | gap > 10 s from the previous action | both previous probabilities → 0 |
 | `prevgoal` | previous action was a goal | both previous probabilities → 0 |
-| `shot_penalty` | previous action is a penalty | `prev_scores = 0.792453` |
-| corner | previous type ∈ {5, 6} | `prev_scores = 0.046500` |
+| `shot_penalty` | the **current** action is a penalty | `prev_scores = 0.792453` |
+| corner | the **current** action's type ∈ {5, 6} | `prev_scores = 0.046500` |
 
 `toolong` compares **within-period** `time_seconds`, not `time_seconds_overall`. A consequence
 worth knowing rather than rediscovering: **the first action of every new period always trips the

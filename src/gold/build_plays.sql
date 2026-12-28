@@ -55,6 +55,7 @@ WHERE (%(match_ids)s::int[] IS NULL OR match_id = ANY (%(match_ids)s::int[]))
 -- and so does a clearance that lands in OUR half (halfway line, the set-piece
 -- rule of phases-of-play §2.3). Anything else in between (a block, an
 -- interception, an aerial, a deflection, a short clearance) does not.
+-- An own goal ('Goal' of the chain's own team) ends the play like any goal.
 WITH params AS (
     SELECT 10      AS max_gap_s,        -- seconds between our two chains
            52.5::real AS halfway_x      -- a clearance landing short of it ends the play
@@ -172,7 +173,7 @@ last_chain AS (
 shots AS (
     SELECT m.play_id,
            count(*)::smallint                                       AS shot_count,
-           (count(*) FILTER (WHERE e.event_type = 'Goal'))::smallint AS goal_count,
+           (count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)))::smallint AS goal_count,
            sum(COALESCE(e.xg, 0))                                   AS xg,
            -- 1 − Π(1 − xG); the cap keeps ln() finite on an xG of 1
            1 - exp(sum(ln(1 - least(COALESCE(e.xg, 0), 0.9999))))  AS xg_play,
@@ -181,7 +182,7 @@ shots AS (
     FROM members m
     JOIN silver.events e
       ON e.sequence_id = m.sequence_id AND e.team_id = m.team_id
-    WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+    WHERE gold.is_shot(e.event_type, e.raw_data)
     GROUP BY m.play_id
 ),
 -- The first chain's first three own events: a direct free kick (the first
@@ -189,6 +190,7 @@ shots AS (
 -- src/gold/sequence_phases.py has_direct_long, windowed as WEB_DATA §7.6).
 root_events AS (
     SELECT e.sequence_id, e.event_type, e.x, e.y, e.end_x, e.end_y,
+           gold.is_shot(e.event_type, e.raw_data) AS is_shot,
            row_number() OVER (PARTITION BY e.sequence_id
                               ORDER BY e.json_index, e.event_id) AS rn
     FROM members r
@@ -198,7 +200,7 @@ root_events AS (
 ),
 root_flags AS (
     SELECT sequence_id,
-           bool_or(rn = 1 AND event_type IN ('Goal','Attempt Saved','Miss','Post')) AS first_is_shot,
+           bool_or(rn = 1 AND is_shot) AS first_is_shot,
            bool_or(event_type IN ('Pass','Carry')
                    AND end_x - x >= 32
                    AND abs(end_y - y) <= tan(radians(30)) * (end_x - x))     AS early_long

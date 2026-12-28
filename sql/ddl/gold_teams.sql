@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS gold.team_match_stats (
     shot_accuracy            REAL GENERATED ALWAYS AS
                                  (shots_on_target::real / NULLIF(shots, 0)) STORED,
     shot_conversion_rate     REAL GENERATED ALWAYS AS
-                                 (goals_for::real / NULLIF(shots, 0)) STORED,
+                                 ((goals_for - own_goals_for)::real / NULLIF(shots, 0)) STORED,
 
     -- ═══ §4.5.3 Expected goals ═════════════════════════════════════════════
     xg_for                REAL NOT NULL DEFAULT 0,
@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS gold.team_match_stats (
     xg_difference         REAL GENERATED ALWAYS AS (xg_for - xg_against) STORED,
     npxg_for              REAL NOT NULL DEFAULT 0,
     npxg_against          REAL NOT NULL DEFAULT 0,
-    xg_overperformance    REAL GENERATED ALWAYS AS (goals_for::real - xg_for) STORED,
+    xg_overperformance    REAL GENERATED ALWAYS AS
+                              ((goals_for - own_goals_for)::real - xg_for) STORED,
     xg_open_play          REAL NOT NULL DEFAULT 0,
     xg_set_piece          REAL NOT NULL DEFAULT 0,
     xg_from_corner        REAL NOT NULL DEFAULT 0,
@@ -409,7 +410,7 @@ CREATE TABLE IF NOT EXISTS gold.team_season_stats (
     shot_accuracy            REAL GENERATED ALWAYS AS
                                  (shots_on_target::real / NULLIF(shots, 0)) STORED,
     shot_conversion_rate     REAL GENERATED ALWAYS AS
-                                 (goals_for::real / NULLIF(shots, 0)) STORED,
+                                 ((goals_for - own_goals_for)::real / NULLIF(shots, 0)) STORED,
 
     -- ═══ §4.5.3 Expected goals ═════════════════════════════════════════════
     xg_for                REAL NOT NULL DEFAULT 0,
@@ -417,7 +418,8 @@ CREATE TABLE IF NOT EXISTS gold.team_season_stats (
     xg_difference         REAL GENERATED ALWAYS AS (xg_for - xg_against) STORED,
     npxg_for              REAL NOT NULL DEFAULT 0,
     npxg_against          REAL NOT NULL DEFAULT 0,
-    xg_overperformance    REAL GENERATED ALWAYS AS (goals_for::real - xg_for) STORED,
+    xg_overperformance    REAL GENERATED ALWAYS AS
+                              ((goals_for - own_goals_for)::real - xg_for) STORED,
     xg_open_play          REAL NOT NULL DEFAULT 0,
     xg_set_piece          REAL NOT NULL DEFAULT 0,
     xg_from_corner        REAL NOT NULL DEFAULT 0,
@@ -609,3 +611,18 @@ CREATE TABLE IF NOT EXISTS gold.team_season_stats (
 
 CREATE INDEX IF NOT EXISTS team_season_stats_season_points_idx
     ON gold.team_season_stats (competition_season_id, points DESC);
+
+-- Amendment (28 Dec 2026): an own goal is no finish, so the own goals a team
+-- benefits from leave its conversion and its goals minus xG. CREATE TABLE IF
+-- NOT EXISTS above no-ops on an existing database. Idempotent; it rewrites two
+-- small tables.
+ALTER TABLE gold.team_match_stats
+    ALTER COLUMN shot_conversion_rate SET EXPRESSION AS
+        ((goals_for - own_goals_for)::real / NULLIF(shots, 0)),
+    ALTER COLUMN xg_overperformance SET EXPRESSION AS
+        ((goals_for - own_goals_for)::real - xg_for);
+ALTER TABLE gold.team_season_stats
+    ALTER COLUMN shot_conversion_rate SET EXPRESSION AS
+        ((goals_for - own_goals_for)::real / NULLIF(shots, 0)),
+    ALTER COLUMN xg_overperformance SET EXPRESSION AS
+        ((goals_for - own_goals_for)::real - xg_for);

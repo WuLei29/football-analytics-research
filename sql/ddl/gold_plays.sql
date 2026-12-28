@@ -102,6 +102,11 @@ CREATE INDEX IF NOT EXISTS plays_xg_play_idx
     ON gold.plays (team_id, xg_play DESC);
 
 
+-- Peak danger, 28 Dec 2026 (GOLD_LAYER §4.1.5): the max over the play's chains.
+ALTER TABLE gold.plays
+    ADD COLUMN IF NOT EXISTS peak_p_score REAL;
+
+
 ALTER TABLE gold.sequences
     ADD COLUMN IF NOT EXISTS play_id           VARCHAR(24),
     ADD COLUMN IF NOT EXISTS play_chain_number SMALLINT,

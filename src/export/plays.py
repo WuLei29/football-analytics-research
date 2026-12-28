@@ -45,7 +45,8 @@ TYPES = ["penalty", "direct_free_kick", "corner", "free_kick", "throw_in",
 OUTCOMES = ["goal", "shot_saved", "shot_blocked", "shot_off_target",
             "shot_woodwork", "corner_won", "foul_won", "offside", "ball_out",
             "keeper_collected", "corner_conceded", "foul_committed",
-            "period_end", "interrupted", "retained", "turnover"]
+            "period_end", "interrupted", "retained", "turnover",
+            "own_goal", "own_goal_for"]
 PHASES = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attacking",
           "fast_attacking", "set_piece", "counter_attack", "high_transition",
           "direct_long", "direct_fk_pk"]
@@ -129,7 +130,7 @@ def build_columns(plays: pd.DataFrame, events: pd.DataFrame, clubs: list[int]
 
     p = plays.copy()
     # No valued action in the play: gold holds NULL, pandas reads NaN.
-    p[["xt", "vaep"]] = p[["xt", "vaep"]].astype(float).fillna(0.0)
+    p["xt"] = p["xt"].astype(float).fillna(0.0)
     p["content"] = p["play_id"].map(content)
     p["content"] = p["content"].where(p["content"].notna(), b"")
     p["actions"] = p["content"].str.len() // len(ACTION_COLUMNS)
@@ -199,11 +200,11 @@ def _own(p: pd.DataFrame, chains: list[dict[str, Any]], actors: list[dict[str, A
         rows.append([
             match_index[r.match_id], int(r.period), int(r.start_minute), int(r.start_second),
             r_rate(r.duration_seconds), int(r.event_count),
-            r_value(r.xt), r_value(r.vaep),
+            r_value(r.xt), None if pd.isna(r.peak_p_score) else r_value(r.peak_p_score),
             who, index[last[r.play_id]] if who else None, chain_ids[r.play_id],
         ])
     return {
-        "row": ["match", "period", "minute", "second", "duration_s", "events", "xt", "vaep",
+        "row": ["match", "period", "minute", "second", "duration_s", "events", "xt", "danger",
                 "players", "finisher", "sequence_ids"],
         "matches": [{
             "match_id": int(m["match_id"]), "matchday": int(m["matchday"]),

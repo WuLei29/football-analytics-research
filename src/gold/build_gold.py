@@ -66,6 +66,8 @@ STEP_ORDER = [
     # Plays group the sequences and label them with the tipo de jugada
     # (md/GOLD_PLAYS.md). The tree reads the phase flags, so after them.
     "plays",
+    # Writes a column on both tables above, so after them (§4.1.5).
+    "sequence_danger",
     "team_match_stats",
     "team_season_stats",
     # Before the player build since 15 Oct 2026: player_match_stats counts
@@ -164,6 +166,15 @@ def _check_plays(cur) -> str | None:
             "gold.sequence_phase_segments is empty. The tipo de jugada reads "
             "the phase flags (md/GOLD_PLAYS.md §3). Run --step sequence_phases first."
         )
+    return None
+
+
+def _check_sequence_danger(cur) -> str | None:
+    if _count(cur, "gold.plays") == 0:
+        return "gold.plays is empty. Run --step plays first."
+    cur.execute("SELECT count(*) FROM silver.events WHERE vaep_value IS NOT NULL")
+    if cur.fetchone()[0] == 0:
+        return "silver.events has no VAEP. Run `python -m src.silver.events.vaep` first."
     return None
 
 
@@ -313,6 +324,14 @@ def step_plays(conn, args) -> str:
     return f"gold.plays {n_plays:,} rows | {n_second:,} sequences are a segunda jugada"
 
 
+def step_sequence_danger(conn, args) -> str:
+    # Imported here so the SQL-only steps do not pay for it.
+    from src.gold.sequence_danger import run_danger_pass
+
+    n, highest = run_danger_pass(conn, match_ids=args.match_ids)
+    return f"peak danger on {n:,} sequences | highest {highest:.3f}"
+
+
 def step_team_match_stats(conn, args) -> str:
     params = {"match_ids": args.match_ids}
     with conn.cursor() as cur:
@@ -399,6 +418,7 @@ STEPS = {
     "sequences": (step_sequences, _check_sequences),
     "sequence_phases": (step_sequence_phases, _check_sequence_phases),
     "plays": (step_plays, _check_plays),
+    "sequence_danger": (step_sequence_danger, _check_sequence_danger),
     "team_match_stats": (step_team_match_stats, _check_team_match_stats),
     "team_season_stats": (step_team_season_stats, _check_team_season_stats),
     "player_match_stats": (step_player_match_stats, _check_player_match_stats),

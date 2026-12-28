@@ -130,7 +130,7 @@ export default async function MatchPage({ params }: PageProps) {
   const file = await getMatch(equipo, season, matchId);
   const squad = await getSquad(equipo, season);
 
-  const { match: header, momentum, network, flows, totals, shots, xt_zones, progression, defence } = file;
+  const { match: header, momentum, network, flows, totals, shots, own_goals, xt_zones, progression, defence } = file;
   const teamSide = header.team_side;
   const rivalSide = teamSide === "home" ? "away" : "home";
   const published = header[teamSide];
@@ -143,7 +143,8 @@ export default async function MatchPage({ params }: PageProps) {
   // whose subject is the shape of the xT curve (handoff decision, kept).
   // Each goal and sub also carries its hover card (1 Nov 2026): the scorer,
   // the score after it (markers arrive in playing order) and the xG of the
-  // shot it came from; for a sub, who came on and off.
+  // shot it came from; for a sub, who came on and off. An own goal counts for
+  // `side` but its scorer plays for the other one, and it has no shot.
   const score = { home: 0, away: 0 };
   const abbrOf = (side: "home" | "away" | null) => (side ? header[side].abbr : "");
   const markers = momentum.markers
@@ -154,9 +155,10 @@ export default async function MatchPage({ params }: PageProps) {
       if (m.type === "goal" && m.side) {
         score[m.side] += 1;
         const shot = shots.find((s) => s.outcome === "goal" && s.player_id === m.player_id && s.minute === m.minute);
-        title = matchHover.goalTitle(m.minute);
+        title = m.own_goal ? matchHover.ownGoalTitle(m.minute) : matchHover.goalTitle(m.minute);
+        const scorerSide = m.own_goal ? (m.side === "home" ? "away" : "home") : m.side;
         lines = [
-          ...(m.name ? [matchHover.goalScorer(m.name, abbrOf(m.side))] : []),
+          ...(m.name ? [matchHover.goalScorer(m.name, abbrOf(scorerSide))] : []),
           matchHover.goalScore(`${score.home}–${score.away}`),
           ...(shot ? [matchHover.goalXg(dec(shot.xg, 2))] : []),
         ];
@@ -312,6 +314,7 @@ export default async function MatchPage({ params }: PageProps) {
                       outcome: s.outcome,
                       s: s.s ?? null,
                     }))}
+                    ownGoals={own_goals}
                     teamSide={teamSide}
                     abbr={{ team: published.abbr, rival: opponent.abbr }}
                   />

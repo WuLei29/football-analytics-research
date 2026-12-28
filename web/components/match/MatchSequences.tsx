@@ -4,7 +4,7 @@
  * MatchSequences — screen 02's sequence block, on the light-blue spot panel:
  * one chain drawn large, and every chain of the match listed beside it.
  *
- * Renders: the block heading with the xT / VAEP switch; on the left the
+ * Renders: the block heading with the xT / Peligro switch; on the left the
  * selected chain (`ChainCard`), on the right the list (`SequenceList`),
  * sorted by the chosen metric. Stacked on a phone, the chain first.
  * Props: `sequences` in FILE order (the export's, best xT first): a map
@@ -21,17 +21,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { matchExplorer as copy, metricDefinitions, type SequenceMetric } from "@/lib/labels";
+import { DEFAULT_SEQUENCE_METRIC, matchExplorer as copy, metricDefinitions, type SequenceMetric } from "@/lib/labels";
 
-import { ChainCard, MetricSwitch, SequenceList } from "@/components/sequences/SequenceParts";
+import { byMetric, ChainCard, MetricSwitch, SequenceList } from "@/components/sequences/SequenceParts";
 import type { SequenceEntry } from "@/lib/data/sequences";
 
 import { useSequenceLink } from "./SequenceLink";
 
 export function MatchSequences({ sequences }: { sequences: SequenceEntry[] }) {
   const { opened } = useSequenceLink();
-  const [selected, setSelected] = useState<string | null>(sequences[0]?.sequence_id ?? null);
-  const [metric, setMetric] = useState<SequenceMetric>("xt");
+  const [selected, setSelected] = useState<string | null>(
+    () => [...sequences].sort(byMetric(DEFAULT_SEQUENCE_METRIC))[0]?.sequence_id ?? null,
+  );
+  const [metric, setMetric] = useState<SequenceMetric>(DEFAULT_SEQUENCE_METRIC);
   const sectionRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -48,7 +50,7 @@ export function MatchSequences({ sequences }: { sequences: SequenceEntry[] }) {
 
   const rows = useMemo(() => {
     const all = sequences.map((seq) => ({ key: seq.sequence_id, seq }));
-    return metric === "xt" ? all : [...all].sort((a, b) => b.seq[metric] - a.seq[metric]);
+    return metric === "xt" ? all : [...all].sort((a, b) => byMetric(metric)(a.seq, b.seq));
   }, [sequences, metric]);
 
   // Keep the selected row in sight inside the list (not the page).
@@ -67,9 +69,9 @@ export function MatchSequences({ sequences }: { sequences: SequenceEntry[] }) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-2 pt-2">
         <div>
           <h2 id="jugadas-titulo" className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-            {copy.sequencesHeading(metricDefinitions[metric].abbr)}
+            {copy.sequencesHeading(metricDefinitions[metric].inText)}
           </h2>
-          <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">{copy.sequencesDek(sequences.length)}</p>
+          <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">{copy.sequencesDek(sequences.length)} {metricDefinitions[metric].short}</p>
         </div>
         <MetricSwitch value={metric} onChange={setMetric} />
       </div>

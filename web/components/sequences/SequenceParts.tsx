@@ -10,7 +10,7 @@
  * numbers and its actions in words; `SequenceList`, the chains as a
  * scrolling column of buttons, the selected one on spot in team ink, each
  * row with its clock (and its match on the player page) and the value of
- * the metric it is sorted by. `MetricSwitch`, the xT / VAEP pills.
+ * the metric it is sorted by. `MetricSwitch`, the xT / Peligro pills.
  * Props: a `SequenceEntry` (`lib/data/sequences.ts`) per chain; the player
  *        page adds `focusPlayerId` / `focusName` so his nodes are drawn in
  *        spot-line light blue and named in the key.
@@ -32,7 +32,7 @@
 
 import type { ReactNode, Ref } from "react";
 
-import { dec } from "@/lib/format";
+import { dec, orEmpty, pct } from "@/lib/format";
 import {
   matchExplorer as copy,
   metricDefinitions,
@@ -54,15 +54,24 @@ export const clockOf = (minute: number | null | undefined, second: number | null
 
 export const chainName = (seq: SequenceEntry) => (seq.kind ? sequenceKind(seq.kind) : sequencePhase(seq.primary_phase));
 
-/** The xT / VAEP pills, pressed one team-filled, in a spot-deep track. */
+/** A chain's figure: xT as it is, danger as the percentage it means. */
+const metricValue = (metric: SequenceMetric, value: number | null) =>
+  orEmpty(value, (v) => (metric === "xt" ? dec(v, 3) : pct(100 * v)));
+
+/** The list's order: best first, a chain without the figure last. */
+export const byMetric = (metric: SequenceMetric) => (a: SequenceEntry, b: SequenceEntry) =>
+  (b[metric] ?? -Infinity) - (a[metric] ?? -Infinity) || 0;
+
+/** The xT / Peligro pills, pressed one team-filled, in a spot-deep track. */
 export function MetricSwitch({ value, onChange }: { value: SequenceMetric; onChange: (m: SequenceMetric) => void }) {
   return (
     <div role="group" aria-label={copy.sortLabel} className="flex gap-1 rounded-full bg-spot-deep/60 p-1">
-      {(["xt", "vaep"] as const).map((m) => (
+      {(["danger", "xt"] as const).map((m) => (
         <button
           key={m}
           type="button"
           aria-pressed={value === m}
+          title={metricDefinitions[m].short}
           onClick={() => onChange(m)}
           className={`rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${
             value === m ? "bg-team text-white" : "text-team hover:bg-spot-deep"
@@ -115,8 +124,8 @@ export function ChainCard({
           [panel.trigger, chain.start_kind ? sequenceTrigger(chain.start_kind) : "—"],
           [panel.duration, `${dec(chain.duration_s, 1)} s`],
           [panel.events, String(chain.event_count)],
-          [panel.xt, dec(chain.xt, 3)],
-          [panel.vaep, dec(chain.vaep, 3)],
+          [panel.xt, metricValue("xt", chain.xt)],
+          [panel.danger, metricValue("danger", chain.danger)],
         ].map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-[13px] text-slate">{k}</dt>
@@ -228,7 +237,7 @@ export function SequenceList({
   count?: number;
   listRef?: Ref<HTMLUListElement>;
 }) {
-  const M = metricDefinitions[metric].abbr;
+  const M = metricDefinitions[metric].inText;
   return (
     <div className="flex min-h-0 flex-col rounded-row bg-white p-3 sm:p-4">
       <div className="flex items-baseline justify-between gap-2 px-2">
@@ -259,7 +268,7 @@ export function SequenceList({
                   {viz.sequenceList.summary(String(seq.event_count), dec(seq.duration_s, 1))}
                 </span>
                 <span className="text-[13px] font-medium text-team tabular-nums">
-                  {copy.rowValue(M, dec(seq[metric], 3))}
+                  {copy.rowValue(M, metricValue(metric, seq[metric]))}
                 </span>
               </button>
             </li>

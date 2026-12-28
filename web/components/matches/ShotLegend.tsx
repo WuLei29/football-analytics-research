@@ -6,7 +6,8 @@
  * off target or blocked (hollow) in team blue; the rival's outline in rival
  * red with its abbreviation; three growing circles for "size = xG"; and,
  * when `unlinked` is set, the dimmed mark of a shot with no drawable chain.
- * Props: `rival` (the opponent's abbreviation), `unlinked` (landing only).
+ * Props: `rival` (the opponent's abbreviation), `ownGoals` (the match's; the
+ *        entry shows only when there is one), `unlinked` (landing only).
  * Data:  none; it mirrors the encoding of `MatchShots` and `ChainPitch`
  *        (same fills, same 0.45 half fill, same 0.4 dimming).
  *
@@ -18,7 +19,10 @@
 
 import type { ReactNode } from "react";
 
+import type { MatchOwnGoal } from "@/lib/data/types";
 import { shotLegend as L } from "@/lib/labels";
+
+import { OwnGoalGlyph } from "@/components/viz/OwnGoalMark";
 
 const dot = (fillOpacity: number, color = "var(--color-team)", opacity = 1) => (
   <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className="mr-1.5 inline-block shrink-0" opacity={opacity}>
@@ -38,12 +42,21 @@ const sizes = (
   </svg>
 );
 
-export function ShotLegend({ rival, unlinked = false }: { rival: string; unlinked?: boolean }) {
+export function ShotLegend({ rival, ownGoals, teamSide, unlinked = false }: {
+  rival: string;
+  ownGoals: Pick<MatchOwnGoal, "side">[];
+  teamSide: "home" | "away";
+  unlinked?: boolean;
+}) {
+  const ownInks = [...new Set(ownGoals.map((g) => (g.side === teamSide ? "var(--color-rival)" : "var(--color-team)")))];
   const items: ReactNode[] = [
     <>{dot(1)}{L.goal}</>,
     <>{dot(0.45)}{L.onTarget}</>,
     <>{dot(0)}{L.offTarget}</>,
     <>{dot(0, "var(--color-rival)")}{rival}</>,
+    ...(ownInks.length
+      ? [<>{ownInks.map((ink) => <OwnGoalGlyph key={ink} ink={ink} className="mr-1.5 inline-block shrink-0" />)}{L.ownGoal}</>]
+      : []),
     <>{sizes}{L.size}</>,
     ...(unlinked ? [<>{dot(0.45, "var(--color-team)", 0.4)}{L.unlinked}</>] : []),
   ];

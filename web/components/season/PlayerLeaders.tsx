@@ -1,5 +1,5 @@
 /**
- * PlayerLeaders — the four lists of screen 01: Goles, VAEP por 90, Pases
+ * PlayerLeaders — the four lists of screen 01: Goles, VAEP sin tiros por 90, Pases
  * progresivos, Conducciones al últ. tercio. Pizarra world.
  *
  * Renders: four panels (one column on a phone, two at sm, four at xl) of six

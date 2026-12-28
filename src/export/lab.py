@@ -15,6 +15,9 @@ The Laboratorio's data. Spec: md/WEB_DATA.md §10c, blocks in md/DATA_LAB.md.
     teams/{team}/{season}/lab-open-plays.json the same for the club's open-play
                                               plays with a shot and its
                                               counter-attacks (1.14, 3.4)
+    league/{season}/lab-matches.json          every club's sums match by match:
+                                              what a sample shorter than the
+                                              season is ranked against
 
 One step for all: they share play ids, which a gold rebuild renumbers.
 """
@@ -149,7 +152,7 @@ def _chain(p: dict[str, Any], events: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "outcome": p["outcome"], "end_action": end_action(p["outcome"], events[-1]),
         "duration": r(p["duration_seconds"], 1),
-        "xt": r(p["xt"] or 0, 3), "vaep": r(p["vaep"] or 0, 3),
+        "xt": r(p["xt"] or 0, 3), "danger": r(p["peak_p_score"], 3),
         "actions": _actions(events),
     }
 
@@ -167,6 +170,22 @@ def _shots(rows: list[dict[str, Any]], drawn: set[str]) -> dict[int, list[dict[s
             "x": r(s["x"], 1), "y": r(s["y"], 1), "xg": r(s["xg"], 3),
             "outcome": _shot_outcome(s), "body_part": _body_part(s),
         })
+    return out
+
+
+def _own_goals(rows: list[dict[str, Any]], team_id: int, drawn: set[str]
+               ) -> dict[int, list[dict[str, Any]]]:
+    """Block 1.14's other marks: the rivals' own goals, in the club's frame. No
+    shots, so a list apart; each opens the club's play that forced it."""
+    out: dict[int, list[dict[str, Any]]] = {}
+    for g in rows:
+        if g["scorer_team_id"] == team_id:
+            continue
+        if str(g["play_id"]) not in drawn:
+            raise ValueError(f"lab: the play of the own goal in match {g['match_id']} has no chain")
+        out.setdefault(g["match_id"], []).append({
+            "play": str(g["play_id"]), "type": g["play_type"], "minute": int(g["minute"]),
+            "name": g["player_name"], "x": r(g["x"], 1), "y": r(g["y"], 1)})
     return out
 
 
@@ -214,6 +233,17 @@ def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.Dat
             log.warning("lab %s: %s: %.2f against %.2f", season.slug, name, got, want)
 
 
+def league_rows(tm: pd.DataFrame, clubs: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """Whose row it is, its matchday and its venue: how a rank picks the same
+    stretch of the season for every club. `club` indexes the league table."""
+    position = {c["team_id"]: i for i, c in enumerate(clubs)}
+    return {
+        "club": [position[t] for t in tm["team_id"]],
+        "matchday": [int(m) for m in tm["matchday"]],
+        "home": [int(h) for h in tm["is_home"]],
+    }
+
+
 def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetime) -> None:
     formations: dict[str, dict[str, Any]] = {}
     for row in db.fetch_formation_slots(conn):
@@ -233,8 +263,15 @@ def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetim
         _reconcile(season, bag, frames)
         row_of = {k: i for i, k in enumerate(bag.index)}
 
+        table = db.fetch_league_table(conn, cs_id)
+        writer.write(f"league/{season.slug}/lab-matches.json", {
+            "clubs": [t["team_abbreviation"] for t in table],
+            **league_rows(tm, table),
+            "t": bag.columns(lab_totals.RANK_KEYS),
+        }, generated_at, compact=True)
+
         clubs = []
-        for t in db.fetch_league_table(conn, cs_id):
+        for t in table:
             rows = [i for (_, team), i in row_of.items() if team == t["team_id"]]
             if rows:
                 clubs.append({
@@ -254,10 +291,14 @@ def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetim
             pieces, chains = _set_pieces(conn, cs_id, team.team_id)
             counters, open_chains = _open_plays(conn, cs_id, team.team_id)
             shots = _shots(db.fetch_lab_shots(conn, cs_id, team.team_id), {*chains, *open_chains})
+            club_matches = db.fetch_team_matches(conn, cs_id, team.team_id)
+            ids = {m["match_id"] for m in club_matches}
+            own_goals = _own_goals([g for g in db.fetch_own_goals(conn, cs_id=cs_id) if g["match_id"] in ids],
+                                   team.team_id, {*chains, *open_chains})
             aerials = _aerials(db.fetch_lab_box_aerials(
                 conn, cs_id, team.team_id, DELIVERED, AERIAL_AFTER_S))
             matches = []
-            for m in db.fetch_team_matches(conn, cs_id, team.team_id):
+            for m in club_matches:
                 key = (m["match_id"], team.team_id)
                 taken, counted = shots.get(m["match_id"], []), bag.data["playTypeShots"][row_of[key]].sum()
                 if len(taken) != counted:
@@ -270,6 +311,7 @@ def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetim
                     "net": networks[m["match_id"]],
                     "set_pieces": pieces.get(m["match_id"], []),
                     "shots": taken,
+                    "own_goals": own_goals.get(m["match_id"], []),
                     "counters": counters.get(m["match_id"], []),
                     "aerials": aerials.get(m["match_id"], []),
                     "flows": by_match[key],

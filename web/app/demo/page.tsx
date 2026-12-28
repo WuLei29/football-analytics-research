@@ -48,6 +48,7 @@ import {
   demoNetworkNodes,
   demoProgression,
   demoSequenceEntries,
+  demoOwnGoals,
   demoShots,
   demoTrendRows,
   demoXtCells,
@@ -102,6 +103,7 @@ export default async function DemoPage() {
               <MatchMap
                 mode="shots"
                 shots={demoShots}
+                ownGoals={demoOwnGoals}
                 teamSide={demoMatch.teamSide}
                 abbr={{ team: demoMatch.team.abbr, rival: demoMatch.opponent.abbr }}
               />

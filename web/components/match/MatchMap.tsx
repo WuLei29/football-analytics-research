@@ -12,7 +12,7 @@
  * Props: `mode`, the rows of that map straight from the match file,
  *        `teamSide` and the two abbreviations.
  * Data:  `matches/{match_id}.json` -> `shots`, `progression`,
- *        `defence` (md/WEB_DATA.md §7.1); each row's `s` indexes
+ *        `defence`, `own_goals` (md/WEB_DATA.md §7.1); each row's `s` indexes
  *        `sequences[]`.
  *
  * Replaces, on 24 Oct 2026 (Pizarra), the handoff's `ShotMap` /
@@ -33,6 +33,9 @@
  * Encodings are the handoff's, recoloured by DESIGN.md's chart mapping:
  *   - shots: `ShotMap`'s (area = xG; solid goal, half on target, hollow
  *     off); Espanyol in team, the rival in rival outline, solid only for goals;
+ *     an own goal (28 Dec 2026) is `OwnGoalMark`, at the end of the team that
+ *     benefits and in the colour of the scorer's team, with a legend entry of
+ *     its own when the match has one. It is no shot, so no other filter shows it;
  *   - progression: pass a solid team arrow, carry a dotted team arrow (the
  *     handoff's gold is retired); a failed action at a third of the opacity,
  *     where the handoff dashed it, because dashes now say "carry";
@@ -55,10 +58,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec } from "@/lib/format";
-import { defensiveActionType, matchExplorer as copy, matchHover, shotBodyPart, shotOutcome } from "@/lib/labels";
+import { defensiveActionType, matchExplorer as copy, matchHover, ownGoalLabel, shotBodyPart, shotLegend, shotOutcome } from "@/lib/labels";
+import type { MatchOwnGoal } from "@/lib/data/types";
 import { PITCH_VIEWBOX, project, type Orientation, type Point } from "@/lib/viz/pitch";
 
 import { HoverCard } from "@/components/viz/HoverCard";
+import { OwnGoalGlyph, OwnGoalMark } from "@/components/viz/OwnGoalMark";
 import { PitchLines } from "@/components/viz/Pitch";
 
 import { useSequenceLink } from "./SequenceLink";
@@ -100,7 +105,7 @@ export interface MapDefence {
 }
 
 type MapProps =
-  | { mode: "shots"; shots: MapShot[]; teamSide: "home" | "away"; abbr: { team: string; rival: string } }
+  | { mode: "shots"; shots: MapShot[]; ownGoals: MatchOwnGoal[]; teamSide: "home" | "away"; abbr: { team: string; rival: string } }
   | { mode: "progression"; actions: MapProgression[] }
   | { mode: "defence"; actions: MapDefence[]; lineX: number | null };
 
@@ -118,6 +123,7 @@ interface Mark {
   cats: string[];
   /** Who the mark is (the card's dot): team or rival ink. */
   ink: string;
+  minute?: number;
   draw: (o: Orientation, state: { active: boolean; opened: boolean; focus: boolean }) => ReactNode;
 }
 
@@ -169,6 +175,7 @@ function shotMarks(shots: MapShot[], teamSide: "home" | "away", abbr: { team: st
       const goal = s.outcome === "goal";
       return {
         key: `shot-${s.shot_id}`,
+        minute: s.minute,
         at: (o: Orientation) => project(o, s.x, s.y),
         // A goal is also on target, so "A puerta" matches the totals' count.
         cats: [ours ? "team" : "rival", ...(goal ? ["goal"] : []), ON_TARGET.has(s.outcome) ? "on_target" : "off_target"],
@@ -200,6 +207,34 @@ function shotMarks(shots: MapShot[], teamSide: "home" | "away", abbr: { team: st
         },
       };
     });
+}
+
+const OWN_R = 1.7;
+/** Its scorer's colour: the rival's when it counts for Espanyol. */
+const ownInk = (g: MatchOwnGoal, teamSide: "home" | "away") => (g.side === teamSide ? "var(--color-rival)" : "var(--color-team)");
+
+function ownGoalMarks(goals: MatchOwnGoal[], teamSide: "home" | "away", abbr: { team: string; rival: string }): Mark[] {
+  return goals.map((g, i) => ({
+    key: `own-${i}`,
+    minute: g.minute,
+    at: (o: Orientation) => project(o, g.x, g.y),
+    cats: ["own_goal"],
+    ink: ownInk(g, teamSide),
+    s: g.s,
+    size: 0,
+    title: ownGoalLabel(g.minute, g.name, g.side === teamSide ? abbr.rival : abbr.team),
+    line: copy.ownGoalLine(g.side === teamSide ? abbr.team : abbr.rival),
+    draw: (o, st) => {
+      const p = project(o, g.x, g.y);
+      return (
+        <>
+          <circle cx={p.x} cy={p.y} r={HIT} fill="transparent" />
+          <OwnGoalMark x={p.x} y={p.y} r={st.active ? OWN_R * 1.15 : OWN_R} ink={ownInk(g, teamSide)} />
+          {(st.focus || st.opened) && <Ring x={p.x} y={p.y} r={OWN_R + 1.1} focus={st.focus} />}
+        </>
+      );
+    },
+  }));
 }
 
 function progressionMarks(actions: MapProgression[]): Mark[] {
@@ -298,7 +333,8 @@ export function MatchMap(props: MapProps) {
   const marks: Mark[] = useMemo(() => {
     const all =
       props.mode === "shots"
-        ? shotMarks(props.shots, props.teamSide, props.abbr)
+        ? [...shotMarks(props.shots, props.teamSide, props.abbr), ...ownGoalMarks(props.ownGoals, props.teamSide, props.abbr)]
+            .sort((a, b) => a.minute! - b.minute!)
         : props.mode === "progression"
           ? progressionMarks(props.actions)
           : defenceMarks(props.actions, defenceType);
@@ -491,6 +527,15 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
           { cat: "goal", name: L.goal, mark: dot("var(--color-team)", 1, "var(--color-team)") },
           { cat: "on_target", name: L.onTarget, mark: dot("var(--color-team)", 0.45, "var(--color-team)") },
           { cat: "off_target", name: L.offTarget, mark: dot("var(--color-team)", 0, "var(--color-team)") },
+          ...(props.ownGoals.length
+            ? [{
+                cat: "own_goal",
+                name: shotLegend.ownGoal,
+                mark: [...new Set(props.ownGoals.map((g) => ownInk(g, props.teamSide)))].map((ink) => (
+                  <OwnGoalGlyph key={ink} ink={ink} className="mr-2 inline-block shrink-0" />
+                )),
+              }]
+            : []),
           { cat: null, name: L.size, mark: null },
         ]
       : props.mode === "progression"

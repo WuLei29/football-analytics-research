@@ -30,7 +30,7 @@ export interface Envelope {
  * The schema version this build of the site understands. A file stamped with
  * anything else means the export and the site are out of step.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /* ==========================================================================
  * manifest.json  (WEB_DATA.md §4)
@@ -345,6 +345,8 @@ export interface MomentumMarkerData {
   name: string | null;
   /** Subs only: the player replaced (1 Nov 2026). Null when unpaired. */
   off_name?: string | null;
+  /** Goals only: scored in his own net. `side` is who it counts for, `name` the scorer. */
+  own_goal?: boolean;
 }
 
 /** One passing pair. `ab` = from -> to, `ba` = to -> from (1 Nov 2026). */
@@ -420,6 +422,24 @@ export interface MatchShot {
    * 22 Oct 2026, which link nothing.
    */
   s?: number | null;
+}
+
+/**
+ * One own goal, for the shot maps (28 Dec 2026). Not a shot: it is never in
+ * `shots`, and nothing that counts shots or goals scored reads this list.
+ */
+export interface MatchOwnGoal {
+  /** The team that BENEFITS: the end of the pitch it is drawn at. */
+  side: "home" | "away";
+  /** Its scorer, who plays for the other team. */
+  player_id: number | null;
+  name: string;
+  minute: number;
+  /** In the published team's frame, as `shots`. */
+  x: number;
+  y: number;
+  /** The published team's chain that forced it; null as in `MatchShot.s`. */
+  s: number | null;
 }
 
 /** The 12 x 8 surface of `xt.py`, non-zero cells only (§3.3). */
@@ -520,7 +540,8 @@ export interface MatchSequence {
   passes: number;
   xt: number | null;
   xg: number | null;
-  vaep: number | null;
+  /** The highest chance of scoring it reached before a shot, 0-1; null when a shot is all there was. */
+  danger: number | null;
   /** Zone id of `gold.pitch_zones` (30-zone grid), not the 12 x 8 grid. */
   start_zone: number | null;
   start_trigger: string | null;
@@ -579,6 +600,7 @@ export interface MatchFile extends Envelope {
   flows: MatchFlows;
   totals: MatchTotal[];
   shots: MatchShot[];
+  own_goals: MatchOwnGoal[];
   xt_grid: MatchXtGrid;
   xt_zones: MatchXtZones;
   progression: MatchProgression[];
@@ -854,7 +876,7 @@ export interface PlayerPercentiles {
 }
 
 /**
- * One chain the player was in: `[m, sequence_id, xt, vaep, ends_in_shot 0|1,
+ * One chain the player was in: `[m, sequence_id, xt, danger, ends_in_shot 0|1,
  * passes]`. The page ranks these for the selected matches; the chain itself
  * is drawn from its match file (`MatchSequence`), which carries the same
  * `sequence_id` because both come out of one export run.
@@ -870,7 +892,7 @@ export interface PlayerSequences {
   top: number;
   /** Every chain with the player and `min_events`+ events. */
   index: SequenceIndexRow[];
-  /** The season top lists by xT and by VAEP, in full: no fetch by default. */
+  /** The season top lists by xT and by danger, in full: no fetch by default. */
   entries: PlayerSequenceEntry[];
 }
 
@@ -906,6 +928,12 @@ export type VaepDelivery = "corner" | "corner_short" | "free_kick";
 /** Losses: how many, the scoring chance given up, the danger opened. */
 export type VaepLoss = [n: number, chance: number, risk: number];
 
+/** Own plays by tipo de jugada, and the VAEP of their actions, shots left out. */
+export interface VaepPlayTypes {
+  n: number[];
+  v: number[];
+}
+
 /** Thirty figures per key, in `ZONE_IDS` order. */
 export interface VaepZones {
   play_n: number[];
@@ -927,6 +955,7 @@ export interface VaepMatch {
   a: number[];
   an: number[];
   loss: VaepLoss;
+  types: VaepPlayTypes;
   zones: VaepZones;
   takers: [playerId: number, type: VaepDelivery, n: number, vaep: number][];
 }
@@ -940,10 +969,13 @@ export interface VaepClub {
   f: number[];
   a: number[];
   loss: VaepLoss;
+  types: VaepPlayTypes;
 }
 
 export interface TeamVaep extends Envelope {
   families: VaepFamily[];
+  /** The order of every array in `types`: tipos de jugada (GOLD_PLAYS §3). */
+  play_types: string[];
   seasons: Record<string, {
     matches: VaepMatch[];
     league: VaepClub[];
@@ -1273,6 +1305,18 @@ export interface LabShot {
   body_part: string;
 }
 
+/** A rival's own goal, on block 1.14's map only: no shot, no xG, no goal scored. */
+export interface LabOwnGoal {
+  /** The club's play that forced it, as in `LabShot`. */
+  play: string;
+  type: string;
+  minute: number;
+  name: string;
+  /** In the club's attacking frame. */
+  x: number;
+  y: number;
+}
+
 /** One counter-attack of the club (`play_type`), block 3.4. */
 export interface LabCounter {
   id: string;
@@ -1308,6 +1352,7 @@ export interface LabMatchRow {
   net: LabNetwork;
   set_pieces: LabSetPiece[];
   shots: LabShot[];
+  own_goals: LabOwnGoal[];
   counters: LabCounter[];
   aerials: LabAerials[];
   /** Completed open-play passes by pair of zones, flat: from, to, passes, from, to, passes… */
@@ -1354,6 +1399,57 @@ export interface TeamLab extends Envelope {
   periods: { label: string; from: LabCalendarPoint; to: LabCalendarPoint }[];
 }
 
+/**
+ * The sums a ranked metric may read: what `league/{season}/lab-matches.json`
+ * ships per club and match (`st` with its minutes only). Mirrors RANK_KEYS in
+ * src/export/lab_totals.py; `LabMetric.get` takes `LabRankTotals`, so a metric
+ * that reads anything else does not compile.
+ */
+export const RANK_KEYS = [
+  "matches", "pts", "xp", "gf", "ga", "xg", "xga", "possSec", "oppPossSec",
+  "passes", "passesCompleted", "len", "lenBins", "switches", "prog", "crosses",
+  "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
+  "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
+  "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
+  "goalKicksShort", "buildup", "flow", "phaseSec", "phaseVia", "ppdaPasses", "ppdaActs",
+  "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
+  "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
+  "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
+  "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "spSecondXg",
+  "zDef", "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
+  "ptsGainedLosing", "leadMinutes", "leadSpells",
+] as const satisfies readonly (keyof LabTotals)[];
+
+export type LabRankTotals = Pick<LabTotals, (typeof RANK_KEYS)[number]> & {
+  st: Record<"w" | "d" | "l", Pick<LabStateTotals, "min">>;
+};
+
+/** Whose row each index of a league match-by-match file is. */
+interface LeagueRows extends Envelope {
+  /** Abbreviations, in table order. */
+  clubs: string[];
+  /** Per row: index into `clubs`, matchday, and 1 at home. */
+  club: number[];
+  matchday: number[];
+  home: number[];
+}
+
+/** One array per sum (rows first), nested as in `LabTotals`. */
+export type LabColumns = unknown[] | { [key: string]: LabColumns };
+
+/** `league/{season}/lab-matches.json`: every club's sums, match by match. */
+export interface LabLeagueMatches extends LeagueRows {
+  t: { [key: string]: LabColumns };
+}
+
+/** `league/{season}/vaep-matches.json`: the same rows, in the shape of `VaepClub`. */
+export interface VaepLeagueMatches extends LeagueRows {
+  f: number[][];
+  a: number[][];
+  loss: number[][];
+  types: { n: number[][]; v: number[][] };
+}
+
 /** A drawn play of `lab-set-pieces.json` or `lab-open-plays.json`. */
 export interface LabChain {
   /** Open plays only: a set piece starts as its type says. */
@@ -1362,7 +1458,7 @@ export interface LabChain {
   end_action: string | null;
   duration: number;
   xt: number;
-  vaep: number;
+  danger: number | null;
   actions: MatchSequence["actions"];
 }
 

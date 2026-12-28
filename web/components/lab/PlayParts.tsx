@@ -83,7 +83,7 @@ function entryOf(p: PlayRef, chain: LabChain): SequenceEntry {
     duration_s: chain.duration,
     event_count: chain.actions.length,
     xt: chain.xt,
-    vaep: chain.vaep,
+    danger: chain.danger,
     actions: chain.actions,
     context: p.context,
   };

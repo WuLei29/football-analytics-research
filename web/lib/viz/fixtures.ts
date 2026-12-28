@@ -27,6 +27,7 @@ import type { TrendRow } from "@/components/season/SeasonTrend";
 import type { SequenceAction } from "@/components/viz/SequenceDetail";
 import type { ZoneCell } from "@/components/viz/ZoneHeatmap";
 import type { SequenceEntry } from "@/lib/data/sequences";
+import type { MatchOwnGoal } from "@/lib/data/types";
 import { ZONE_IDS, ZONE_X_BOUNDARIES, ZONE_Y_BOUNDARIES, type XtCell } from "@/lib/viz/pitch";
 import { kpiOver } from "@/lib/data/playerFilter";
 import {
@@ -107,6 +108,12 @@ export const demoShots: MapShot[] = (() => {
     };
   });
 })();
+
+/** One each way: the rival's, that counts for Espanyol, and Espanyol's. */
+export const demoOwnGoals: MatchOwnGoal[] = [
+  { side: demoMatch.teamSide, player_id: null, name: "Copete", minute: 78, x: 90.5, y: 41.8, s: null },
+  { side: demoMatch.teamSide === "home" ? "away" : "home", player_id: null, name: "Cabrera", minute: 85, x: 7.2, y: 30.4, s: null },
+];
 
 /* --------------------------------------------------------------------------
  * xT surface — the 12 x 8 grid of `xt.py`
@@ -425,7 +432,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 14.6,
     event_count: demoSequenceActions.length,
     xt: 0.087,
-    vaep: 0.121,
+    danger: 0.121,
     actions: demoSequenceActions,
   },
   {
@@ -437,7 +444,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 8.2,
     event_count: 4,
     xt: 0.062,
-    vaep: 0.074,
+    danger: 0.094,
     actions: [
       { kind: "pass", type: "pass", x: 41, y: 47, end_x: 57, end_y: 44, player_id: 7, surname: "Expósito", shirt_number: 8, outcome: "success" },
       { kind: "carry", type: "carry", x: 57, y: 44, end_x: 71, end_y: 47, player_id: 10, surname: "Milla", shirt_number: 24, outcome: "success" },
@@ -454,7 +461,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 6.1,
     event_count: 3,
     xt: 0.041,
-    vaep: 0.263,
+    danger: 0.263,
     actions: [
       { kind: "cross", type: "pass", x: 105, y: 68, end_x: 94, end_y: 31, player_id: 10, surname: "Milla", shirt_number: 24, outcome: "success" },
       { kind: "pass", type: "pass", x: 94, y: 31, end_x: 98, end_y: 36, player_id: 4, surname: "Calero", shirt_number: 5, outcome: "success" },
@@ -470,7 +477,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 11.3,
     event_count: 4,
     xt: 0.004,
-    vaep: -0.018,
+    danger: 0.021,
     actions: [
       { kind: "pass", type: "pass", x: 8, y: 34, end_x: 21, end_y: 25, player_id: 1, surname: "Dmitrović", shirt_number: 1, outcome: "success" },
       { kind: "carry", type: "carry", x: 21, y: 25, end_x: 27, end_y: 22, player_id: 3, surname: "Cabrera", shirt_number: 4, outcome: "success" },
@@ -487,7 +494,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 4.4,
     event_count: 2,
     xt: 0.011,
-    vaep: 0.006,
+    danger: 0.012,
     actions: [
       { kind: "pass", type: "pass", x: 12, y: 34, end_x: 62, end_y: 58, player_id: 1, surname: "Dmitrović", shirt_number: 1, outcome: "success" },
       { kind: "pass", type: "pass", x: 62, y: 58, end_x: 78, end_y: 67, player_id: 9, surname: "Terrats", shirt_number: 14, outcome: "fail" },
@@ -502,7 +509,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 5.8,
     event_count: 3,
     xt: 0.033,
-    vaep: 0.048,
+    danger: 0.048,
     actions: [
       { kind: "carry", type: "carry", x: 68, y: 20, end_x: 74, end_y: 24, player_id: 6, surname: "Lozano", shirt_number: 21, outcome: "success" },
       { kind: "pass", type: "pass", x: 74, y: 24, end_x: 82, end_y: 30, player_id: 6, surname: "Lozano", shirt_number: 21, outcome: "success" },
@@ -518,7 +525,7 @@ export const demoSequenceEntries: SequenceEntry[] = [
     duration_s: 9.7,
     event_count: 5,
     xt: 0.096,
-    vaep: 0.134,
+    danger: 0.134,
     actions: [
       { kind: "pass", type: "pass", x: 55, y: 40, end_x: 66, end_y: 52, player_id: 7, surname: "Expósito", shirt_number: 8, outcome: "success" },
       { kind: "take_on", type: "take_on", x: 66, y: 52, end_x: null, end_y: null, player_id: 13, surname: "Roberto Fernández", shirt_number: 19, outcome: "success" },
@@ -620,7 +627,7 @@ export const demoPlayerFile: PlayerFile = (() => {
       penalties_taken: 0,
       penalties_scored: 0,
       kpi_parts: {
-        vaep: r3(0.05 + random() * 0.4),
+        vaep_no_shots: r3(0.05 + random() * 0.4),
         tackles: Math.floor(random() * 4),
         tackles_missed: Math.floor(random() * 2),
         dribbled_past: Math.floor(random() * 2),
@@ -776,7 +783,7 @@ export const demoPlayerFile: PlayerFile = (() => {
       passes: actions.filter((a) => a.kind === "pass").length,
       xt,
       xg: null,
-      vaep: r3(xt * (0.4 + random())),
+      danger: r3(xt * (0.4 + random())),
       start_zone: null,
       start_trigger: "recovery",
       start_kind: "recovery",
@@ -797,7 +804,7 @@ export const demoPlayerFile: PlayerFile = (() => {
       matches.findIndex((mm) => mm.match_id === e.match_id),
       e.sequence_id,
       e.xt,
-      e.vaep,
+      e.danger,
       e.ends_in_shot ? 1 : 0,
       e.passes,
     ])
@@ -874,7 +881,7 @@ export const demoPlayerFile: PlayerFile = (() => {
     },
     matches,
     kpis: [
-      kpi("vaep_per_90", "raw", 3, false, { num: { vaep: 1 }, den: null, per90: true }),
+      kpi("vaep_no_shots_per_90", "raw", 3, false, { num: { vaep_no_shots: 1 }, den: null, per90: true }),
       kpi("ground_duel_win_rate", "pct", 1, false, { num: { tackles: 1 }, den: { tackles: 1, tackles_missed: 1, dribbled_past: 1 }, per90: false }),
       kpi("aerial_win_rate", "pct", 1, false, { num: { aerials_won: 1 }, den: { aerials_won: 1, aerials_lost: 1 }, per90: false }),
       kpi("progressive_passes", "raw", 0, true, { num: { progressive_passes: 1 }, den: null, per90: false }),
@@ -908,7 +915,7 @@ export const demoPlayerFile: PlayerFile = (() => {
         { key: "defending", metrics: [
           metric("padj_interceptions_per_90", 1.62, 58), metric("padj_ball_recoveries_per_90", 5.31, 74),
           metric("padj_clearances_per_90", 1.95, 33), metric("shots_blocked_per_90", 0.28, 47),
-          metric("def_actions_final_third_per_90", 1.12, 81), metric("vaep_defensive_per_90", 0.061, 66, 3) ] },
+          metric("def_actions_final_third_per_90", 1.12, 81), metric("vaep_defensive_no_shots_per_90", 0.061, 66, 3) ] },
         { key: "duels", metrics: [
           metric("padj_tackles_per_90", 2.41, 69), metric("ground_duel_win_rate", 61.8, 72, 1, "pct"),
           metric("dribbled_past_per_90", 0.84, 41, 2, "raw", false), metric("aerials_won_per_90", 1.06, 38),
@@ -920,7 +927,7 @@ export const demoPlayerFile: PlayerFile = (() => {
         { key: "creation", metrics: [
           metric("crosses_per_90", 3.02, 88), metric("cross_completion_rate", 26.1, 61, 1, "pct"),
           metric("passes_into_penalty_area_per_90", 1.88, 79), metric("xa_per_90", 0.091, 73, 3),
-          metric("shot_creating_actions_per_90", 2.31, 76), metric("vaep_per_90", 0.214, 83, 3) ] },
+          metric("shot_creating_actions_per_90", 2.31, 76), metric("vaep_no_shots_per_90", 0.214, 83, 3) ] },
       ],
     },
     sequences: { min_events: 3, top: 10, index, entries },

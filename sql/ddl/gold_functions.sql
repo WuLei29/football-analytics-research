@@ -125,3 +125,33 @@ RETURNS REAL
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT sqrt(power(end_x - x, 2) + power(end_y - y, 2))::real
 $$;
+
+
+-- ───────────────────────────────────────────────────────────────────────────
+-- Own goals (28 Dec 2026): the one definition for gold and the export.
+--
+-- Opta logs an own goal as a 'Goal' event of the SCORER's team with qualifier
+-- 28. It counts on the score of the team that benefits, and it is not a shot
+-- or a goal scored for anyone. Every shot or goal count goes through
+-- is_shot / is_goal instead of testing event_type (GOLD_LAYER §4.5.2).
+--
+-- COALESCE: `raw_data->'qualifier' @> ...` is NULL on an event without
+-- qualifiers, and NOT NULL would drop a real goal from a FILTER.
+-- ───────────────────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION gold.is_own_goal(raw_data jsonb)
+RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT COALESCE(raw_data->'qualifier' @> '[{"qualifierId": 28}]', FALSE)
+$$;
+
+CREATE OR REPLACE FUNCTION gold.is_goal(event_type text, raw_data jsonb)
+RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT event_type = 'Goal' AND NOT gold.is_own_goal(raw_data)
+$$;
+
+CREATE OR REPLACE FUNCTION gold.is_shot(event_type text, raw_data jsonb)
+RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT event_type IN ('Attempt Saved','Miss','Post') OR gold.is_goal(event_type, raw_data)
+$$;

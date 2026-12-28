@@ -9,6 +9,9 @@ Spec: md/WEB_DATA.md §10b.
     teams/{team}/vaep.json   per match, every sum the lab's value blocks add
                              up over a sample, plus each league club's totals
                              for the ranks
+    league/{season}/vaep-matches.json
+                             the same sums for every club and match: what a
+                             sample shorter than the season is ranked against
     model/vaep.json          the model's facts and tests (read from
                              models/vaep/metrics.json, never retyped), the
                              20-club check, and one move scored action by
@@ -34,6 +37,7 @@ from .config import (
     TeamConfig, club_identity,
 )
 from .io import Writer, r
+from .lab import league_rows
 from .match import _actions
 from .seasons import SeasonMeta
 
@@ -47,6 +51,14 @@ FAMILIES = [
 # Left out of the 20-club check: shots (they would count the goals), the
 # keeper (his saves are the other side's shots) and the two logging artefacts.
 CHECK_EXCLUDES = {"shot", "keeper", "foul", "deflection"}
+
+# The order of every array under `types`: the tipos de jugada of block 0.8
+# (GOLD_PLAYS §3). Penalties and direct free kicks are only a shot, which this
+# count leaves out, and "no_arrival" is what is left when nothing happened.
+# Own plays only: what a club CONCEDES by type is mostly luck (split-half under
+# 0.25 for all but one of them, DATA_LAB §8.6).
+PLAY_TYPES = ["positional", "direct_attack", "counter_attack", "high_regain",
+              "direct_long", "corner", "free_kick", "throw_in"]
 
 DELIVERY_TYPES = {3: "free_kick", 5: "corner", 6: "corner_short"}
 
@@ -75,6 +87,21 @@ def _family_totals(rows: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str
     return out
 
 
+def _play_types(rows: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, list[float]]]:
+    """(match_id, team_id) -> {"n": plays, "v": VAEP}, in `PLAY_TYPES` order."""
+    out: dict[tuple[int, int], dict[str, list[float]]] = {}
+    for row in rows:
+        side = out.setdefault((row["match_id"], row["team_id"]), _no_plays())
+        i = PLAY_TYPES.index(row["play_type"])
+        side["n"][i] = int(row["n"])
+        side["v"][i] = r(row["v"], 4)
+    return out
+
+
+def _no_plays() -> dict[str, list[float]]:
+    return {"n": [0] * len(PLAY_TYPES), "v": [0.0] * len(PLAY_TYPES)}
+
+
 def _values(side: dict[str, Any]) -> list[float]:
     return [r(side["v"].get(f, 0.0), 4) for f in FAMILIES]
 
@@ -87,7 +114,7 @@ def _loss(loss: list[float]) -> list[float]:
     return [int(loss[0]), r(loss[1], 4), r(loss[2], 4)]
 
 
-def _league(conn, season: SeasonMeta, totals: dict, pairs: list[dict[str, Any]]
+def _league(conn, season: SeasonMeta, totals: dict, plays: dict, pairs: list[dict[str, Any]]
             ) -> list[dict[str, Any]]:
     """Each club's season sums, for and against, in league-position order."""
     clubs = {}
@@ -97,6 +124,7 @@ def _league(conn, season: SeasonMeta, totals: dict, pairs: list[dict[str, Any]]
             **club_identity(club["team_abbreviation"]),
             "matches": 0, "f": np.zeros(len(FAMILIES)), "a": np.zeros(len(FAMILIES)),
             "loss": np.zeros(3),
+            "types": {k: np.zeros(len(PLAY_TYPES)) for k in ("n", "v")},
         }
     for p in pairs:
         club = clubs[p["team_id"]]
@@ -106,9 +134,34 @@ def _league(conn, season: SeasonMeta, totals: dict, pairs: list[dict[str, Any]]
         club["f"] += [own["v"].get(f, 0.0) for f in FAMILIES]
         club["a"] += [opp["v"].get(f, 0.0) for f in FAMILIES]
         club["loss"] += own["loss"]
+        for k, row in plays.get((p["match_id"], p["team_id"]), _no_plays()).items():
+            club["types"][k] += row
     return [{**c,
              "f": [r(v, 4) for v in c["f"]], "a": [r(v, 4) for v in c["a"]],
-             "loss": _loss(list(c["loss"]))} for c in clubs.values()]
+             "loss": _loss(list(c["loss"])),
+             "types": {k: [int(x) if k == "n" else r(x, 4) for x in v]
+                       for k, v in c["types"].items()}} for c in clubs.values()]
+
+
+def build_league(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetime) -> None:
+    """Every club's match rows, indexed like `lab-matches.json` (lab.py)."""
+    for season in seasons:
+        cs_id = season.competition_season_id
+        totals = _family_totals(db.fetch_vaep_families(conn, cs_id))
+        pairs = db.fetch_league_opponents(conn, cs_id)
+        table = db.fetch_league_table(conn, cs_id)
+        plays = _play_types(db.fetch_vaep_play_types(conn, cs_id, PLAY_TYPES))
+        types = [plays.get((p["match_id"], p["team_id"]), _no_plays()) for p in pairs]
+        own = [totals[p["match_id"], p["team_id"]] for p in pairs]
+        opp = [totals[p["match_id"], p["opponent_team_id"]] for p in pairs]
+        writer.write(f"league/{season.slug}/vaep-matches.json", {
+            "clubs": [t["team_abbreviation"] for t in table],
+            **league_rows(pd.DataFrame(pairs), table),
+            "f": [_values(s) for s in own],
+            "a": [_values(s) for s in opp],
+            "loss": [_loss(s["loss"]) for s in own],
+            "types": {k: [t[k] for t in types] for k in ("n", "v")},
+        }, generated_at, compact=True)
 
 
 def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonMeta],
@@ -121,6 +174,7 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
         cs_id = season.competition_season_id
         totals = _family_totals(db.fetch_vaep_families(conn, cs_id))
         pairs = db.fetch_league_opponents(conn, cs_id)
+        plays = _play_types(db.fetch_vaep_play_types(conn, cs_id, PLAY_TYPES))
 
         zones: dict[int, dict[int, dict[str, Any]]] = {}
         for row in db.fetch_vaep_zones(conn, cs_id, team_id):
@@ -144,6 +198,7 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
                 "f": _values(own), "fn": _counts(own),
                 "a": _values(opp), "an": _counts(opp),
                 "loss": _loss(own["loss"]),
+                "types": plays.get((m["match_id"], team_id), _no_plays()),
                 "zones": {
                     key: [r(by_zone.get(z, {}).get(key) or 0, 0 if key.endswith("_n") else 4)
                           for z in ZONE_IDS]
@@ -154,7 +209,7 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
 
         out[season.slug] = {
             "matches": matches,
-            "league": _league(conn, season, totals, pairs),
+            "league": _league(conn, season, totals, plays, pairs),
             "delivery_means": {
                 DELIVERY_TYPES[d["type_id"]]: r(d["mean"], 5)
                 for d in db.fetch_vaep_delivery_means(conn, cs_id)
@@ -163,6 +218,7 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
 
     writer.write(f"teams/{team_cfg.slug}/vaep.json", {
         "families": FAMILIES,
+        "play_types": PLAY_TYPES,
         "seasons": out,
         "takers": surnames,
     }, generated_at, compact=True)

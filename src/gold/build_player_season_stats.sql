@@ -212,6 +212,8 @@ agg AS (
         sum(vaep_offensive)::real AS vaep_offensive,
         sum(vaep_defensive)::real AS vaep_defensive,
         sum(vaep_actions)::int    AS vaep_actions,
+        sum(vaep_no_shots)::real           AS vaep_no_shots,
+        sum(vaep_offensive_no_shots)::real AS vaep_offensive_no_shots,
 
         -- ── §4.6.12 ────────────────────────────────────────────────────────
         sum(yellow_cards)::smallint   AS yellow_cards,
@@ -283,6 +285,7 @@ INSERT INTO gold.player_season_stats (
     smothers, keeper_sweeper_actions, sweeper_avg_x, keeper_pickups,
     gk_passes, gk_passes_completed, gk_long_balls,
     xt, vaep, vaep_offensive, vaep_defensive, vaep_actions,
+    vaep_no_shots, vaep_offensive_no_shots,
     yellow_cards, second_yellows, red_cards,
     corners_taken, free_kicks_taken, direct_free_kick_shots, throw_ins_taken,
     set_piece_goals, set_piece_xg,
@@ -347,6 +350,7 @@ SELECT
     a.gk_passes, a.gk_passes_completed, a.gk_long_balls,
 
     a.xt, a.vaep, a.vaep_offensive, a.vaep_defensive, a.vaep_actions,
+    a.vaep_no_shots, a.vaep_offensive_no_shots,
 
     a.yellow_cards, a.second_yellows, a.red_cards,
 

@@ -64,7 +64,7 @@ Pass lengths: short `< 15 m`, medium `15–30 m`, long `≥ 30 m`
 
 | Set | Members | Notes |
 |---|---|---|
-| **Shot** | `Goal`, `Attempt Saved`, `Miss`, `Post` | Own goals are `Goal` + Q28 and count for the **opponent**. |
+| **Shot** | `Goal`, `Attempt Saved`, `Miss`, `Post` | Use `gold.is_shot(event_type, raw_data)`. An **own goal** is a `Goal` + Q28 of its scorer's team: it counts on the opponent's score and is no shot and no goal scored for anyone (GOLD_LAYER §4.5.2). `gold.is_goal`, `gold.is_own_goal`. Keepers are still charged with it. |
 | **On target** | `Goal`, or `Attempt Saved` **without Q82** | Q82 = blocked. Counting every `Attempt Saved` is the classic SoT bug. |
 | **Touch** (on-ball) | `Pass, Carry, Take On, Ball touch, Clearance, Ball recovery, Keeper pick-up, Claim, Punch, Smother` + shots | Excludes Tackle / Interception / Blocked Pass / Aerial / Save: those happen while the opponent has the ball. |
 | **Defensive actions** (broad) | `Tackle, Interception, Clearance, Blocked Pass, Ball recovery` | Volume metrics, `def_action_avg_x`, defensive line height. |
@@ -161,6 +161,9 @@ sweeper actions, `gk_long_ball_pct`.
 ### Model values
 `xt` (passes + carries), `vaep`, `vaep_offensive`, `vaep_defensive`,
 `vaep_actions = COUNT(vaep_value)` (never `COUNT(*)`), `vaep_per_action`.
+`vaep_no_shots` and its offensive / defensive per-90s: the same without SPADL
+11, 12, 13. **These are the ones the site shows for outfield players** (28 Dec
+2026): with shots, a handful of goals decides the figure (GOLD_LAYER §4.6.11).
 
 ## 4. Team metrics (`gold.team_match_stats` → `team_season_stats`)
 
@@ -247,6 +250,8 @@ sweeper actions, `gk_long_ball_pct`.
 | **xG** | XGBoost on StatsBomb open data (~82k shots). Open-play model Platt-calibrated, free-kick model raw. Penalties fixed at **0.79**. Own goals never scored. | `src/silver/events/xg.py` |
 | **xT** | `end_zone − start_zone` on a fixed 12×8 grid, passes and carries only. **A failed action earns 0** (since 16 Sep 2026). | `src/silver/events/xt.py` |
 | **VAEP** | Retrained, calibrated scores/concedes classifiers; `vaep = offensive + defensive`. Set on SPADL-mappable actions only. | `vaep-model` skill. Keepers inflate per-90 VAEP; leaders exclude GK. |
+| **Peak danger** (`peak_p_score`, export `danger`, "Peligro") | The highest P(score) a chain or play reached before a shot, 0-1. Ranks plays; replaced the summed VAEP, which only says how the play ended. NULL when it was only a shot. | `src/gold/sequence_danger.py`, GOLD_LAYER §4.1.5 |
+| **VAEP by tipo de jugada** | VAEP per 100 plays of a type, shots left out, against the league mean of that same type. Per play, not per pass. | Lab block 0.8, DATA_LAB §8.6 |
 | **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). | `src/export/vaep.py`, WEB_DATA §10b |
 
 ## 7. Normalisation and percentiles

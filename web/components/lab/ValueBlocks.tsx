@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * ValueBlocks — the lab's five VAEP blocks (22 Dec 2026).
+ * ValueBlocks — the lab's six VAEP blocks (22 and 28 Dec 2026).
  *
  * Renders: 0.7 where a team's value comes from, by kind of action, for and
- * against; 1.16 where on the pitch it plays against where it creates value;
+ * against; 0.8 the same by tipo de jugada, per play; 1.16 where on the pitch it plays against where it creates value,
+ * in total and per action;
  * 2.7 what its defending is worth; 3.5 what each loss costs, split into the
  * chance given up and the danger opened; 4.4 who delivers set pieces better
  * than the league. In a comparison every block puts A beside B.
@@ -25,12 +26,13 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { Pitch } from "@/components/viz/Pitch";
 import { dec, num, signed } from "@/lib/format";
-import { DEFEND_GROUPS, VALUE_GROUPS, type Ranked, type ValueSample } from "@/lib/lab/vaep";
+import { sequenceKind } from "@/lib/labels";
+import { DEFEND_GROUPS, PLAY_ROWS, VALUE_GROUPS, type PlayTypeValue, type Ranked, type ValueSample } from "@/lib/lab/vaep";
 import { routes } from "@/lib/routes";
 import { ZONE_IDS, zoneRect } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
-import { A_COLOR, B_COLOR, Block, SampleDot } from "./LabParts";
+import { A_COLOR, B_COLOR, Block, SampleDot, useLab } from "./LabParts";
 
 export const ValueContext = createContext<{ compare: boolean; A: ValueSample | null; B: ValueSample | null } | null>(null);
 
@@ -79,12 +81,14 @@ function Pills<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-function rankInk({ rank, of }: Ranked): string {
+type Placed = Pick<Ranked, "rank" | "of">;
+
+function rankInk({ rank, of }: Placed): string {
   if (rank === null) return "var(--color-slate)";
   return rank <= 0.3 * of ? "var(--color-good)" : rank > 0.7 * of ? "var(--color-bad)" : "var(--color-fair)";
 }
 
-function RankText({ r }: { r: Ranked }) {
+function RankText({ r }: { r: Placed }) {
   return (
     <span className="text-[13px] font-semibold whitespace-nowrap" style={{ color: rankInk(r) }}>
       {r.rank === null ? "—" : <>{r.rank}.º <span className="font-normal text-slate">de {r.of}</span></>}
@@ -107,6 +111,7 @@ function ValueBar({ value, max, color }: { value: number; max: number; color: st
 
 export function ValueByAction() {
   const [side, setSide] = useState<"f" | "a">("f");
+  const { refA, refB } = useLab();
   return (
     <ValueBlock id="0.7" title="Cómo genera valor el equipo"
       dek="Cada acción con balón, en la misma unidad: cuánto acerca un gol a favor y cuánto aleja uno en contra. VAEP por partido, según el tipo de acción.">
@@ -154,7 +159,7 @@ export function ValueByAction() {
               </table>
             </div>
             <p className="text-[12px] text-slate">
-              El VAEP se lee en la escala de los goles: 1 es pasar de no tener opciones a marcar seguro. {B ? "El puesto" : "A la derecha, el puesto"} entre los clubes de La Liga en esas temporadas: 1.º es el que más crea o, en contra, el que menos concede.
+              El VAEP se lee en la escala de los goles: 1 es pasar de no tener opciones a marcar seguro. {B ? `El puesto, entre los clubes de La Liga en el tramo de cada muestra (A, ${refA.phrase}; B, ${refB?.phrase})` : `A la derecha, el puesto entre los clubes de La Liga, ${refA.phrase}`}: 1.º es el que más crea o, en contra, el que menos concede.
               No están las faltas ni los rebotes: Opta apunta las faltas a los dos equipos y su valor no se puede repartir bien. En los tiros, el xG es mejor medida.
             </p>
           </>
@@ -202,6 +207,81 @@ function Highlights({ cells }: { cells: { key: string; label: string; left: Rank
   );
 }
 
+// ─── 0.8: by tipo de jugada ─────────────────────────────────────────────────
+
+const PLAY_LABELS: Record<string, string> = { set_piece: "Balón parado al área" };
+
+export function ValueByPlayType() {
+  const [open, setOpen] = useState(false);
+  return (
+    <ValueBlock id="0.8" title="Qué jugadas aprovecha mejor"
+      dek="Cuánto vale de media cada jugada, según cómo ataca. Se compara con lo que La Liga saca de ese mismo tipo de jugada, no con los otros tipos.">
+      {(A, B) => {
+        const samples = B ? [A, B] : [A];
+        const row = (key: string, types: readonly string[], steady: boolean, sub = false) => (
+          <tr key={key} className="border-t border-chalk">
+            <th scope="row" className={`py-2.5 text-left font-medium text-ink ${sub ? "pl-5" : ""}`}>
+              {key === "set_piece" ? (
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-pill text-left font-semibold text-team hover:underline">
+                  {PLAY_LABELS[key]} <span aria-hidden="true">{open ? "−" : "+"}</span>
+                </button>
+              ) : PLAY_LABELS[key] ?? sequenceKind(key)}
+            </th>
+            {samples.map((s, i) => <FragmentCells key={i} cells={playCells(s.plays(types, steady))} />)}
+          </tr>
+        );
+        return (
+          <>
+            <div className="overflow-x-auto rounded-row bg-white p-4 sm:p-5">
+              <table className={`w-full text-[14px] ${B ? "min-w-[900px]" : "min-w-[560px]"}`}>
+                <caption className="sr-only">VAEP por cada 100 jugadas según el tipo de jugada, y diferencia con la media de La Liga</caption>
+                <thead className="text-[13px] text-slate">
+                  {B && (
+                    <tr>
+                      <td />
+                      {(["A", "B"] as const).map((w) => (
+                        <th key={w} scope="colgroup" colSpan={4} className="pb-1 pl-3 font-medium">
+                          <span className="flex items-center justify-end gap-2"><SampleDot which={w} /> Muestra {w}</span>
+                        </th>
+                      ))}
+                    </tr>
+                  )}
+                  <tr>
+                    <th scope="col" className="pb-2 text-left font-medium">Tipo de jugada</th>
+                    {samples.flatMap((_, i) => ["Por partido", "VAEP / 100", "Sobre la media", "Puesto"].map((h) => (
+                      <th key={`${i}${h}`} scope="col" className="pb-2 pl-3 text-right font-medium">{h}</th>
+                    )))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {PLAY_ROWS.flatMap((g) => [
+                    row(g.key, g.types, g.steady),
+                    ...(g.key === "set_piece" && open ? g.types.map((t) => row(t, [t], false, true)) : []),
+                  ])}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[12px] text-slate">
+              VAEP de las acciones del equipo por cada 100 jugadas de ese tipo, sin contar los tiros. En balón parado, la media es la de sus mismos córners, faltas y saques de banda.
+              Sin puesto, los tipos en los que la diferencia entre clubes es casi azar. No están los penaltis ni las faltas directas, que son solo un tiro, ni las jugadas que no llegan arriba.
+            </p>
+          </>
+        );
+      }}
+    </ValueBlock>
+  );
+}
+
+/** Colour only where the place means something. */
+function playCells(p: PlayTypeValue): ReactNode[] {
+  return [
+    dec(p.count, 1),
+    p.value === null ? "—" : signed(p.value, 1),
+    p.over === null ? "—" : <span key="o" className="font-semibold" style={{ color: rankInk(p) }}>{signed(p.over, 2)}</span>,
+    <RankText key="r" r={p} />,
+  ];
+}
+
 // ─── the signed zone map ────────────────────────────────────────────────────
 
 /** Thirty signed figures: team ink where value is made, red where it is lost. */
@@ -238,8 +318,10 @@ function ValuePitch({ values, max, title, places, color = A_COLOR, plain = false
 }
 
 /** One map, or A and B on one scale. */
-function PitchPair({ a, b, title, places, plain, className = "max-w-[900px]" }: {
+function PitchPair({ a, b, title, places, plain, thirds: thirdsOf, className = "max-w-[900px]" }: {
   a: number[]; b: number[] | null; title: string; places: 0 | 1 | 2; plain?: boolean; className?: string;
+  /** The three thirds of a map of rates, which do not add up: [A, B]. */
+  thirds?: [number[], number[] | null];
 }) {
   // A cost map has no "negative cost" to show: a hair under zero is zero.
   if (plain) {
@@ -248,7 +330,7 @@ function PitchPair({ a, b, title, places, plain, className = "max-w-[900px]" }: 
   }
   const max = Math.max(...a.map(Math.abs), ...(b ?? []).map(Math.abs));
   const label = (v: number[], which = "") => {
-    const thirds = [0, 1, 2].map((t) => v.slice(t * 10, t * 10 + 10).reduce((s, x) => s + x, 0));
+    const thirds = thirdsOf?.[v === a ? 0 : 1] ?? [0, 1, 2].map((t) => v.slice(t * 10, t * 10 + 10).reduce((s, x) => s + x, 0));
     return `${title}${which}. Tercio propio ${dec(thirds[0], places)}, tercio medio ${dec(thirds[1], places)}, último tercio ${dec(thirds[2], places)}.`;
   };
   if (!b) return <div className={`mx-auto w-full ${className}`}><ValuePitch values={a} max={max} title={label(a)} places={places} plain={plain} /></div>;
@@ -265,28 +347,37 @@ function PitchPair({ a, b, title, places, plain, className = "max-w-[900px]" }: 
 }
 
 const per10 = (s: ValueSample, values: number[]) => values.map((v) => (10 * v) / s.matches);
+/** Actions a zone needs before its value per action is shown. */
+const ZONE_FLOOR = 50;
 const ZONE_NOTE = "El ataque va hacia la derecha; la banda derecha queda abajo.";
 
 // ─── 1.16: quantity against value ───────────────────────────────────────────
 
 export function ValueZones() {
-  const [mode, setMode] = useState<"v" | "n">("v");
+  const [mode, setMode] = useState<"v" | "q" | "n">("v");
   const share = (v: number[]) => {
     const total = v.reduce((s, x) => s + x, 0) || 1;
     return v.map((x) => (100 * x) / total);
   };
+  /** VAEP per 100 actions; a zone with few of them stays blank. */
+  const quality = (s: ValueSample) => s.zones.play_v.map((v, i) => (s.zones.play_n[i] >= ZONE_FLOOR ? (100 * v) / s.zones.play_n[i] : 0));
+  const qualityThirds = (s: ValueSample) => [0, 1, 2].map((t) => {
+    const sum = (x: number[]) => x.slice(t * 10, t * 10 + 10).reduce((acc, v) => acc + v, 0);
+    return (100 * sum(s.zones.play_v)) / (sum(s.zones.play_n) || 1);
+  });
   return (
     <ValueBlock id="1.16" title="Dónde juega y dónde genera valor"
       dek="Las mismas acciones (pases, centros, conducciones y regates), contadas o valoradas según la zona en la que empiezan. Donde más toca el balón no siempre es donde más daño hace.">
       {(A, B) => {
-        const get = (s: ValueSample) => (mode === "n" ? share(s.zones.play_n) : per10(s, s.zones.play_v));
+        const get = (s: ValueSample) => (mode === "n" ? share(s.zones.play_n) : mode === "q" ? quality(s) : per10(s, s.zones.play_v));
         return (
           <>
-            <Pills label="Qué muestra el mapa" value={mode} onChange={setMode} options={[["v", "Valor"], ["n", "Cantidad"]]} />
+            <Pills label="Qué muestra el mapa" value={mode} onChange={setMode} options={[["v", "Valor total"], ["q", "Valor por acción"], ["n", "Cantidad"]]} />
             <PitchPair a={get(A)} b={B && get(B)} places={mode === "n" ? 0 : 1} plain={mode === "n"}
-              title={mode === "n" ? "Porcentaje de las acciones por zona" : "VAEP por zona cada 10 partidos"} />
+              thirds={mode === "q" ? [qualityThirds(A), B && qualityThirds(B)] : undefined}
+              title={mode === "n" ? "Porcentaje de las acciones por zona" : mode === "q" ? "VAEP por zona cada 100 acciones" : "VAEP por zona cada 10 partidos"} />
             <p className="text-[12px] text-slate">
-              {mode === "n" ? "Cada número: % de las acciones que empiezan en esa zona." : "Cada número: VAEP de las acciones que empiezan en esa zona, por cada 10 partidos. En rojo, las zonas donde se pierde más de lo que se gana: sin contar los tiros, no rematar desde el centro del área resta."} {ZONE_NOTE}
+              {mode === "n" ? "Cada número: % de las acciones que empiezan en esa zona." : mode === "q" ? `Cada número: VAEP de cada 100 acciones que empiezan en esa zona. El valor total mezcla cuánto juega ahí con lo bien que lo hace; este mide solo lo segundo. En blanco, las zonas con menos de ${ZONE_FLOOR} acciones o con valor cero.` : "Cada número: VAEP de las acciones que empiezan en esa zona, por cada 10 partidos. En rojo, las zonas donde se pierde más de lo que se gana: sin contar los tiros, no rematar desde el centro del área resta."} {ZONE_NOTE}
             </p>
           </>
         );
@@ -359,6 +450,7 @@ export function ValueOfLosses() {
         const zones = (s: ValueSample) => per10(s, s.zones.loss_chance.map((c, i) =>
           (view === "risk" ? 0 : c) + (view === "chance" ? 0 : s.zones.loss_risk[i])));
         const rows = [
+          ["Coste de cada 100 pérdidas", (s: ValueSample) => s.loss.rate],
           ["Coste total", (s: ValueSample) => s.loss.total],
           ["Ocasión perdida", (s: ValueSample) => s.loss.chance],
           ["Peligro abierto", (s: ValueSample) => s.loss.risk],
@@ -366,7 +458,7 @@ export function ValueOfLosses() {
         const shown = B ? [["A", A], ["B", B]] as const : [["", A]] as const;
         return (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="flex flex-col gap-1.5 rounded-row bg-white p-4">
                 <span className="text-[13px] text-slate">Pérdidas por partido</span>
                 {shown.map(([w, s]) => (
@@ -390,7 +482,7 @@ export function ValueOfLosses() {
             <PitchPair a={zones(A)} b={B && zones(B)} places={1} plain title={`${LOSS_VIEWS.find(([k]) => k === view)![1]} por zona cada 10 partidos`} />
             <p className="text-[12px] text-slate">
               Pérdida: un pase, centro, regate o control fallado en juego abierto. Los robos en plena conducción no entran, porque el modelo los apunta como mérito del rival.
-              Coste: el VAEP que resta, por partido en las cifras y por cada 10 partidos en el mapa, desde donde sale la acción. 1.º es el que menos paga; quien más llega arriba suele pagar más. {ZONE_NOTE}
+              Coste: el VAEP que resta, por partido en las cifras (salvo el de cada 100 pérdidas, que no depende de cuántas haga) y por cada 10 partidos en el mapa, desde donde sale la acción. 1.º es el que menos paga; quien más llega arriba suele pagar más. {ZONE_NOTE}
             </p>
           </>
         );

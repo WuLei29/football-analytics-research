@@ -44,6 +44,24 @@ WINDOW_S = 15           # what followed a regain or a loss: the counter-attack w
 NEAR_M, NEAR_S = 5, 10  # won back on the spot
 DIRECT_M = 20           # a possession that counts for direct speed
 # Outcomes of a possession cut short in which the team still has the ball.
+# What `league/{season}/lab-matches.json` ships per club and match: every sum a
+# ranked metric of the lab reads, and nothing else. Mirrored by RANK_KEYS in
+# web/lib/data/types.ts, whose type stops a metric from reading any other.
+RANK_KEYS = [
+    "matches", "pts", "xp", "gf", "ga", "xg", "xga", "possSec", "oppPossSec",
+    "passes", "passesCompleted", "len", "lenBins", "switches", "prog", "crosses",
+    "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
+    "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
+    "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
+    "goalKicksShort", "buildup", "flow", "phaseSec", "phaseVia", "ppdaPasses", "ppdaActs",
+    "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
+    "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
+    "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
+    "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "spSecondXg",
+    "zDef", "st.w.min", "st.d.min", "st.l.min", "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
+    "ptsGainedLosing", "leadMinutes", "leadSpells",
+]
+
 KEPT = ["foul_won", "corner_won", "retained", "interrupted", "period_end"]
 
 MIDDLE_X, FINAL_X = 35.0, 70.0
@@ -77,10 +95,17 @@ class Bag:
             np.add.at(out, at, 1 if weight is None else np.asarray(weight, dtype=float))
         self.put(key, out)
 
-    def nested(self, reduce) -> dict[str, Any]:
-        """`{"a.b": array}` -> `{"a": {"b": reduce(array)}}`, rounded."""
+    def nested(self, reduce, only: list[str] | None = None) -> dict[str, Any]:
+        """`{"a.b": array}` -> `{"a": {"b": reduce(array)}}`, rounded. `only`
+        keeps the named keys: a whole branch ("a") or one leaf ("a.b")."""
+        data = self.data
+        if only is not None:
+            data = {k: v for k, v in data.items() if k in only or k.split(".")[0] in only}
+            missing = [k for k in only if not any(d == k or d.startswith(f"{k}.") for d in data)]
+            if missing:
+                raise KeyError(f"lab: no such sums: {', '.join(missing)}")
         out: dict[str, Any] = {}
-        for key, array in self.data.items():
+        for key, array in data.items():
             node = out
             *parents, leaf = key.split(".")
             for p in parents:
@@ -93,6 +118,10 @@ class Bag:
 
     def summed(self, rows: list[int]) -> dict[str, Any]:
         return self.nested(lambda a: a[rows].sum(axis=0))
+
+    def columns(self, only: list[str]) -> dict[str, Any]:
+        """Every row, one array per key: a third smaller than a list of rows."""
+        return self.nested(lambda a: a, only)
 
 
 def _plain(v: Any) -> Any:
@@ -436,7 +465,6 @@ def _shots(bag: Bag, ev: pd.DataFrame, sequence_play: pd.DataFrame, plays: pd.Da
     for prefix, frame in [("playType", s), ("oppPlayType", flip(s))]:
         bag.count(f"{prefix}Shots", frame, (frame["kind"], len(PLAY_TYPES)))
         bag.count(f"{prefix}Xg", frame, (frame["kind"], len(PLAY_TYPES)), weight=frame["xg"])
-    # Not gold's shots_against, which counts an own goal as a shot.
     bag.count("shotsAg", flip(s))
 
     # sp: per type [taken, shots, xg, goals] for, then the same against.
@@ -521,7 +549,7 @@ def _transitions(bag: Bag, seq: pd.DataFrame, own: pd.DataFrame, ev: pd.DataFram
     chain = own[own["sequence_id"].isin(r["sequence_id"])]
     ids = lambda frame: r["sequence_id"].isin(frame["sequence_id"])
     soon = chain[chain["clock"] - chain["t0"] <= WINDOW_S]
-    shot = ids(soon[soon["event_type"].isin(SHOTS)])
+    shot = ids(soon[soon["event_type"].isin(SHOTS) & ~soon["own_goal"]])
     entry = ids(_crossings(soon, FINAL_X)) & ~shot
     followed_by = seq.groupby(["match_id", "period"], sort=False)["team_id"].shift(-1).reindex(r.index)
     kept = ((r["duration_seconds"] > WINDOW_S) | r["outcome"].isin(KEPT)

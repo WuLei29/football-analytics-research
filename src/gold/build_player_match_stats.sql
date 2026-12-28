@@ -85,39 +85,39 @@ event_stats AS (
         e.match_id, e.player_id,
 
         -- ═══ §4.6.4 Scoring & finishing ════════════════════════════════════
-        count(*) FILTER (WHERE e.event_type = 'Goal')::smallint AS goals,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data))::smallint AS goals,
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern IS DISTINCT FROM 'penalty'
                         )::smallint AS goals_non_penalty,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                         )::smallint AS shots,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                             OR (e.event_type = 'Attempt Saved'
                                 AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 82}]')
                         )::smallint AS shots_on_target,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND gold.in_box(e.x, e.y))::smallint AS shots_in_box,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND NOT gold.in_box(e.x, e.y))::smallint AS shots_outside_box,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND e.first_time)::smallint AS shots_first_time,
         -- spadl_bodypart_id 1 = HEAD (0 foot, 2 other, 4/5 left/right foot).
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.spadl_bodypart_id = 1)::smallint AS headed_goals,
-        count(*) FILTER (WHERE e.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        count(*) FILTER (WHERE gold.is_shot(e.event_type, e.raw_data)
                            AND e.spadl_bodypart_id = 1)::smallint AS headed_shots,
         COALESCE(sum(e.xg), 0)::real AS xg,
         COALESCE(sum(e.xg) FILTER (WHERE e.shot_play_pattern IS DISTINCT FROM 'penalty'),
                  0)::real AS npxg,
         count(*) FILTER (WHERE e.raw_data->'qualifier' @> '[{"qualifierId": 214}]'
                         )::smallint AS big_chances,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.raw_data->'qualifier' @> '[{"qualifierId": 214}]'
                         )::smallint AS big_chances_scored,
         count(*) FILTER (WHERE e.event_type = 'Chance missed')::smallint AS big_chances_missed,
         count(*) FILTER (WHERE e.shot_play_pattern = 'penalty')::smallint AS penalties_taken,
         count(*) FILTER (WHERE e.shot_play_pattern = 'penalty'
-                           AND e.event_type = 'Goal')::smallint AS penalties_scored,
+                           AND gold.is_goal(e.event_type, e.raw_data))::smallint AS penalties_scored,
 
         -- ═══ §4.6.5 Chance creation ════════════════════════════════════════
         -- value_assist holds the typeId of the shot the pass created and
@@ -295,6 +295,12 @@ event_stats AS (
         COALESCE(sum(e.vaep_value), 0)::real     AS vaep,
         COALESCE(sum(e.vaep_offensive), 0)::real AS vaep_offensive,
         COALESCE(sum(e.vaep_defensive), 0)::real AS vaep_defensive,
+        -- Without shots (SPADL 11, 12, 13): a goal is worth about +0.6, so a
+        -- few of them decide a season's figure (§4.6.11).
+        COALESCE(sum(e.vaep_value)     FILTER (WHERE e.spadl_type_id NOT IN (11, 12, 13)), 0)::real
+                                                 AS vaep_no_shots,
+        COALESCE(sum(e.vaep_offensive) FILTER (WHERE e.spadl_type_id NOT IN (11, 12, 13)), 0)::real
+                                                 AS vaep_offensive_no_shots,
         -- COUNT(vaep_value), NOT COUNT(*): only SPADL-valid actions carry a
         -- value and the first action of each match is NULL (§4.6.11).
         count(e.vaep_value)::smallint AS vaep_actions,
@@ -319,7 +325,7 @@ event_stats AS (
                  AS direct_free_kick_shots,
         count(*) FILTER (WHERE e.raw_data->'qualifier' @> '[{"qualifierId": 107}]'
                         )::smallint AS throw_ins_taken,
-        count(*) FILTER (WHERE e.event_type = 'Goal'
+        count(*) FILTER (WHERE gold.is_goal(e.event_type, e.raw_data)
                            AND e.shot_play_pattern
                                IN ('set_piece','free_kick','from_corner'))::smallint
                  AS set_piece_goals,
@@ -390,7 +396,7 @@ shot_creating AS (
             ORDER BY e2.json_index DESC, e2.event_id DESC
             LIMIT 2
         ) prev
-        WHERE s.event_type IN ('Goal','Attempt Saved','Miss','Post')
+        WHERE gold.is_shot(s.event_type, s.raw_data)
           AND s.sequence_id IS NOT NULL
           AND s.player_id IS NOT NULL
           AND (%(match_ids)s::int[] IS NULL OR s.match_id = ANY (%(match_ids)s::int[]))
@@ -424,11 +430,10 @@ keeper_faced AS (
     SELECT a.match_id, a.player_id,
            count(*) FILTER (
                WHERE (e.team_id <> a.team_id
-                      AND e.event_type = 'Goal'
-                      AND NOT e.raw_data->'qualifier' @> '[{"qualifierId": 28}]')
+                      AND gold.is_goal(e.event_type, e.raw_data))
                   OR (e.team_id = a.team_id
                       AND e.event_type = 'Goal'
-                      AND e.raw_data->'qualifier' @> '[{"qualifierId": 28}]')
+                      AND gold.is_own_goal(e.raw_data))
            )::smallint AS goals_conceded,
            COALESCE(sum(e.xg) FILTER (WHERE e.team_id <> a.team_id), 0)::real AS xg_faced,
            count(*) FILTER (
@@ -477,6 +482,7 @@ INSERT INTO gold.player_match_stats (
     keeper_sweeper_actions, sweeper_avg_x, keeper_pickups,
     gk_passes, gk_passes_completed, gk_long_balls,
     xt, vaep, vaep_offensive, vaep_defensive, vaep_actions,
+    vaep_no_shots, vaep_offensive_no_shots,
     yellow_cards, second_yellows, red_cards,
     corners_taken, free_kicks_taken, direct_free_kick_shots, throw_ins_taken,
     set_piece_goals, set_piece_xg,
@@ -567,6 +573,7 @@ SELECT
     COALESCE(es.xt, 0), COALESCE(es.vaep, 0),
     COALESCE(es.vaep_offensive, 0), COALESCE(es.vaep_defensive, 0),
     COALESCE(es.vaep_actions, 0),
+    COALESCE(es.vaep_no_shots, 0), COALESCE(es.vaep_offensive_no_shots, 0),
 
     -- ── §4.6.12 ────────────────────────────────────────────────────────────
     COALESCE(es.yellow_cards, 0), COALESCE(es.second_yellows, 0),

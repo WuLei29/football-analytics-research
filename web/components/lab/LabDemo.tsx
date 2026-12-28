@@ -5,10 +5,13 @@
  *
  * Renders, by `mode`:
  *   "team"    — one sample of matches (one or more seasons, a preset or a
- *               hand-picked list, home / away), always read against the 20
- *               clubs of La Liga in the same seasons: places, crests on the scatters.
+ *               hand-picked list, home / away), always read against the
+ *               clubs of La Liga: places, crests on the scatters.
  *   "compare" — sample A against sample B, same controls for each, plus the
  *               ready-made comparisons; dumbbells, deltas, A / B dots.
+ * A place compares every club over the sample's own stretch (28 Dec 2026,
+ * `lib/lab/reference.ts`), each sample its own; what a chart draws of the
+ * league is the whole season.
  * Then a sticky strip (the sample in one line + the six chapter tabs), and
  * each chapter as the three bands of md/DATA_LAB.md §2.1: Cuánto (figures),
  * Dónde (pitches), Cómo (breakdowns). Every block carries its DATA_LAB number.
@@ -18,6 +21,8 @@
  *        the browser per sample (`lib/lab/data.ts`): the second exception to
  *        "no client-side aggregation", after screen 03's match filter.
  *        `vaep` = teams/{team}/vaep.json (§10b), the blocks of ValueBlocks.
+ *        `useReference` fetches league/{season}/{lab,vaep}-matches.json when
+ *        a sample is shorter than its season.
  *
  * Review of 13 Nov 2026 (the author): the page that mixed both modes behind
  * a "La Liga / Otra muestra" switch is split in two, reached from the
@@ -45,6 +50,7 @@ import {
   CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, rank, SP_LABEL, spread, STATE_LABEL, type Chapter,
 } from "@/lib/lab/metrics";
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
+import type { Reference } from "@/lib/lab/reference";
 import { valueSample } from "@/lib/lab/vaep";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
@@ -53,9 +59,10 @@ import {
   PhaseTable, Rows, SampleDot, Scatter, SeasonPath, SlotNetwork, Stacked, StateStrips, PhaseGrid, PhaseSankey, PhaseValueGrid, useLab, ZoneCompare, type ZoneLayer,
 } from "./LabParts";
 import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, STATE_HIDE_MIN, StateShift } from "./GameStates";
-import { Takers, ValueByAction, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
+import { Takers, ValueByAction, ValueByPlayType, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
 import { CounterCatalogue, Finishers, SampleFlows, SampleShots } from "./SampleBlocks";
 import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
+import { useReference } from "./useReference";
 
 const SMALL_SAMPLE = 5;
 
@@ -69,7 +76,7 @@ export type LabMode = "team" | "compare";
 const HEAD: Record<LabMode, { title: string; dek: string }> = {
   team: {
     title: "Análisis de un equipo",
-    dek: "Elige una o varias temporadas y qué partidos leer. Cada cifra se compara con los clubes de La Liga en esas mismas temporadas.",
+    dek: "Elige una o varias temporadas y qué partidos leer. Cada puesto compara a los clubes de La Liga en ese mismo tramo.",
   },
   compare: {
     title: "Comparar dos muestras",
@@ -93,14 +100,19 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
   const A = useMemo(() => sumTotals(msA), [msA]);
   const B = useMemo(() => (compare ? sumTotals(msB) : null), [msB, compare]);
 
-  // The league of the seasons in play: both samples' in a comparison.
+  // Who each sample is ranked against: the clubs over its own stretch.
+  const refA = useReference(lab, vaep, a)!;
+  const refB = useReference(lab, vaep, compare ? b : null);
+
+  // What the charts draw of the league, both samples on one yardstick: the
+  // whole of every season in play.
   const league = useMemo(
     () => leagueOf(lab, lab.seasons.map((s) => s.slug).filter((s) => a.seasons.includes(s) || (compare && b.seasons.includes(s)))),
     [lab, a.seasons, b.seasons, compare],
   );
 
-  const vA = useMemo(() => valueSample(vaep, msA, a.seasons), [vaep, msA, a.seasons]);
-  const vB = useMemo(() => (compare ? valueSample(vaep, msB, b.seasons) : null), [vaep, msB, b.seasons, compare]);
+  const vA = useMemo(() => valueSample(vaep, msA, a.seasons, refA.vaep), [vaep, msA, a.seasons, refA]);
+  const vB = useMemo(() => (refB ? valueSample(vaep, msB, b.seasons, refB.vaep) : null), [vaep, msB, b.seasons, refB]);
 
   const applyPreset = (i: number) => {
     setA(presets[i].a);
@@ -135,7 +147,17 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
           </div>
         ) : (
           <p className="border-t border-spot-line/40 pt-3 text-[13px] text-spot-text">
-            Referencia: los {league.clubs.length} clubes de La Liga en {a.seasons.map(seasonLabel).join(" y ")}, cada uno con todos sus partidos{a.seasons.length > 1 ? " de las temporadas en que ha estado (por los ascensos son más de 20)" : ""}. Pasa el ratón por el nombre de una métrica para ver su definición.
+            Puestos: entre los clubes de La Liga, {refA.phrase}{a.preset === "custom" ? " (unos partidos elegidos a mano no tienen tramo común)" : ""}. Gráficos y medias: los {league.clubs.length} clubes en {a.seasons.map(seasonLabel).join(" y ")}, cada uno con todos sus partidos{a.seasons.length > 1 ? " de las temporadas en que ha estado (por los ascensos son más de 20)" : ""}. Pasa el ratón por el nombre de una métrica para ver su definición.
+          </p>
+        )}
+        {compare && (
+          <p className="text-[13px] text-spot-text">
+            Cada muestra tiene su puesto en la liga de su propio tramo: A, {refA.phrase}; B, {refB?.phrase}. En los gráficos, la liga es la temporada completa para las dos.
+          </p>
+        )}
+        {[refA, refB].some((r) => r?.status === "failed") && (
+          <p role="status" className="text-[13px] font-semibold text-bad">
+            No se han podido cargar los partidos de los demás clubes, así que faltan los puestos. Las cifras del Espanyol están completas; recarga la página para volver a intentarlo.
           </p>
         )}
       </section>
@@ -143,7 +165,7 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
       {!A || (compare && !B) ? (
         <p className="rounded-panel bg-panel p-6 text-[15px] text-slate">La muestra está vacía: elige al menos un partido.</p>
       ) : (
-        <LabContext.Provider value={{ compare, league, A, B, smallA: msA.length < SMALL_SAMPLE, smallB: msB.length < SMALL_SAMPLE }}>
+        <LabContext.Provider value={{ compare, league, refA, refB, A, B, smallA: msA.length < SMALL_SAMPLE, smallB: msB.length < SMALL_SAMPLE }}>
           {/* ── sticky strip: the sample in one line + the chapters ───── */}
           <div className="sticky z-30 -mx-4 flex flex-col gap-2 border-b border-chalk bg-board/95 px-4 py-2.5 backdrop-blur-md sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10"
             style={{ top: DOCKED_NAV_HEIGHT }}>
@@ -163,7 +185,9 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
             </nav>
           </div>
 
-          <ChapterHead chapter={chapter} ranked={!compare && msA.length >= SMALL_SAMPLE} reading={reading(chapter, A, B, league, msA.length < SMALL_SAMPLE)} compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : `${describeSample(lab, a)} · contra los ${league.clubs.length} clubes de La Liga`} of={league.clubs.length} />
+          <ChapterHead chapter={chapter} ranked={compare ? "el puesto de cada muestra en La Liga de su propio tramo" : msA.length >= SMALL_SAMPLE && refA.status === "ready" ? `su puesto entre los ${refA.of} clubes de La Liga, ${refA.phrase}` : null}
+            reading={reading(chapter, A, B, msA.length < SMALL_SAMPLE ? null : refA, msB.length < SMALL_SAMPLE ? null : refB)}
+            compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : `${describeSample(lab, a)} · contra La Liga ${refA.phrase}`} />
 
           <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
           {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
@@ -275,7 +299,8 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
 
 // ─── chapter head and templated reading ─────────────────────────────────────
 
-function ChapterHead({ chapter, reading, compareLine, ranked, of }: { chapter: Chapter; reading: string; compareLine: string; ranked: boolean; of: number }) {
+/** `ranked` says what the places in brackets of the reading are over; null when it has none. */
+function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapter; reading: string; compareLine: string; ranked: string | null }) {
   const c = CHAPTERS.find((x) => x.key === chapter)!;
   return (
     <div className="flex flex-col gap-2">
@@ -284,7 +309,7 @@ function ChapterHead({ chapter, reading, compareLine, ranked, of }: { chapter: C
       <p className="max-w-[80ch] rounded-row bg-white px-4 py-3 text-[16px] text-ink shadow-[var(--shadow-raised)]">
         {reading}
         <span className="mt-1 block text-[12px] text-slate">
-          {ranked && `Entre paréntesis, su puesto entre los ${of} clubes (1.º = el mejor, o el que más en un rasgo de estilo). `}
+          {ranked && `Entre paréntesis, ${ranked} (1.º = el mejor, o el que más en un rasgo de estilo). `}
           Lectura generada con plantilla, solo con cifras de esta pantalla (decisión Q6).
         </span>
       </p>
@@ -295,20 +320,21 @@ function ChapterHead({ chapter, reading, compareLine, ranked, of }: { chapter: C
 const v = (key: string, t: Totals) => METRIC[key].get(t);
 const f = (key: string, t: Totals) => fmt(METRIC[key].unit, v(key, t));
 
-function reading(chapter: Chapter, A: Totals, B: Totals | null, league: League, small: boolean): string {
+/** `refA` / `refB`: who each sample is ranked against; null below the sample floor. */
+function reading(chapter: Chapter, A: Totals, B: Totals | null, refA: Reference | null, refB: Reference | null): string {
   // Review of 16 Nov 2026: every figure carries its league position in
   // brackets ("45,7 % (16.º)"); none below the sample floor, as elsewhere.
-  const p = (key: string) => {
-    const r = small ? null : rank(METRIC[key], v(key, A), league);
-    return r === null ? "" : ` (${r.rank}.º)`;
+  const placed = (key: string, t: Totals, ref: Reference | null) => {
+    const r = ref && rank(METRIC[key], v(key, t), ref.clubs);
+    return `${f(key, t)}${r ? ` (${r.rank}.º)` : ""}`;
   };
-  const fr = (key: string) => `${f(key, A)}${p(key)}`;
+  const fr = (key: string) => placed(key, A, refA);
   const vs = (key: string) => {
     if (!B) return "";
     const a = v(key, A);
     const b = v(key, B);
     if (a === null || b === null) return "";
-    return `${METRIC[key].label}: ${f(key, A)} en A frente a ${f(key, B)} en B. `;
+    return `${METRIC[key].label}: ${placed(key, A, refA)} en A frente a ${placed(key, B, refB)} en B. `;
   };
   switch (chapter) {
     case "resumen": {
@@ -384,6 +410,7 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
           <SeasonPath a={msA} b={msB} />
         </Block>
         <ValueByAction />
+        <ValueByPlayType />
       </Band>
 
       <Band title="Cómo">

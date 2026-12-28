@@ -483,7 +483,7 @@ def top_ids(rows: list[dict[str, Any]], metric: str, limit: int) -> list[str]:
 def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
                index: dict[int, int]) -> dict[str, Any]:
     season_ids = sorted(set(top_ids(rows, "xt", PLAYER_TOP_SEQUENCES))
-                        | set(top_ids(rows, "vaep", PLAYER_TOP_SEQUENCES)))
+                        | set(top_ids(rows, "peak_p_score", PLAYER_TOP_SEQUENCES)))
     entries = match_sequences(
         db.fetch_player_sequence_rows(conn, team_id, season_ids),
         db.fetch_player_sequence_events(conn, team_id, season_ids),
@@ -500,10 +500,10 @@ def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
     return {
         "min_events": SEQUENCE_MIN_EVENTS,
         "top": PLAYER_TOP_SEQUENCES,
-        # [m, sequence_id, xt, vaep, ends_in_shot 0|1, passes] per chain.
+        # [m, sequence_id, xt, danger, ends_in_shot 0|1, passes] per chain.
         "index": [
             [index[int(row["match_id"])], row["sequence_id"],
-             r_value(row["xt"]), r_value(row["vaep"]),
+             r_value(row["xt"]), r_value(row["peak_p_score"]),
              1 if int(row["shot_count"] or 0) > 0 else 0,
              as_int(row["pass_count"])]
             for row in rows
