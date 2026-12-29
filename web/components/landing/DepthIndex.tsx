@@ -3,16 +3,16 @@
  * each one a step deeper than the last.
  *
  * Renders: a heading, one line saying what the order means, and five rows —
- * Temporada, Partido, Secuencia, Jugador, Método — each a whole-row link with
+ * Temporada, Partido, Jugador, Laboratorio, Método — each a whole-row link with
  * a number, a title, one line, and a small real thumbnail. A row whose page is
  * not built renders inert with "Pronto".
- * Props: `rows`, built by the page from real data (counts, the latest match's
- * shots and chain, the season's top scorer).
+ * Props: `rows`: `siteLevels` (lib/levels.ts) plus a thumbnail the page draws
+ * from real data (the latest match's shots, the top scorer, a lab comparison).
  * Data:  none of its own.
  *
  * The numbers are allowed here (the craft floor refuses decorative section
  * numbers) because the order carries information: it is the depth ladder
- * season → match → possession → player, the "escalera" of the landing brief.
+ * season → match → player → lab, the "escalera" of the landing brief.
  * Hover and keyboard focus step the row one tone darker, turn the title team
  * blue and slide in an arrow — the board's own material, no shadow, no border.
  */
@@ -23,12 +23,9 @@ import type { ReactNode } from "react";
 import { landing } from "@/lib/labels";
 
 import { Arrow } from "@/components/shell/Arrow";
+import type { ExitRow } from "@/components/shell/Exits";
 
-export interface IndexRow {
-  key: string;
-  title: string;
-  dek: string;
-  href: string | null;
+export interface IndexRow extends ExitRow {
   thumb: ReactNode;
 }
 
@@ -40,7 +37,9 @@ export function DepthIndex({ rows }: { rows: IndexRow[] }) {
       </h2>
       <p className="mt-1 px-1 text-[15px] text-slate">{landing.indexDek}</p>
 
-      <ol className="mt-5 flex flex-col gap-2">
+      {/* The rows share the height the reading beside them needs, so both
+          columns end level. */}
+      <ol className="mt-5 flex flex-1 flex-col gap-2">
         {rows.map((row, i) => {
           const body = (
             <>
@@ -64,9 +63,9 @@ export function DepthIndex({ rows }: { rows: IndexRow[] }) {
             </>
           );
           const cls =
-            "grid grid-cols-[36px_1fr_auto] items-center gap-3 rounded-row bg-panel px-4 py-4 sm:grid-cols-[44px_1fr_auto] sm:gap-4 sm:px-5";
+            "grid w-full grid-cols-[36px_1fr_auto] items-center gap-3 rounded-row bg-panel px-4 py-4 sm:grid-cols-[44px_1fr_auto] sm:gap-4 sm:px-5";
           return (
-            <li key={row.key}>
+            <li key={row.key} className="flex flex-1">
               {row.href ? (
                 <Link
                   href={row.href}

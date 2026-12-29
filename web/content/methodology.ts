@@ -61,6 +61,7 @@ export const methodology = {
     "También dónde fallan los modelos.",
   indexLabel: "Contenido de la página",
   index: [
+    ["mision", "La misión"],
     ["vaep", "VAEP"],
     ["xg", "xG"],
     ["xt", "xT"],
@@ -69,6 +70,30 @@ export const methodology = {
     ["datos", "Los datos"],
     ["limites", "Límites"],
   ] as const,
+
+  /** The author's own text (29 Dec 2026). The landing carries it in short. */
+  mission: {
+    heading: "Para qué existe esta página",
+    lead:
+      "En esta página, hecha por un perico para todos los pericos, intentamos entender cómo juega el RCD Espanyol " +
+      "a partir de los datos y del visionado de los partidos: qué hace bien, qué hace mal y el porqué de sus resultados.",
+    body: [
+      "La misión es abrir la plataforma a todos los aficionados del Espanyol, una de las aficiones más exigentes con " +
+        "su equipo, para que puedan dar un paso más en su seguimiento, tanto antes como después de cada partido. " +
+        "Queremos ayudarles a entender mejor el juego y a sacar conclusiones más allá de los 90 minutos y del " +
+        "resultado, que siendo aficionado, y más de este equipo, muchas veces cuesta disfrutar de manera racional.",
+      "Para ello enfocamos el análisis en los datos de eventos agregados de la temporada, el detalle de partidos y " +
+        "jugadores, y un laboratorio, el punto de valor de la plataforma, donde el aficionado explora él mismo los " +
+        "datos. Es un ente vivo que irá creciendo, pero ya permite analizar a fondo cualquier período de partidos " +
+        "del Espanyol, comparar períodos entre sí (por ejemplo, Manolo y Sarabia, o la primera vuelta y la segunda " +
+        "de 2025/2026) y buscar secuencias para entender cómo crea peligro el equipo.",
+      "La plataforma cuenta con datos de eventos desde la temporada 2025/2026, modelos propios de xG y VAEP, y la " +
+        "comparación de sus métricas con los 20 equipos de La Liga. Por ahora son métricas generales. Próximamente, " +
+        "a la par que descubrimos con datos el Espanyol de Sarabia, iremos creando las nuestras y definiendo la " +
+        "idiosincrasia de este equipo.",
+    ],
+    labLink: "Abrir el laboratorio",
+  },
 
   vaep: {
     heading: "VAEP: cuánto vale cada acción",
@@ -175,6 +200,9 @@ export const methodology = {
     body: (matches: string, events: string) => [
       `Los eventos son de Opta: ${events} acciones de ${matches} partidos de La Liga, cada una con su jugador, minuto y posición.`,
       "Una base de datos los guarda en tres capas: tal como llegan, ordenados en tablas y resumidos en las cifras que ves aquí. Todo se puede volver a calcular desde el origen.",
+      "Es una arquitectura medallion (bronce, plata y oro) sobre una base de datos relacional, pensada para escalar: " +
+        "una temporada o una competición nueva no cambian el esquema. Sobre ella se apoyan los modelos, las " +
+        "secuencias de posesión, las fases de juego y estas visualizaciones.",
     ],
     trainingCredit: "El VAEP se entrenó con un conjunto público de acciones que reúne partidos de cinco proveedores, sobre todo StatsBomb y Wyscout.",
     sourcesHeading: "Fuentes y lecturas",

@@ -210,6 +210,13 @@ re-run. Review `git diff --stat web/public/data`: new match files plus changed
 matches means a non-unique sort or a rebuilt `sequence_id` (expected after a
 sequences re-run).
 
+## 6b. The season reading
+
+`web/content/narratives.ts` holds the landing's text on the current season, with
+typed figures and `through` (the last matchday it covers). New matches make it
+stale. Do not rewrite the author's prose: list which figures changed and propose
+the new values.
+
 ## 7. Commit
 
 Propose the commit (message, files) and wait for approval. `web/public/data` is

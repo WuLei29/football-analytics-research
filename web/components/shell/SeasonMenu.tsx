@@ -2,7 +2,7 @@
 
 /**
  * SeasonMenu — the nav's season selector: the team pill and the seasons it
- * opens. The only JavaScript `PillNav` ships.
+ * opens.
  *
  * Renders: `shell/Dropdown` in its team tone, the current season as a marked
  * row (not a link: on a player page it would jump to the first of the squad)

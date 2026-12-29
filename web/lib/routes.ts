@@ -14,12 +14,17 @@
 
 export const routes = {
   home: () => "/",
-  /** The Laboratorio demo: landing, team analysis, comparison (md/DATA_LAB.md §8). */
-  labDemo: () => "/demo/laboratorio",
-  labDemoTeam: () => "/demo/laboratorio/equipo",
-  labDemoCompare: () => "/demo/laboratorio/comparar",
-  /** The sequence lab under review (md/SEQUENCE_LAB.md §7). */
-  sequencesDemo: () => "/demo/secuencias",
+  /**
+   * The Laboratorio and its tools (md/DATA_LAB.md §8). No season in the URL:
+   * the reader chooses the seasons inside. Under /demo until 29 Dec 2026.
+   */
+  lab: (team: string) => `/${team}/laboratorio`,
+  labTeam: (team: string) => `/${team}/laboratorio/equipo`,
+  /** `preset` opens one of the ready-made comparisons (`ComparisonKey`, lib/lab/data.ts). */
+  labCompare: (team: string, preset?: string) =>
+    `/${team}/laboratorio/comparar${preset ? `?comparar=${preset}` : ""}`,
+  /** Screen 04, the sequence lab (md/SEQUENCE_LAB.md). */
+  labSequences: (team: string) => `/${team}/laboratorio/secuencias`,
   /** The landing for a chosen season; `/` is the home season's. */
   landing: (team: string, season: string) => `/${team}/inicio/${season}`,
   /** Screen 01 — season overview. Phase 5a. */
@@ -42,10 +47,6 @@ export const routes = {
    */
   player: (team: string, season: string, playerId: number, query = "") =>
     `/${team}/jugador/${season}/${playerId}/${query}`,
-  /** Screen 04 — sequence laboratory. Phase 5b. */
-  sequences: (team: string, season: string) => `/${team}/secuencias/${season}`,
-  /** Screen 05 — match-group comparison. Phase 5b. */
-  compare: (team: string, season: string) => `/${team}/comparar/${season}`,
   /** What the metrics mean, and where the data comes from. */
   methodology: () => "/metodologia",
 } as const;
@@ -59,19 +60,21 @@ export interface NavItem {
   href: (team: string, season: string) => string;
   /** False until the page exists. Flip it in the PR that adds the page. */
   ready: boolean;
+  /** One page for every season: the nav's season menu then opens Temporada. */
+  seasonless?: true;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "season", label: "Temporada", href: routes.season, ready: true },
   { key: "matches", label: "Partidos", href: routes.matches, ready: true },
   { key: "squad", label: "Plantilla", href: routes.squad, ready: true },
-  { key: "sequences", label: "Secuencias", href: routes.sequences, ready: false },
-  { key: "compare", label: "Comparar", href: routes.compare, ready: false },
+  { key: "lab", label: "Laboratorio", href: routes.lab, ready: true, seasonless: true },
   {
     key: "methodology",
     label: "Metodología",
     href: () => routes.methodology(),
     ready: true,
+    seasonless: true,
   },
 ];
 

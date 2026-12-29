@@ -6,8 +6,7 @@
  *   2. the page's <h1>, two facts (table position and points; the
  *      xG-difference rank in team blue), the record line, and the data's
  *      status locked top-right;
- *   3. the five figures as raised cards, then the authored reading in its
- *      own full-width card;
+ *   3. the five figures as raised cards;
  *   4. the league table beside the light-blue spot panel, "partido a
  *      partido": the form strip and the trend chart, each on a white card;
  *   5. the team profile (24 percentile rows) and the player leaders;
@@ -18,13 +17,13 @@
  *
  * Structure agreed with the author on 24 Oct 2026 (`/impeccable shape`,
  * "reading first"): interpretation frames the charts (PRODUCT.md principle
- * 3), so the reading sits with the figures at the top instead of last. The
+ * 3). The reading itself moved to the landing on 29 Dec 2026 (the author). The
  * data and chart encodings are the handoff's; only the interface changed
  * (md/CHANGELOG.md, 24 Oct 2026). The fixtures block of the handoff stays absent:
  * no fixture data exists in silver (WEB_PLAN.md §9.4 decision B).
  *
  * Revised the same day after the author's review: figures raised and
- * separated, the reading on its own card, the dark panel replaced by the
+ * separated, the dark panel replaced by the
  * light-blue spot, green / amber / red for every verdict, and an interactive
  * trend chart in place of the two static rolling charts.
  */
@@ -39,9 +38,8 @@ import { SeasonTrend, type TrendRow } from "@/components/season/SeasonTrend";
 import { TeamProfile } from "@/components/season/TeamProfile";
 import { Arrow } from "@/components/shell/Arrow";
 import { BoardFooter } from "@/components/shell/BoardFooter";
-import { Exits, type ExitRow } from "@/components/shell/Exits";
+import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
-import { seasonReading } from "@/content/narratives";
 import {
   getLeagueTable,
   getManifest,
@@ -50,8 +48,10 @@ import {
   getSquad,
   getTeam,
 } from "@/lib/data/load";
+import { dataThrough } from "@/lib/data/status";
 import { longDate, num } from "@/lib/format";
 import { season as copy, landing, site } from "@/lib/labels";
+import { siteLevels } from "@/lib/levels";
 import { routes } from "@/lib/routes";
 
 /**
@@ -96,42 +96,15 @@ export default async function SeasonPage({ params }: PageProps) {
   const profileValues =
     table.profile.values.find((v) => v.team_id === team.team_id)?.metrics ?? {};
 
-  const reading = seasonReading(equipo, season);
   const { record } = overview;
   const played = overview.season.matches_played;
   const window = overview.rolling.window;
   const xgKpi = overview.kpis.find((k) => k.key === "xg_difference") ?? null;
-  const latest = overview.matches.at(-1) ?? null;
 
   const short = (slug: string) => slug.replace("-", "/");
 
-  const exits: ExitRow[] = [
-    {
-      key: "season",
-      title: landing.chapters.season.title,
-      dek: landing.chapters.season.dek(team.seasons.length),
-      href: routes.season(equipo, season),
-    },
-    {
-      key: "match",
-      title: landing.chapters.match.title,
-      dek: landing.chapters.match.dek,
-      href: played > 0 ? routes.matches(equipo, season) : null,
-    },
-    {
-      key: "sequence",
-      title: landing.chapters.sequence.title,
-      dek: landing.chapters.sequence.dek,
-      href: latest ? routes.match(equipo, latest.match_id) : null,
-    },
-    {
-      key: "player",
-      title: landing.chapters.player.title,
-      dek: landing.chapters.player.dek(squad?.players.length ?? 0),
-      href: squad ? routes.squad(equipo, season) : null,
-    },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
-  ];
+  const exits = siteLevels(team, season, squad);
+  const through = dataThrough(overview, seasonMeta);
 
   // The trend chart's rows: each match, with the rolling mean at its matchday
   // (null before the window fills). Joined here so the client island gets a
@@ -162,10 +135,7 @@ export default async function SeasonPage({ params }: PageProps) {
           {/* --- The heading ------------------------------------------------ */}
           <header className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start lg:justify-between lg:gap-10">
             <p className="text-[14px] text-slate lg:pt-3 lg:text-right">
-              {landing.status(
-                seasonMeta.last_matchday_loaded,
-                longDate(seasonMeta.through_match_date ?? overview.generated_at.slice(0, 10)),
-              )}
+              {landing.status(through.matchday, longDate(through.date))}
             </p>
             <div>
               <h1 className="text-[clamp(34px,3.9vw,58px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
@@ -206,43 +176,6 @@ export default async function SeasonPage({ params }: PageProps) {
             </h2>
             <KpiStrip kpis={overview.kpis} />
           </section>
-
-          {/* --- The reading, its own card at full width -------------------- */}
-          {reading && (
-            <section
-              aria-labelledby="lectura"
-              className="mt-6 grid gap-6 rounded-panel bg-panel p-6 sm:p-8 lg:mt-8 lg:grid-cols-[minmax(220px,1fr)_3fr] lg:gap-10 lg:p-10"
-            >
-              <div>
-                {/* A drawn quotation mark: the reading is the author's voice,
-                    the one block on the page that is not data. */}
-                <svg viewBox="0 0 48 40" width="44" height="37" aria-hidden="true" className="text-team">
-                  <path
-                    d="M6 34c0-12 4-20 14-26M28 34c0-12 4-20 14-26"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="9" cy="31" r="6" fill="currentColor" />
-                  <circle cx="31" cy="31" r="6" fill="currentColor" />
-                </svg>
-                <h2 id="lectura" className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">
-                  {copy.readingHeading}
-                </h2>
-                {reading.provenance && <p className="mt-2 text-[14px] text-slate">{reading.provenance}</p>}
-              </div>
-              <div className="gap-10 xl:columns-2">
-                {reading.paragraphs.map((paragraph, index) => (
-                  // Authored paragraphs have no id of their own; the index is
-                  // the identity here.
-                  <p key={index} className="mb-4 break-inside-avoid text-[17px] leading-[1.6] last:mb-0">
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </section>
-          )}
 
           {/* --- Table beside the spot panel -------------------------------- */}
           <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">

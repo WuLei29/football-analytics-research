@@ -47,7 +47,7 @@ import { MatchSequences } from "@/components/match/MatchSequences";
 import { MatchTotals } from "@/components/match/MatchTotals";
 import { SequenceLinkProvider } from "@/components/match/SequenceLink";
 import { BoardFooter } from "@/components/shell/BoardFooter";
-import { Exits, type ExitRow } from "@/components/shell/Exits";
+import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { Momentum } from "@/components/viz/Momentum";
 import { NetworkFlows } from "@/components/match/NetworkFlows";
@@ -59,7 +59,8 @@ import { rivalStyle } from "@/lib/clubs";
 import { getManifest, getMatch, getOverview, getSquad, getTeam } from "@/lib/data/load";
 import { sequenceEntry } from "@/lib/data/sequences";
 import { dec, longDate } from "@/lib/format";
-import { matchHover, matchPage as copy, landing, site, viz } from "@/lib/labels";
+import { matchHover, matchPage as copy, site, viz } from "@/lib/labels";
+import { siteLevels } from "@/lib/levels";
 import { routes } from "@/lib/routes";
 
 /** The rolling window the momentum chart smooths with, and its caption. */
@@ -182,33 +183,7 @@ export default async function MatchPage({ params }: PageProps) {
       ? `${header.home.goals_ht}–${header.away.goals_ht}`
       : null;
 
-  const exits: ExitRow[] = [
-    {
-      key: "season",
-      title: landing.chapters.season.title,
-      dek: landing.chapters.season.dek(team.seasons.length),
-      href: routes.season(equipo, season),
-    },
-    {
-      key: "match",
-      title: landing.chapters.match.title,
-      dek: landing.chapters.match.dek,
-      href: routes.matches(equipo, season),
-    },
-    {
-      key: "sequence",
-      title: landing.chapters.sequence.title,
-      dek: landing.chapters.sequence.dek,
-      href: `${routes.match(equipo, matchId)}#jugadas`,
-    },
-    {
-      key: "player",
-      title: landing.chapters.player.title,
-      dek: landing.chapters.player.dek(squad?.players.length ?? 0),
-      href: squad ? routes.squad(equipo, season) : null,
-    },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
-  ];
+  const exits = siteLevels(team, season, squad);
 
   return (
     <div className="pizarra" style={rivalStyle(opponent.color)}>

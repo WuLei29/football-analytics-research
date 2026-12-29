@@ -50,15 +50,20 @@ web/
       partido/[match_id]/       screen 02 — one match
       plantilla/[season]/       the squad tab: screen 03 on the first player
       jugador/[season]/[player_id]/  screen 03 — one player's season
+      laboratorio/              the Laboratorio: its front door, equipo/, comparar/
+                              and secuencias/ (screen 04)
     demo/page.tsx             "/demo" — the drawing primitives, with fake data
     demo/jugador/             screen 03 drawn from the fixture player
   content/
-    narratives.ts             the authored prose: season and match readings.
-                              The ONLY content not produced by the export
+    narratives.ts             the authored prose: season readings (landing) and
+                              match readings. Re-read the current season's
+                              after each matchday: its figures are typed
+    methodology.ts            the prose of /metodologia, mission included
   components/
-    shell/                    PillNav, Arrow, Exits (numbered exits),
+    shell/                    PillNav (+ SeasonMenu, SectionMenu), Arrow, Exits (numbered exits),
                               BoardFooter, Dropdown
-    landing/                  SeasonHighlight, DepthIndex, ChainPitch, Thumbs, XgStroke
+    landing/                  SeasonFigures, SeasonReading, DepthIndex, LabTeaser, ChainPitch,
+                              Thumbs, XgStroke
     season/                   screen 01: KpiStrip, LeagueTable, FormStrip,
                               SeasonTrend, TeamProfile (+ PercentileCard/Row),
                               PlayerLeaders
@@ -233,7 +238,7 @@ Next:
 | Phase | What |
 |---|---|
 | 5a | **built** — a fidelity pass against the design screenshots is still to do |
-| 5b | **player built** (16 Oct 2026); squad, sequence lab, comparison, methodology |
+| 5b | **player built** (16 Oct 2026); sequence lab, comparison (in the Laboratorio) and methodology built; the squad table is not |
 | 6 | Mobile collapse pass, share images, custom domain, Spanish copy review |
 
 Screen 03 reads `squad.json`, the one OPTIONAL file (`getSquad` returns

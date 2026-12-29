@@ -1,74 +1,109 @@
 /**
  * narratives.ts — the authored prose of the site.
  *
- * Renders into: the "Lectura de la temporada" block of screen 01 and the
- * "Lectura del partido" block of screen 02.
+ * Renders into: "Mi lectura de la temporada" on the landing (since 29 Dec
+ * 2026; it was on screen 01) and the reading of a match on screen 02.
  * Data:  NONE. This is the one file on the site whose content is written by
  *        hand rather than exported (`md/WEB_DATA.md` §3.7). The export ships
  *        numbers; a reading of a season is a judgement, and a judgement has
  *        to be written by someone.
  *
- * Format decision (`WEB_DATA.md` §14 item 4, open until now): plain TypeScript
- * modules, not MDX. The blocks are two or three paragraphs of prose with no
- * markup in them, MDX would add a compiler and a dependency to the build for
- * that, and this way a missing entry is a type error rather than a blank card.
+ * Format decision (`WEB_DATA.md` §14 item 4): plain TypeScript modules, not
+ * MDX. A paragraph is a list of parts so that a figure can carry a link to
+ * the page that shows it, and a wrong target is a type error.
  *
  * Rule for anything written here: **every number in the prose must exist in
- * the data files**. The paragraphs below were written against
- * `overview.json` and `league/{season}/table.json` as generated on
- * 10 Sep 2026. If a refresh moves a number, the prose is stale and has to be
- * re-read — which is why there is a `seasonReading` per season slug rather
- * than one paragraph for the club.
+ * the data files**. A season in progress goes stale with every matchday, so
+ * each reading says which one it was written after (`through`), on the page
+ * too. What the texts below rest on: `md/WEB_REVIEW_VF.md` §2.
  */
 
-/** One authored block: an eyebrow-and-paragraphs pair. */
+import type { ComparisonKey } from "@/lib/lab/data";
+
+/** Where a figure in the text leads: the page that shows it. */
+export type FactTarget =
+  | { page: "season" }
+  | { page: "matches" }
+  | { page: "match"; id: number }
+  | { page: "compare"; preset: ComparisonKey };
+
+export type ReadingPart = string | { text: string; to: FactTarget };
+
+export interface SeasonReading {
+  /** The last matchday the text knows about. */
+  through: number;
+  paragraphs: ReadingPart[][];
+}
+
+/** One authored block of plain paragraphs (a match). */
 export interface Narrative {
   paragraphs: string[];
-  /** Optional closing line in mono, e.g. what the reading is based on. */
+  /** Optional closing line, e.g. what the reading is based on. */
   provenance?: string;
 }
 
-/**
- * The reading of a season, keyed by `{team}/{season}`. A season with no entry
- * renders no block at all, which is the honest state for a season that has
- * barely started.
- */
-export const seasonReadings: Record<string, Narrative> = {
+const COACHES: FactTarget = { page: "compare", preset: "entrenadores" };
+const HALVES: FactTarget = { page: "compare", preset: "vueltas" };
+
+/** The reading of a season, keyed by `{team}/{season}`. A season with no
+ *  entry shows its figures and record alone. */
+export const seasonReadings: Record<string, SeasonReading> = {
   "espanyol/2025-26": {
+    through: 38,
     paragraphs: [
-      "Una temporada de supervivencia resuelta con solvencia. El Espanyol " +
-        "acabó undécimo con 46 puntos, doce victorias y dieciséis derrotas, y " +
-        "lo hizo sin la pelota: 41.7 % de posesión, el decimonoveno equipo de " +
-        "la categoría en ese apartado. La diferencia de xG, −8.3, dice que el " +
-        "resultado final estuvo en línea con el juego, no por encima.",
-      "El sello del equipo está en el balón parado y en los centros. Once de " +
-        "sus 43 goles llegaron a balón parado — un 25.6 % del total, quinto " +
-        "registro de la liga — y sus 21.2 centros por partido lo sitúan en el " +
-        "percentil 95. La contrapartida aparece en el juego aéreo defensivo, " +
-        "donde gana el 45.9 % de los duelos, y en una inclinación del campo " +
-        "del 43.9 %: cede terreno con naturalidad y ataca en pocas fases muy " +
-        "definidas.",
-      "La presión, con un PPDA de 15.3, es la de un equipo que espera antes " +
-        "de apretar. Es coherente con todo lo demás: recuperar en zona media, " +
-        "progresar rápido por fuera y buscar el área con centros y córners.",
+      [
+        "El Espanyol de Manolo González firmó uno de sus mejores arranques del siglo: llegó al parón navideño ",
+        { text: "5.º, con 33 puntos en 17 jornadas", to: { page: "season" } },
+        " (10 victorias, 3 empates y 4 derrotas). Eran unos siete puntos más de los que merecían sus ocasiones, según el xG.",
+      ],
+      [
+        "A partir de ahí, una segunda vuelta para olvidar. La ansiada victoria no llegó hasta ",
+        { text: "la jornada 36, el 13 de mayo", to: { page: "match", id: 995 } },
+        ": casi cinco meses y ",
+        { text: "18 partidos sin ganar, con 6 empates y 12 derrotas", to: { page: "matches" } },
+        ", de un equipo que se cayó futbolística y anímicamente. En ese tramo ",
+        { text: "nadie sumó menos en La Liga", to: HALVES },
+        ".",
+      ],
+      [
+        "Las dos victorias seguidas ante el Athletic y Osasuna, a falta de tres jornadas para el final, dieron " +
+          "la salvación en una temporada que, después de una primera vuelta fantástica, apuntaba a ser " +
+          "ilusionante y a objetivos más ambiciosos.",
+      ],
     ],
-    provenance:
-      "Escrito sobre los 38 partidos de liga de la temporada, con datos de " +
-      "eventos procesados en el repositorio.",
   },
   "espanyol/2026-27": {
+    through: 17,
     paragraphs: [
-      "Tres jornadas son tres jornadas: aquí no hay tendencia todavía, solo " +
-        "un punto de partida. Una victoria y dos derrotas, cinco goles a " +
-        "favor y cuatro en contra, y una diferencia de xG de −1.5 que pide " +
-        "prudencia con el 3–0 inicial ante el Levante.",
-      "Lo que sí se parece a la temporada anterior es la forma de competir: " +
-        "45.6 % de posesión y un PPDA de 16.3, es decir, un equipo que sigue " +
-        "sin necesitar el balón para hacer daño. Las medias móviles de esta " +
-        "página empiezan a dibujarse a partir del quinto partido.",
+      [
+        "El inicio con Manolo González ilusionó por el juego, con 7 puntos en cinco jornadas. A partir de la sexta " +
+          "el equipo se cayó: ",
+        { text: "un punto de quince", to: { page: "matches" } },
+        ". Entre los partidos que se escaparon en los últimos minutos, cuatro en diez jornadas, las sensaciones y la " +
+          "eliminación de la Copa, llegó su destitución.",
+      ],
+      [
+        "Después de ",
+        { text: "una gran victoria en la Cerámica", to: { page: "match", id: 2600 } },
+        " de la mano de Sergio García, Eder Sarabia asumió las riendas. El Espanyol lleva siete partidos sin perder, " +
+          "seis con él, y en ese tramo solo cinco equipos han sumado más. ",
+        { text: "1.67 puntos por partido", to: COACHES },
+        ", el doble que en las diez primeras jornadas; cuatro porterías a cero y ",
+        { text: "3 goles encajados, el que menos de La Liga", to: { page: "matches" } },
+        "; y solo ",
+        { text: "el 5.5 % de los minutos por detrás", to: COACHES },
+        ".",
+      ],
+      [
+        "Pero lo más importante es la mejoría en el juego: un Espanyol protagonista en casa y con más balón también " +
+          "fuera. Y la sensación de que pudieron ser más puntos, con los empates de ",
+        { text: "Alavés en el 94", to: { page: "match", id: 4818 } },
+        " y ",
+        { text: "Celta en el 84", to: { page: "match", id: 4832 } },
+        ". Contra todo pronóstico, el equipo ha adoptado rápido y bien la idea de Eder, y se espera que vaya a mejor " +
+          "en lo que queda de temporada. Veremos.",
+      ],
     ],
-    provenance:
-      "Escrito sobre los 3 partidos cargados de la temporada 2026/2027.",
   },
 };
 
@@ -80,7 +115,7 @@ export const seasonReadings: Record<string, Narrative> = {
  */
 export const matchReadings: Record<number, Narrative> = {};
 
-export function seasonReading(team: string, season: string): Narrative | null {
+export function seasonReading(team: string, season: string): SeasonReading | null {
   return seasonReadings[`${team}/${season}`] ?? null;
 }
 

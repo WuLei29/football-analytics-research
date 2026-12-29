@@ -2,14 +2,14 @@
  * Thumbs — the small real drawings in the landing's index rows.
  *
  * Renders: `ShotsThumb` (the latest match's Espanyol shots on a chalk pitch),
- * `ChainThumb` (one possession of that match as a stroke) and `FigureThumb`
- * (one number with its unit, for the player row).
+ * `CompareThumb` (four tracks of a lab comparison) and `FigureThumb` (one
+ * number with its unit, for the player row).
  * Props: the rows straight from the match file; the figure and its words.
- * Data:  `matches/{match_id}.json` -> `shots[]`, `sequences[].points`
- *        (md/WEB_DATA.md §7); `overview.json` -> `leaders` for the figure.
+ * Data:  `matches/{match_id}.json` -> `shots[]` (md/WEB_DATA.md §7);
+ *        `labTeaser`; `overview.json` -> `leaders` for the figure.
  *
- * Both pitches compose on `<Pitch>`, as every chart on the site does, with
- * the markings in `--color-chalk` so they sit quietly on a panel. At 112 px a
+ * The pitch composes on `<Pitch>`, as every chart on the site does, with
+ * its markings in `--color-chalk` so it sits quietly on a panel. At 112 px a
  * shot keeps only its position and whether it was a goal; size by xG would be
  * noise at this scale. `ownGoals` are the rival's, that count for Espanyol.
  */
@@ -57,21 +57,23 @@ export function ShotsThumb({
   );
 }
 
-export function ChainThumb({ points, title }: { points: [number, number][]; title: string }) {
-  const d = points
-    .map(([x, y], i) => {
-      const p = project("horizontal", x, y);
-      return `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-    })
-    .join(" ");
-  const end = points.length ? project("horizontal", ...points[points.length - 1]) : null;
+/** Two samples on a few tracks: a real comparison of the lab, without its figures. */
+export function CompareThumb({ rows, title }: { rows: { a: number; b: number }[]; title: string }) {
   return (
-    <div className={W}>
-      <Pitch title={title} lineColor="var(--color-chalk)">
-        <path d={d} fill="none" stroke="var(--color-team)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-        {end && <circle cx={end.x} cy={end.y} r={3.2} fill="var(--color-team)" />}
-      </Pitch>
-    </div>
+    <svg viewBox="0 0 112 60" role="img" className={`block h-auto ${W}`}>
+      <title>{title}</title>
+      {rows.map((r, i) => {
+        const y = 8 + i * 14.6;
+        const x = (v: number) => 6 + v;
+        return (
+          <g key={i}>
+            <line x1={6} x2={106} y1={y} y2={y} stroke="var(--color-chalk)" strokeWidth={3} strokeLinecap="round" />
+            <circle cx={x(r.b)} cy={y} r={4} fill="var(--color-sample-b)" />
+            <circle cx={x(r.a)} cy={y} r={4} fill="var(--color-team)" />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

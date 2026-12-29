@@ -22,12 +22,12 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 
 import { BoardFooter } from "@/components/shell/BoardFooter";
-import { Exits, type ExitRow } from "@/components/shell/Exits";
+import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { VizDefs } from "@/components/viz/VizDefs";
-import { getManifest, getOverview, getPlayer, getSquad, getTeam } from "@/lib/data/load";
-import { landing, player as copy } from "@/lib/labels";
-import { routes } from "@/lib/routes";
+import { getManifest, getPlayer, getSquad, getTeam } from "@/lib/data/load";
+import { player as copy } from "@/lib/labels";
+import { siteLevels } from "@/lib/levels";
 
 import { PlayerView } from "./PlayerView";
 
@@ -52,37 +52,9 @@ export async function PlayerRoute({
 }) {
   const manifest = await getManifest();
   const team = await getTeam(equipo);
-  const overview = await getOverview(equipo, season);
   const squad = await getSquad(equipo, season);
-  const latest = overview.matches.at(-1) ?? null;
 
-  const exits: ExitRow[] = [
-    {
-      key: "season",
-      title: landing.chapters.season.title,
-      dek: landing.chapters.season.dek(team.seasons.length),
-      href: routes.season(equipo, season),
-    },
-    {
-      key: "match",
-      title: landing.chapters.match.title,
-      dek: landing.chapters.match.dek,
-      href: overview.matches.length > 0 ? routes.matches(equipo, season) : null,
-    },
-    {
-      key: "sequence",
-      title: landing.chapters.sequence.title,
-      dek: landing.chapters.sequence.dek,
-      href: latest ? routes.match(equipo, latest.match_id) : null,
-    },
-    {
-      key: "player",
-      title: landing.chapters.player.title,
-      dek: landing.chapters.player.dek(squad?.players.length ?? 0),
-      href: squad ? routes.squad(equipo, season) : null,
-    },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
-  ];
+  const exits = siteLevels(team, season, squad);
 
   const file = playerId === null ? null : await getPlayer(equipo, season, playerId);
 

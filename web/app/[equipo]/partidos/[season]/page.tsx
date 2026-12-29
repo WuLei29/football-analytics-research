@@ -28,12 +28,14 @@ import { MatchShots } from "@/components/matches/MatchShots";
 import { ShotLegend } from "@/components/matches/ShotLegend";
 import { Arrow } from "@/components/shell/Arrow";
 import { BoardFooter } from "@/components/shell/BoardFooter";
-import { Exits, type ExitRow } from "@/components/shell/Exits";
+import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { getManifest, getMatch, getOverview, getSeason, getSquad, getTeam } from "@/lib/data/load";
+import { dataThrough } from "@/lib/data/status";
 import { dec, longDate, signed } from "@/lib/format";
 import { matchList as copy, landing, ownGoalLabel, season as seasonCopy, site } from "@/lib/labels";
 import { rivalStyle } from "@/lib/clubs";
+import { siteLevels } from "@/lib/levels";
 import { routes } from "@/lib/routes";
 
 const DISC = {
@@ -96,33 +98,8 @@ export default async function MatchListPage({ params }: PageProps) {
 
   const short = (slug: string) => slug.replace("-", "/");
 
-  const exits: ExitRow[] = [
-    {
-      key: "season",
-      title: landing.chapters.season.title,
-      dek: landing.chapters.season.dek(team.seasons.length),
-      href: routes.season(equipo, season),
-    },
-    {
-      key: "match",
-      title: landing.chapters.match.title,
-      dek: landing.chapters.match.dek,
-      href: routes.matches(equipo, season),
-    },
-    {
-      key: "sequence",
-      title: landing.chapters.sequence.title,
-      dek: landing.chapters.sequence.dek,
-      href: latest ? routes.match(equipo, latest.match_id) : null,
-    },
-    {
-      key: "player",
-      title: landing.chapters.player.title,
-      dek: landing.chapters.player.dek(squad?.players.length ?? 0),
-      href: squad ? routes.squad(equipo, season) : null,
-    },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
-  ];
+  const exits = siteLevels(team, season, squad);
+  const through = dataThrough(overview, seasonMeta);
 
   // "Espanyol 1–3 Elche", in home–away order, as a scoreboard reads.
   const scoreline =
@@ -141,10 +118,7 @@ export default async function MatchListPage({ params }: PageProps) {
           {/* --- The heading ------------------------------------------------ */}
           <header className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start lg:justify-between lg:gap-10">
             <p className="text-[14px] text-slate lg:pt-3 lg:text-right">
-              {landing.status(
-                seasonMeta.last_matchday_loaded,
-                longDate(seasonMeta.through_match_date ?? overview.generated_at.slice(0, 10)),
-              )}
+              {landing.status(through.matchday, longDate(through.date))}
             </p>
             <div>
               <h1 className="text-[clamp(34px,3.9vw,58px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">

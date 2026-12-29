@@ -32,17 +32,18 @@
  * sticks under the docked nav instead.
  *
  * Deviations, all deliberate for a layout demo: copy inline and in
- * `lib/lab/metrics.ts` instead of `lib/labels.ts`; no URL state; the
+ * `lib/lab/metrics.ts` instead of `lib/labels.ts`; the URL only opens a
+ * ready-made comparison (`?comparar=`), it does not follow the controls; the
  * game-state filter is not in the bar (decision Q5).
  */
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
 import {
-  CLUB, comparisonPresets, describeSample, leagueOf, openLab, PLAY_TYPES, presetOptions, presetSeasons, REGAIN_EDGES,
+  CLUB, COMPARISON_PARAM, comparisonPresets, describeSample, leagueOf, openLab, PLAY_TYPES, presetOptions, presetSeasons, REGAIN_EDGES,
   resolveSample, sampleOf, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
   type Lab, type LabMatch, type League, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/data";
@@ -118,6 +119,16 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
     setA(presets[i].a);
     setB(presets[i].b);
   };
+  // A link can choose the comparison (`routes.labCompare(team, "entrenadores")`,
+  // the landing). Read after mount: the page is static HTML, the same for all.
+  useEffect(() => {
+    const wanted = compare && new URLSearchParams(window.location.search).get(COMPARISON_PARAM);
+    const found = presets.find((p) => p.key === wanted);
+    if (found) {
+      setA(found.a);
+      setB(found.b);
+    }
+  }, [compare, presets]);
   const toPanel = () => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const summary = compare
     ? `A: ${describeSample(lab, a)} (${msA.length}) · B: ${describeSample(lab, b)} (${msB.length})`
@@ -126,7 +137,7 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <Link href={routes.labDemo()} className="self-start text-[14px] font-semibold text-team hover:underline">← Laboratorio</Link>
+        <Link href={routes.lab(team)} className="self-start text-[14px] font-semibold text-team hover:underline">← Laboratorio</Link>
         <h1 className="text-[40px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[52px]">{HEAD[mode].title}</h1>
         <p className="max-w-[64ch] text-[17px] text-slate">{HEAD[mode].dek}</p>
       </header>

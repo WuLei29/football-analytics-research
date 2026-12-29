@@ -1,7 +1,7 @@
 /**
  * Exits — the numbered exits at the foot of every Pizarra page except the
  * landing: the same five levels as the landing's depth index (Temporada →
- * Partido → Secuencia → Jugador → Método), with the page you are on marked.
+ * Partido → Jugador → Laboratorio → Método), with the page you are on marked.
  *
  * Renders: a heading and five tiles (stacked on a phone, five across at lg).
  * Each tile is a light team-ink number, an 18px title and one slate line. A
@@ -9,8 +9,7 @@
  * focus, turns its title blue and slides in the arrow; the current level is
  * on panel-deep with "Estás aquí" and `aria-current`; an unbuilt one is inert
  * with "Pronto".
- * Props: `rows` — the five levels, built by the page from real data (counts,
- *        the season's latest match); `current` — the key of this page's level.
+ * Props: `rows` — the five levels (`siteLevels`, lib/levels.ts); `current` — the key of this page's level.
  * Data:  none of its own.
  *
  * The numbers are allowed (the craft floor refuses decorative section

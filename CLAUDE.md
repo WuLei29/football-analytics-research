@@ -215,8 +215,8 @@ sql/
   seed/                           # formation_slot_positions, player_bio (date of birth + height, from Transfermarkt)
   fixes/                          # dated one-off data repairs
 web/                              # Next.js 16 static site — web/README.md, md/WEB_PLAN.md
-  app/                            #   Pizarra world (DESIGN.md): page.tsx = landing, [equipo]/{inicio,temporada,partidos,partido,plantilla,jugador}, demo/
-  components/landing/             #   landing blocks: SeasonHighlight, DepthIndex, ChainPitch, Thumbs, XgStroke
+  app/                            #   Pizarra world (DESIGN.md): page.tsx = landing, [equipo]/{inicio,temporada,partidos,partido,plantilla,jugador,laboratorio}, demo/
+  components/landing/             #   landing blocks: SeasonFigures, SeasonReading, DepthIndex, LabTeaser, ChainPitch, Thumbs, XgStroke
   components/matches/             #   match list blocks: MatchIndex (rows), MatchShots (static shot pitch)
   components/shell/               #   Pizarra shell: PillNav, Arrow, Exits, BoardFooter, Dropdown
   components/match/ player/ season/ sequences/  # page blocks (inventory: espanyol-viz-design §2)
@@ -405,10 +405,11 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   since 24 Oct 2026 (Pizarra) `components/match/MatchMap` (keyboard-reachable,
   labelled marks) + `SequenceLink` + `MatchSequences` (the spot panel).
   **`/metodologia` is built (22 Dec 2026)**: prose in
-  `web/content/methodology.ts`, figures from `model/vaep.json`; the lab demo's
+  `web/content/methodology.ts`, figures from `model/vaep.json`; the lab's
   VAEP blocks (0.7, 0.8, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
   (WEB_DATA §10b, `python -m src.export --only vaep`).
-  **The lab runs on real data (23 Dec 2026)**, still at `/demo/laboratorio`:
+  **The lab runs on real data (23 Dec 2026)**, at `/{team}/laboratorio` and in
+  the nav since 29 Dec 2026 (`equipo`, `comparar`, `secuencias` under it):
   `teams/{team}/lab.json` (WEB_DATA §10c, `--only lab`), definitions and which
   metrics are reliable enough to rank: `md/DATA_LAB.md` §9.
   Brief `web/design_handoff_espanyol_analytics/README-PLAYER.md`. Its percentile
@@ -427,5 +428,5 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
 
 ### Future Scope
 - Segunda Division (zero schema changes needed)
-- Screen 04, the sequence lab: demo at `/demo/secuencias`, awaiting the author's review; then its route, the nav, and a set-piece selector (`md/SEQUENCE_LAB.md` §7, §8). Screen 05, the comparison, still open
+- Screen 04, the sequence lab, is live at `/{team}/laboratorio/secuencias`; still to come, a set-piece selector (`md/SEQUENCE_LAB.md` §8). Screen 05, the comparison, is the lab's `comparar`
 - Sequence & phase clustering (unsupervised ML): proposal and roadmaps in `md/SEQUENCE_CLUSTERING.md`

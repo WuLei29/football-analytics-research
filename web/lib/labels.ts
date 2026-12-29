@@ -18,7 +18,7 @@ export const site = {
   /** Used in <title>, the masthead, and the Open Graph card. */
   name: "Espanyol Analytics",
   /** The one-line description under the title and in page metadata. */
-  tagline: "La temporada del RCD Espanyol, medida con datos de eventos.",
+  tagline: "Cómo juega el RCD Espanyol, qué hace bien, qué hace mal y por qué, con datos de cada partido.",
 } as const;
 
 /* --------------------------------------------------------------------------
@@ -26,13 +26,17 @@ export const site = {
  * ------------------------------------------------------------------------ */
 
 /**
- * The landing, `/`, in the Pizarra world (24 Oct 2026). Every sentence with a
- * number in it is built from the data, never typed: the headline states two
- * ranks side by side and leaves the judgement to the reader (and to
- * `content/narratives.ts`, which is where a judgement belongs).
+ * The landing, `/`, in the Pizarra world (24 Oct 2026). Since 29 Dec 2026 it
+ * opens with what the site is for, in the author's words, and the season's
+ * reading (`content/narratives.ts`). Every sentence here with a number in it
+ * is built from the data, never typed. `headline` and `xgLine` are the season
+ * page's h1.
  */
 export const landing = {
   navLabel: "Navegación principal",
+  /** The phone's menu button, to a screen reader, and its first row. */
+  sectionMenu: "Menú de secciones",
+  navHome: "Inicio",
   /** The nav's season pill, to a screen reader. */
   seasonMenu: (label: string) => `Temporada ${label}: cambiar de temporada`,
   /** "15º con 7 puntos." */
@@ -53,9 +57,24 @@ export const landing = {
     `${played} ${played === 1 ? "partido" : "partidos"} de la temporada ${label}: ` +
     `${won} ${won === 1 ? "victoria" : "victorias"}, ${drawn} ${drawn === 1 ? "empate" : "empates"} ` +
     `y ${lost} ${lost === 1 ? "derrota" : "derrotas"}; ${gf} goles a favor y ${ga} en contra.`,
+  /** The landing's h1: the second part in team blue. */
+  h1: ["Entender al Espanyol,", "más allá del resultado."],
+  lead:
+    "Una página hecha por un perico para todos los pericos: cómo juega el equipo, qué hace bien, qué hace mal " +
+    "y el porqué de sus resultados.",
+  ctaLab: "Explorar el laboratorio",
+  ctaMission: "Por qué esta página",
+  readingHeading: (label: string) => `Mi lectura de la temporada ${label}`,
+  readingThrough: (matchday: number) => `Escrita después de la jornada ${matchday}.`,
+
+  figuresHeading: (label: string) => `La temporada ${label} en cifras`,
+  /** "5 victorias, 6 empates y 6 derrotas · 19 goles a favor y 17 en contra" */
+  recordShort: (won: number, drawn: number, lost: number, gf: number, ga: number) =>
+    `${won} ${won === 1 ? "victoria" : "victorias"}, ${drawn} ${drawn === 1 ? "empate" : "empates"} ` +
+    `y ${lost} ${lost === 1 ? "derrota" : "derrotas"} · ${gf} goles a favor y ${ga} en contra`,
+  figurePosition: "posición",
   figurePoints: "puntos",
   figureXg: "diferencia de xG",
-  figurePossession: "posesión",
   rankOf: (rank: number, of: number) => `${rank}º de ${of}`,
   trendCaption: "xG a favor menos xG en contra, partido a partido",
   trendTitle: (n: number) =>
@@ -70,21 +89,48 @@ export const landing = {
   previousSeasonNote: (label: string) => `La nueva temporada aún no ha empezado: esto es ${label}.`,
 
   indexHeading: "Cada nivel abre el siguiente",
-  indexDek: "De la tabla al partido, del partido a la posesión, de la posesión al jugador.",
+  indexDek: "De la temporada al partido, del partido al jugador y, en el laboratorio, a tus propias preguntas.",
   soon: "Pronto",
   /** The current level in the numbered exits at the foot of a page. */
   exitsCurrent: "Estás aquí",
   chapters: {
     season: { title: "Temporada", dek: (seasons: number) => `Tabla, forma, xG y xT · ${seasons} temporadas` },
     match: { title: "Partido", dek: "Todos los partidos, con mapa de tiros y momentum" },
-    sequence: { title: "Secuencia", dek: "Cada posesión, acción por acción" },
     player: { title: "Jugador", dek: (n: number) => `${n} jugadores · percentiles por rol` },
+    lab: { title: "Laboratorio", dek: "Elige los partidos, compara y busca jugadas" },
     method: { title: "Método", dek: "Cómo se calcula cada métrica" },
   },
   /** Thumbnail descriptions, for screen readers. */
   thumbSeason: "Diferencia de xG por partido",
   thumbMatch: "Tiros del último partido",
-  thumbSequence: "Una posesión del último partido",
+  thumbLab: "Dos muestras comparadas en cuatro métricas",
+
+  /** The spot panel: the Laboratorio, working. */
+  lab: {
+    heading: "El laboratorio: los datos, en tus manos",
+    lead:
+      "Aquí no lees una conclusión, la buscas tú. Elige un tramo de partidos y mira qué ha cambiado. " +
+      "Irá creciendo; esto ya se puede hacer:",
+    tools: {
+      team: { title: "Analizar un período", dek: "Los partidos que elijas, frente a los demás clubes de La Liga" },
+      compare: { title: "Comparar dos períodos", dek: "Un entrenador y otro, una vuelta y la siguiente" },
+      sequences: { title: "Buscar jugadas", dek: "Dibuja un camino en el campo y mira cuándo lo hace el equipo" },
+    },
+    switchLabel: "Comparación",
+    presets: {
+      entrenadores: "Sarabia y Manolo",
+      vueltas: "Primera y segunda vuelta 2025/26",
+      campo: "En casa y fuera",
+    } as Record<string, string>,
+    /** Lab names too short for someone who has not opened it yet. */
+    rowLabels: { xgd_pm: "Diferencia de xG por partido" } as Record<string, string>,
+    matches: (n: number) => `${n} ${n === 1 ? "partido" : "partidos"}`,
+    difference: "Diferencia de A respecto a B:",
+    key:
+      "A la derecha, la diferencia: verde si A mejora, rojo si empeora, gris si es un rasgo de estilo. " +
+      "La banda va del club más bajo al más alto de La Liga; la raya es la media.",
+    openComparison: "Abrir esta comparación",
+  },
 
   latestHeading: "El último partido, tiro a tiro",
   latestMeta: (matchday: number, date: string) => `Jornada ${matchday} · ${date}`,
@@ -105,17 +151,14 @@ export const landing = {
   openMatch: "Ver el partido completo",
 
   authorHeading: "Quién está detrás",
-  /** Two paragraphs: the data platform first, then what is built on it. */
+  /** The mission in short; the whole text is the methodology's first section. */
   authorBody: [
-    "Este sitio es la última pieza de una plataforma de datos construida de principio a fin. " +
-      "Su base es una base de datos relacional diseñada con arquitectura medallion, en tres capas: " +
-      "bronce, con los datos de eventos de Opta tal como llegan; plata, un modelo relacional " +
-      "normalizado; y oro, agregados que se recalculan para crear la capa analítica " +
-      "en cualquier momento.",
-    "El modelo está pensado para escalar: una temporada o una " +
-      "competición nueva no cambian el esquema. Sobre esa base se apoyan los modelos propios de " +
-      "xG, xT y VAEP, las secuencias de posesión, las fases de juego y estas visualizaciones.",
+    "La misión es abrir la plataforma a todos los aficionados del Espanyol, una de las aficiones más exigentes " +
+      "con su equipo, para que puedan dar un paso más en su seguimiento, antes y después de cada partido.",
+    "Los datos son de eventos, desde la temporada 2025/2026. Los modelos de xG y VAEP son propios, y también " +
+      "la base de datos, las secuencias y estas visualizaciones.",
   ],
+  missionLink: "Leer la misión completa",
   repoLink: "El código, en GitHub",
 } as const;
 
@@ -707,7 +750,6 @@ export const season = {
   figuresHeading: "Las cifras de la temporada",
   /** Under a figure: "1.0 por partido". */
   rankOf: (rank: number, of: number) => `${rank}º de ${of}`,
-  readingHeading: "La lectura",
   spotHeading: "Partido a partido",
   spotDek: "Cada resultado con su xG, y debajo la tendencia: partido a partido y en media móvil.",
   formHeadingN: (n: number) => (n === 1 ? "El primer partido" : `Los últimos ${n}`),
@@ -1470,6 +1512,7 @@ const BOARD_LANES = ["banda derecha", "centro", "banda izquierda"];
 
 export const sequenceLab = {
   title: "Laboratorio de secuencias",
+  back: "← Laboratorio",
   heading: { plain: "Dibuja una jugada, ", accent: "mira cuántas veces la hace" },
   dek:
     "Marca zonas en la pizarra, en orden, y di qué pasa en cada una. Debajo salen " +

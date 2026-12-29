@@ -8,28 +8,30 @@ web
 
 ## Users
 
-- **Primary: football-data peers.** Club analysts, data scouts, recruitment and
-  analytics hiring managers, and the analytics community on LinkedIn. They arrive
-  from a shared link, usually on a phone or a laptop between other things, and
-  judge in a few seconds whether the work has depth and rigour. The Espanyol
-  content is the proof of the author's skill.
-- **Secondary: informed Espanyol fans.** They want to understand their team's
-  season, a match or a player. The site must stay readable for them without
-  dumbing down for the primary reader.
+- **Primary: Espanyol fans** (since 29 Dec 2026, the author's mission text).
+  They want to go one step further in following their team, before and after a
+  match, and to draw conclusions beyond the 90 minutes and the result.
+- **Secondary: football-data peers.** Club analysts, scouts, hiring managers and
+  the analytics community on LinkedIn. They arrive from a shared link and judge
+  in a few seconds whether the work has depth and rigour. The site must stay
+  rigorous for them while it speaks to the fan.
 
 ## Product Purpose
 
-A public, Spanish-language portfolio site that analyses RCD Espanyol's La Liga
-seasons (2025/26 onwards) from raw Opta event data. Success means a peer leaves
-convinced the author can build the full chain (ingestion, models, analysis,
-presentation), and a fan leaves understanding something about the team they did
-not see in a box score.
+A public, Spanish-language site, made "por un perico para todos los pericos", to
+understand from data and match viewing how RCD Espanyol play, what they do well,
+what they do badly and why they get their results (La Liga, 2025/26 onwards).
+Success means a fan leaves understanding something they did not see in the
+result, or finds it themselves in the Laboratorio, and a peer leaves convinced
+the author can build the full chain. The full mission text is on `/metodologia`.
 
 ## Positioning
 
 One step further than FBref / Sofascore-style stat pages, for one club in depth:
 
-- **Own models.** xG, xT, VAEP, possession sequences and phases of play are built
+- **The Laboratorio, the value point.** The fan explores the data: any stretch
+  of matches, two stretches compared, and the sequences. It grows over time.
+- **Own models.** xG, VAEP, possession sequences and phases of play are built
   by the author from raw events, not copied from a provider.
 - **Extra layers of analysis.** Detailed shot maps, reception maps, progression,
   defensive actions, pass networks, sequence traces, with every map mark linked to
@@ -47,7 +49,8 @@ One step further than FBref / Sofascore-style stat pages, for one club in depth:
 - Routes: landing `/`; season `/{equipo}/temporada/{season}`; match list
   `/{equipo}/partidos/{season}`; match `/{equipo}/partido/{match_id}`; squad
   `/{equipo}/plantilla/{season}`; player `/{equipo}/jugador/{season}/{player_id}`;
-  `/demo` fixtures.
+  the Laboratorio `/{equipo}/laboratorio` with `/equipo`, `/comparar` and
+  `/secuencias` under it; `/metodologia`; `/demo` fixtures.
 - Most traffic arrives from a LinkedIn link: share metadata and the first
   viewport matter.
 - The author learns by reading the frontend code: components carry explanatory
@@ -66,8 +69,6 @@ One step further than FBref / Sofascore-style stat pages, for one club in depth:
 - Metric definitions come from the `football-metrics` skill; chart marks and
   encodings from `espanyol-viz-design`. A redesign changes the interface, not the
   data shown.
-- Undecided: the sequence lab (screen 04), comparison (screen 05) and a
-  methodology page are planned, not built.
 
 ## Brand Commitments
 
@@ -95,7 +96,7 @@ One step further than FBref / Sofascore-style stat pages, for one club in depth:
 2. Every number is explainable: a definition or the path to it is one step away.
 3. Interpretation over inventory: a written reading frames the charts.
 4. Honest provenance: unofficial, source credited, author named.
-5. Readable by an informed fan without diluting it for the analyst.
+5. Written for the fan, without diluting it for the analyst.
 
 ## Accessibility & Inclusion
 

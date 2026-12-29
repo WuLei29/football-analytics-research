@@ -4,10 +4,10 @@
  * Renders: the title, a line on what the lab is, and a card per tool, each
  * with a small drawing of what it shows, what it answers, what you choose
  * and a way in: "Análisis de un equipo" (one sample against La Liga),
- * "Comparar dos muestras" (A against B), and "Laboratorio de secuencias",
- * which is not built and is shown inert with "Próximamente" so the landing
- * already has the shape it will grow into; under them, the VAEP strip.
- * Props: `model`, for the strip.
+ * "Comparar dos muestras" (A against B), and "Laboratorio de secuencias"
+ * (draw a play, see who does it; linked since 29 Dec 2026); under them, the
+ * VAEP strip.
+ * Props: `team` (slug), `model` for the strip.
  * Data:  `model/vaep.json` (WEB_DATA §10b), real.
  *
  * Why a landing (author's review of 13 Nov 2026): the first demo put both
@@ -32,7 +32,7 @@ interface Tool {
   question: string;
   text: string;
   choices: string[];
-  href: string | null;
+  href: (team: string) => string;
   cta: string;
   art: ReactNode;
 }
@@ -81,8 +81,8 @@ function SequenceArt() {
   const pts = chain.map(([x, y]) => project("horizontal", x, y));
   return (
     <Pitch title="" lineColor="var(--color-ink)" lineOpacity={0.3}>
-      <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--color-slate)" strokeWidth="0.8" strokeDasharray="1.6 1.4" />
-      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 2.4 : 1.6} fill={i === pts.length - 1 ? "var(--color-slate)" : "#fff"} stroke="var(--color-slate)" strokeWidth="0.6" />)}
+      <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--color-team)" strokeWidth="0.8" />
+      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 2.4 : 1.6} fill={i === pts.length - 1 ? "var(--color-team)" : "#fff"} stroke="var(--color-team)" strokeWidth="0.6" />)}
     </Pitch>
   );
 }
@@ -94,7 +94,7 @@ const TOOLS: Tool[] = [
     question: "¿Cómo juega y cómo le va, comparado con La Liga?",
     text: "Elige una o varias temporadas y qué partidos leer. Cada cifra se pone frente a los demás clubes: puesto en la liga y escudos en los mapas.",
     choices: ["Temporadas (una o varias)", "Toda la muestra, una vuelta o los últimos partidos", "En casa o fuera", "Partido a partido"],
-    href: routes.labDemoTeam(),
+    href: routes.labTeam,
     cta: "Analizar el Espanyol",
     art: <TeamArt />,
   },
@@ -104,18 +104,18 @@ const TOOLS: Tool[] = [
     question: "¿Qué ha cambiado de un tramo a otro?",
     text: "Dos muestras del mismo equipo frente a frente, con los mismos controles para cada una. Las diferencias más grandes salen primero.",
     choices: ["Primera y segunda vuelta", "En casa y fuera", "Una temporada y otra"],
-    href: routes.labDemoCompare(),
+    href: (team) => routes.labCompare(team),
     cta: "Comparar",
     art: <CompareArt />,
   },
   {
     key: "sequences",
     title: "Laboratorio de secuencias",
-    question: "¿Cómo son sus jugadas, de principio a fin?",
-    text: "Las posesiones de la muestra, filtradas por cómo empiezan, por dónde pasan y cómo acaban, abiertas acción por acción.",
-    choices: ["Tipo de jugada", "Zona de inicio y de final", "Jugadores que intervienen"],
-    href: null,
-    cta: "Próximamente",
+    question: "¿Cuántas veces hace esta jugada, y cómo acaba?",
+    text: "Dibuja un camino en la pizarra y salen las jugadas del Espanyol que lo siguen, acción por acción, y cuánto lo hace cada club de La Liga.",
+    choices: ["Zonas, en orden", "Tipo de jugada", "Jugadores que intervienen"],
+    href: routes.labSequences,
+    cta: "Dibujar una jugada",
     art: <SequenceArt />,
   },
 ];
@@ -153,7 +153,7 @@ function ModelStrip({ model }: { model: VaepModel }) {
   );
 }
 
-export function LabLanding({ model }: { model: VaepModel }) {
+export function LabLanding({ team, model }: { team: string; model: VaepModel }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
@@ -167,32 +167,25 @@ export function LabLanding({ model }: { model: VaepModel }) {
         {TOOLS.map((t) => {
           const body = (
             <>
-              <div aria-hidden="true" className={`rounded-row p-4 ${t.href ? "bg-white" : "bg-white/60 opacity-70"}`}>{t.art}</div>
+              <div aria-hidden="true" className="rounded-row bg-white p-4">{t.art}</div>
               <div className="flex flex-1 flex-col gap-2">
-                <span className="flex items-center gap-2">
-                  <h2 className="text-[22px] font-semibold text-ink">{t.title}</h2>
-                  {!t.href && <span className="rounded-pill bg-panel-deep px-2.5 py-0.5 text-[12px] font-semibold text-slate">Próximamente</span>}
-                </span>
+                <h2 className="text-[22px] font-semibold text-ink">{t.title}</h2>
                 <p className="text-[15px] font-medium text-ink">{t.question}</p>
                 <p className="text-[14px] text-slate">{t.text}</p>
                 <ul className="mt-1 flex flex-wrap gap-1.5">
                   {t.choices.map((c) => <li key={c} className="rounded-pill bg-white px-2.5 py-1 text-[12px] text-slate">{c}</li>)}
                 </ul>
               </div>
-              <span className={`mt-2 self-start rounded-pill px-4 py-2 text-[14px] font-semibold ${t.href ? "bg-team text-white group-hover:bg-team-deep" : "bg-panel-deep text-slate"}`}>
-                {t.cta}{t.href ? " →" : ""}
+              <span className="mt-2 self-start rounded-pill bg-team px-4 py-2 text-[14px] font-semibold text-white group-hover:bg-team-deep">
+                {t.cta} →
               </span>
             </>
           );
           return (
             <li key={t.key} className="flex">
-              {t.href ? (
-                <Link href={t.href} className="group flex w-full flex-col gap-4 rounded-panel bg-panel p-5 transition-shadow hover:shadow-[var(--shadow-raised)] focus-visible:ring-2 focus-visible:ring-team sm:p-6">
-                  {body}
-                </Link>
-              ) : (
-                <div className="flex w-full flex-col gap-4 rounded-panel bg-panel p-5 sm:p-6" aria-disabled="true">{body}</div>
-              )}
+              <Link href={t.href(team)} className="group flex w-full flex-col gap-4 rounded-panel bg-panel p-5 transition-shadow hover:shadow-[var(--shadow-raised)] focus-visible:ring-2 focus-visible:ring-team sm:p-6">
+                {body}
+              </Link>
             </li>
           );
         })}

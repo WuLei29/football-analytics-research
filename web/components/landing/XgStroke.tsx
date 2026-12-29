@@ -6,7 +6,7 @@
  * Straight segments, not a curve: there is nothing between two matches to
  * interpolate.
  * Props: `values` (oldest first), `title` for screen readers, `size`
- * ("lead" in the season panel, "thumb" in the index), `ink` (the stroke
+ * ("wide" in the figures card, "lead" elsewhere, "thumb" in the index), `ink` (the stroke
  * colour token).
  * Data:  `overview.json` -> `matches[].xg_for - xg_against` (md/WEB_DATA.md
  *        §6). Not the `rolling` series: that starts at matchday 5, and early
@@ -26,6 +26,7 @@ import { divergingAreaPath } from "@/lib/viz/scale";
  */
 const SIZES = {
   lead: { w: 220, h: 64, stroke: 2, dot: 4 },
+  wide: { w: 420, h: 96, stroke: 2.5, dot: 5 },
   thumb: { w: 112, h: 32, stroke: 1.5, dot: 2.75 },
 } as const;
 

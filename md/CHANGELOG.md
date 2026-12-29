@@ -10,6 +10,37 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 29 Dec 2026 — The landing says what the site is for, and shows the lab
+
+The author's mission text sets a new focus: fans first, the Laboratorio as the
+value point. No data or export change.
+
+- **Landing order**: purpose (the h1) and the way into the lab, beside the season
+  in numbers (`SeasonFigures`); the author's reading beside the depth index; the Laboratorio on the spot,
+  already comparing (`LabTeaser`); the latest match, now on a normal panel; the
+  mission in short and the author. `SeasonHighlight` is gone (`SeasonReading`).
+- **The reading moved** from the season page. Both texts rewritten and checked
+  against `lab-matches.json`; their figures link to the page that shows them.
+  Corrected on the way, 2025/26: 18 matches without a win (0-6-12, J18 to J35),
+  142 days, not "más de 5 meses"; first win J36, 13 May.
+- **Five levels**: Temporada, Partido, Jugador, Laboratorio, Método, from one
+  place (`lib/levels.ts`) instead of five copies.
+- **The lab leaves `/demo`**: `/{equipo}/laboratorio`, with `/equipo`, `/comparar`
+  and `/secuencias` (the sequence lab), and "Laboratorio" in the nav. The old
+  addresses are gone, with no redirect. `/comparar?comparar=vueltas|campo|temporadas|entrenadores`
+  opens a ready comparison.
+- **Phone menu** (`shell/SectionMenu`): under 840px the bar gains a menu button
+  with Inicio and the five sections; before, it had only the name and the season.
+- **`/metodologia#mision`**: the author's text, first section. The
+  medallion paragraph of the landing moved to its data section.
+- **Status line**: landing, season page and match list print the club's own last
+  matchday (J17), not the league's (J23, a match brought forward):
+  `lib/data/status.ts`.
+- **2025/26 text**: the start was worth 26.3 expected points for its 33 (author's
+  go-ahead to say it).
+
+---
+
 ## 28 Dec 2026 — Own goals: no shot and no goal for the scorer, in gold and on the site
 
 An own goal counts for the team that benefits and is not a shot for anyone. Gold

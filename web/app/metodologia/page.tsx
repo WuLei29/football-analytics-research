@@ -4,12 +4,13 @@
  *
  * Renders, top to bottom:
  *   1. the pill nav, the <h1> and an index of the page's sections;
- *   2. VAEP, the longest section because it is the author's own model: the
+ *   2. the mission, the author's text on what the site is for;
+ *   3. VAEP, the longest section because it is the author's own model: the
  *      idea, one real move scored action by action (the page's one spot
  *      panel), what is own work, the failed first model, the tests, the
  *      20-club check and its limits;
- *   3. xG, xT, possessions and plays, comparisons, data and sources, limits;
- *   4. the numbered exits and the footer.
+ *   4. xG, xT, possessions and plays, comparisons, data and sources, limits;
+ *   5. the numbered exits and the footer.
  * Data:  `manifest.json` and `model/vaep.json` (md/WEB_DATA.md §4, §10b). The
  *        prose is `content/methodology.ts`; every measured figure comes from
  *        the file, so a refresh cannot leave the page quoting an old one.
@@ -21,15 +22,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Arrow } from "@/components/shell/Arrow";
 import { BoardFooter } from "@/components/shell/BoardFooter";
-import { Exits, type ExitRow } from "@/components/shell/Exits";
+import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { ClubScatter } from "@/components/viz/ClubScatter";
 import { VizDefs } from "@/components/viz/VizDefs";
 import { methodology as copy } from "@/content/methodology";
 import { getHomeSeason, getManifest, getSquad, getTeam, getVaepModel } from "@/lib/data/load";
 import { dec, num, signed } from "@/lib/format";
-import { landing, PLAY_TYPE_ORDER, sequenceKind, sequencePhase } from "@/lib/labels";
+import { PLAY_TYPE_ORDER, sequenceKind, sequencePhase } from "@/lib/labels";
+import { siteLevels } from "@/lib/levels";
 import { routes } from "@/lib/routes";
 
 import { Anatomy } from "./Anatomy";
@@ -48,13 +51,7 @@ export default async function MethodologyPage() {
   const v = copy.vaep;
   const seasonName = (slug: string) => slug.replace("-", "/");
 
-  const exits: ExitRow[] = [
-    { key: "season", title: landing.chapters.season.title, dek: landing.chapters.season.dek(team.seasons.length), href: routes.season(team.slug, season) },
-    { key: "match", title: landing.chapters.match.title, dek: landing.chapters.match.dek, href: routes.matches(team.slug, season) },
-    { key: "sequence", title: landing.chapters.sequence.title, dek: landing.chapters.sequence.dek, href: null },
-    { key: "player", title: landing.chapters.player.title, dek: landing.chapters.player.dek(squad?.players.length ?? 0), href: squad ? routes.squad(team.slug, season) : null },
-    { key: "method", title: landing.chapters.method.title, dek: landing.chapters.method.dek, href: routes.methodology() },
-  ];
+  const exits = siteLevels(team, season, squad);
 
   const facts: [string, string][] = [
     [num(training.matches), v.ownFacts.matches],
@@ -90,6 +87,18 @@ export default async function MethodologyPage() {
             ))}
           </ul>
         </nav>
+
+        <Section id="mision" heading={copy.mission.heading}>
+          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-12">
+            <div className="flex flex-col items-start gap-6">
+              <p className="max-w-[44ch] text-[20px] leading-[1.45] text-ink">{copy.mission.lead}</p>
+              <Link href={routes.lab(team.slug)} className="rounded-full bg-team px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-team-deep">
+                {copy.mission.labLink} <Arrow className="ml-1" />
+              </Link>
+            </div>
+            <Prose paragraphs={copy.mission.body} />
+          </div>
+        </Section>
 
         <Section id="vaep" heading={v.heading}>
           <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">

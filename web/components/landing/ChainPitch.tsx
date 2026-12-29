@@ -4,7 +4,7 @@
  * ChainPitch — the landing's signature: the latest match's shots on the
  * light-blue spot panel, where each Espanyol shot draws the possession that created it.
  *
- * Renders: a horizontal pitch on `--color-spot` with every shot of the match
+ * Renders: a horizontal pitch with every shot of the match
  * (Espanyol in `--color-team`, shooting right; the rival in `--color-rival`,
  * shooting left), the selected shot's possession drawn
  * over it as one round-capped stroke, and a caption under the pitch saying
@@ -34,10 +34,11 @@
  *   - It owns its <svg> and draws `PitchLines` itself, like `ShotMap`, because
  *     the shots are focusable buttons: `<Pitch>` sets `role="img"`, which hides
  *     its children from assistive technology. Here the svg is a `group`.
- *   - Colours are the Pizarra inks on the spot panel (team, rival, ink for
+ *   - Colours are the Pizarra inks on a panel (team, rival, ink for
  *     the selected outline and focus ring), not the handoff's blue and
  *     grey-brown. Until 24 Oct 2026 this was a dark "night" panel with lit
- *     inks; the author found it too heavy (DESIGN.md).
+ *     inks; the author found it too heavy (DESIGN.md). It was on the
+ *     spot until 29 Dec 2026, when `LabTeaser` took it.
  *   - Shot size and the three fills are `ShotMap`'s encoding (area = xG;
  *     solid goal, half on target, hollow off), so the two maps read alike.
  */
@@ -168,7 +169,7 @@ export function ChainPitch({
         aria-label={landing.latestHeading}
         className={o === "vertical" ? "mx-auto block max-w-[340px]" : "block"}
       >
-        <PitchLines orientation={o} color="var(--color-spot-line)" />
+        <PitchLines orientation={o} color="var(--color-chalk)" />
 
         {/* The rival's shots: context, not controls. */}
         <g aria-label={landing.rivalShotsLabel(abbr.rival, theirs.length)} role="img">
@@ -318,7 +319,7 @@ export function ChainPitch({
             <p className="text-[17px] font-semibold text-ink">
               {own ? ownLabel(own) : selected && landing.chainCaption(selected.minute, selected.name, dec(selected.xg, 2), shotOutcome(selected.outcome))}
             </p>
-            <p className="text-[14px] text-spot-text">
+            <p className="text-[14px] text-slate">
               {chain
                 ? landing.chainDetail(chain.events, chain.passes, Math.round(chain.duration_s)) +
                   (chain.xt != null ? landing.chainXt(dec(chain.xt, 2)) : "")

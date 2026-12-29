@@ -469,7 +469,19 @@ export function describeSample(lab: Lab, spec: SampleSpec): string {
 export const sampleOf = (seasons: string[], preset = "all", venue: Venue = "all"): SampleSpec => ({ seasons, preset, venue, picked: [] });
 
 /** DATA_LAB §2.2 "ready-made comparisons", from the seasons the file holds. */
-export function comparisonPresets(lab: Lab): { label: string; a: SampleSpec; b: SampleSpec }[] {
+export type ComparisonKey = "vueltas" | "campo" | "temporadas" | "entrenadores";
+
+/** The comparison page opens on one of them from its address: `?comparar=entrenadores`. */
+export const COMPARISON_PARAM = "comparar";
+
+export interface ComparisonPreset {
+  key: ComparisonKey;
+  label: string;
+  a: SampleSpec;
+  b: SampleSpec;
+}
+
+export function comparisonPresets(lab: Lab): ComparisonPreset[] {
   const slugs = lab.seasons.map((s) => s.slug);
   const [previous, latest] = slugs.slice(-2);
   const whole = lab.seasons.filter((s) => s.complete).at(-1);
@@ -480,10 +492,10 @@ export function comparisonPresets(lab: Lab): { label: string; a: SampleSpec; b: 
     return { ...spec, seasons: presetSeasons(lab, spec) };
   };
   return [
-    ...(whole ? [{ label: `Primera vs segunda vuelta ${whole.label}`, a: sampleOf([whole.slug], "first"), b: sampleOf([whole.slug], "second") }] : []),
-    { label: "En casa vs fuera", a: sampleOf(slugs, "all", "home"), b: sampleOf(slugs, "all", "away") },
-    ...(latest ? [{ label: `${seasonLabel(latest)} vs ${seasonLabel(previous)}`, a: sampleOf([latest]), b: sampleOf([previous]) }] : []),
-    ...(now ? [{ label: `${now.label} vs ${before.label}`, a: during(now), b: during(before) }] : []),
+    ...(whole ? [{ key: "vueltas" as const, label: `Primera vs segunda vuelta ${whole.label}`, a: sampleOf([whole.slug], "first"), b: sampleOf([whole.slug], "second") }] : []),
+    { key: "campo", label: "En casa vs fuera", a: sampleOf(slugs, "all", "home"), b: sampleOf(slugs, "all", "away") },
+    ...(latest ? [{ key: "temporadas" as const, label: `${seasonLabel(latest)} vs ${seasonLabel(previous)}`, a: sampleOf([latest]), b: sampleOf([previous]) }] : []),
+    ...(now ? [{ key: "entrenadores" as const, label: `${now.label} vs ${before.label}`, a: during(now), b: during(before) }] : []),
   ];
 }
 

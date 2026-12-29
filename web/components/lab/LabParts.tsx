@@ -33,9 +33,10 @@
 
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { dec, num, pct, signed } from "@/lib/format";
+import { dec, pct, signed } from "@/lib/format";
 import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
-import { gapSize, isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place, type Unit } from "@/lib/lab/metrics";
+import { fmt, fmtDelta } from "@/lib/lab/units";
+import { gapSize, isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place } from "@/lib/lab/metrics";
 import type { Reference } from "@/lib/lab/reference";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
@@ -70,25 +71,7 @@ export const B_COLOR = "var(--color-sample-b)";
 
 // ─── formatting and verdicts ────────────────────────────────────────────────
 
-export function fmt(unit: Unit, v: number | null): string {
-  if (v === null || !Number.isFinite(v)) return "—";
-  switch (unit) {
-    case "dec1": return dec(v, 1);
-    case "dec2": return dec(v, 2);
-    case "sdec2": return signed(v, 2);
-    case "pct": return pct(v, 1);
-    case "sec": return `${dec(v, 1)} s`;
-    case "m": return `${dec(v, 1)} m`;
-    case "ms": return `${dec(v, 2)} m/s`;
-    case "int": return num(v);
-  }
-}
-
-function fmtDelta(unit: Unit, d: number): string {
-  const places = unit === "dec2" || unit === "sdec2" || unit === "ms" ? 2 : 1;
-  const tail = unit === "pct" ? " pp" : unit === "sec" ? " s" : unit === "m" ? " m" : "";
-  return `${signed(d, places)}${tail}`;
-}
+export { fmt };
 
 /** Verdict by league position (`tier`): the fill of a bar, and the darker ink of a figure. */
 const tierColor = (p: Place) => ({ good: "var(--color-good)", fair: "var(--color-fair-fill)", bad: "var(--color-bad)" })[tier(p)];

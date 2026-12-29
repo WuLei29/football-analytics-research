@@ -3,8 +3,9 @@
  * top of the viewport, over the photo first and over the board as you scroll.
  *
  * Renders: the site name (a link home), the built sections from `NAV_ITEMS`,
- * and the season as a filled pill that opens the season menu. On a phone only
- * the name and the season pill stay; the landing's index carries the rest.
+ * and the season as a filled pill that opens the season menu. Under 840px (the
+ * five sections need 775) the sections go behind a menu button at the right end
+ * (`SectionMenu`, 29 Dec 2026).
  * Props: `team`, `season` (slug), `seasonLabel` ("2026/27"), `docked`, and `active`,
  *        the `NAV_ITEMS` key of the page it sits on, or `"home"` on the
  *        landing, which marks the site name (marked `aria-current`, team ink
@@ -43,6 +44,7 @@ import { landing, site } from "@/lib/labels";
 import { DOCKED_NAV_HEIGHT, NAV_ITEMS, routes } from "@/lib/routes";
 
 import { SeasonMenu } from "./SeasonMenu";
+import { SectionMenu } from "./SectionMenu";
 
 export async function PillNav({
   team,
@@ -61,9 +63,10 @@ export async function PillNav({
   const club = await getTeam(team);
   const home = await getHomeSeason(team);
   const onLanding = active === "home";
-  // Metodología is the same page for every season: its menu opens the season.
-  const sectionHref =
-    (active !== "methodology" && NAV_ITEMS.find((item) => item.key === active)?.href) || routes.season;
+  // Laboratorio and Metodología are one page for every season: there the menu
+  // opens the season itself.
+  const section = NAV_ITEMS.find((item) => item.key === active);
+  const sectionHref = section && !section.seasonless ? section.href : routes.season;
 
   const options = manifest.seasons
     .filter((s) => {
@@ -81,12 +84,19 @@ export async function PillNav({
           : routes.landing(team, s.slug),
     }));
 
+  const built = NAV_ITEMS.filter((item) => item.ready).map((item) => ({
+    key: item.key,
+    label: item.label,
+    href: item.href(team, season),
+    current: item.key === active,
+  }));
+
   const contents = (
     <>
       <Link
         href={routes.home()}
         aria-current={onLanding ? "page" : undefined}
-        className={`mr-2 flex items-center gap-2.5 rounded-full py-0.5 pr-3 pl-0.5 font-semibold tracking-[-0.01em] whitespace-nowrap ${
+        className={`flex items-center gap-2.5 rounded-full py-0.5 pr-2 pl-0.5 sm:mr-2 sm:pr-3 font-semibold tracking-[-0.01em] whitespace-nowrap ${
           onLanding ? "bg-spot text-team" : ""
         }`}
       >
@@ -104,32 +114,39 @@ export async function PillNav({
           />
           <circle cx="23" cy="11" r="2.6" fill="white" />
         </svg>
-        {site.name}
+        {/* The narrowest phones keep the mark alone; the name stays for a
+            screen reader. */}
+        <span className="max-[350px]:sr-only">{site.name}</span>
       </Link>
-      {NAV_ITEMS.filter((item) => item.ready).map((item) => (
+      {built.map((item) => (
         <Link
           key={item.key}
-          href={item.href(team, season)}
-          aria-current={item.key === active ? "page" : undefined}
-          className={`hidden rounded-full px-3 py-2 transition-colors md:block ${
-            item.key === active ? "bg-spot text-team" : "text-slate hover:bg-panel hover:text-ink"
+          href={item.href}
+          aria-current={item.current ? "page" : undefined}
+          className={`hidden rounded-full px-3 py-2 transition-colors min-[840px]:block ${
+            item.current ? "bg-spot text-team" : "text-slate hover:bg-panel hover:text-ink"
           }`}
         >
           {item.label}
         </Link>
       ))}
       {options.length > 1 ? (
-        <div className={docked ? "ml-auto" : "ml-2"}>
+        <div className={docked ? "ml-auto" : "sm:ml-2"}>
           <SeasonMenu current={seasonLabel} options={options} />
         </div>
       ) : (
         <Link
           href={routes.season(team, season)}
-          className={`${docked ? "ml-auto" : "ml-2"} rounded-full bg-team px-4 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-team-deep`}
+          className={`${docked ? "ml-auto" : "sm:ml-2"} rounded-full bg-team px-4 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-team-deep`}
         >
           {seasonLabel}
         </Link>
       )}
+      <div className="min-[840px]:hidden">
+        <SectionMenu
+          items={[{ key: "home", label: landing.navHome, href: routes.home(), current: onLanding }, ...built]}
+        />
+      </div>
     </>
   );
 

@@ -2,10 +2,12 @@
 
 /**
  * Dropdown — a trigger button and the panel it opens, for the two menus of
- * screen 03 (the player picker and the match filter) and the nav's seasons.
+ * screen 03 (the player picker and the match filter) and the nav's two (seasons,
+ * and the sections on a phone).
  *
  * Renders: the trigger as a Pizarra tone pill (panel-deep, hover chalk,
- * 14px/600, a chevron) or a team pill (`tone="team"`), and under it an
+ * 14px/600, a chevron), a team pill (`tone="team"`) or a round button with the
+ * caller's icon and no chevron (`tone="icon"`), and under it an
  * absolutely positioned white panel (row radius, a hairline ink ring, no
  * shadow: DESIGN.md's two raised things are the nav and the figure cards) with
  * the caller's content. Pizarra since 24 Oct 2026, with screen 03.
@@ -36,7 +38,7 @@ export function Dropdown({
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: "left" | "right";
   width?: number;
-  tone?: "panel" | "team";
+  tone?: "panel" | "team" | "icon";
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -72,27 +74,29 @@ export function Dropdown({
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
-        className={`flex max-w-full cursor-pointer items-center gap-2 rounded-full py-2 pr-4 text-[14px] font-semibold whitespace-nowrap transition-colors ${
+        className={`flex max-w-full cursor-pointer items-center gap-2 rounded-full text-[14px] font-semibold whitespace-nowrap transition-colors ${
           tone === "team"
-            ? `pl-4 text-white hover:bg-team-deep ${open ? "bg-team-deep" : "bg-team"}`
-            : `pl-3 text-ink hover:bg-chalk ${open ? "bg-chalk" : "bg-panel-deep"}`
+            ? `py-2 pr-4 pl-4 text-white hover:bg-team-deep ${open ? "bg-team-deep" : "bg-team"}`
+            : `${tone === "icon" ? "h-10 w-10 justify-center" : "py-2 pr-4 pl-3"} text-ink hover:bg-chalk ${open ? "bg-chalk" : "bg-panel-deep"}`
         }`}
       >
         {trigger}
-        <svg
-          aria-hidden
-          viewBox="0 0 10 6"
-          width="10"
-          height="6"
-          className={`ml-1 shrink-0 ${tone === "team" ? "text-white" : "text-slate"}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          style={{ transform: open ? "rotate(180deg)" : undefined }}
-        >
-          <path d="M1 1l4 4 4-4" />
-        </svg>
+        {tone !== "icon" && (
+          <svg
+            aria-hidden
+            viewBox="0 0 10 6"
+            width="10"
+            height="6"
+            className={`ml-1 shrink-0 ${tone === "team" ? "text-white" : "text-slate"}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            style={{ transform: open ? "rotate(180deg)" : undefined }}
+          >
+            <path d="M1 1l4 4 4-4" />
+          </svg>
+        )}
       </button>
 
       {open && (
