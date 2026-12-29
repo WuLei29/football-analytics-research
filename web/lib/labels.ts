@@ -270,7 +270,7 @@ export const profileCardLabels = {
 /** The 24 team-profile metrics, in the design's card order. */
 export const metricLabels: Record<string, string> = {
   // Defensa
-  ppda: "PPDA",
+  defensive_line_height: "Altura defensiva",
   aerials_won: "Duelos aéreos ganados",
   aerial_win_rate: "% duelos aéreos",
   tackles_won: "Entradas ganadas",
@@ -278,8 +278,8 @@ export const metricLabels: Record<string, string> = {
   fouls_committed: "Faltas cometidas",
   // Posesión
   possession_pct: "Posesión",
-  pass_share_def_third: "Pases · campo propio",
-  pass_share_mid_third: "Pases · zona media",
+  pass_share_def_third: "Pases · primer tercio",
+  pass_share_mid_third: "Pases · tercio medio",
   pass_share_att_third: "Pases · último tercio",
   touches_in_box: "Toques en el área",
   field_tilt: "Inclinación del campo",
@@ -297,6 +297,42 @@ export const metricLabels: Record<string, string> = {
   xg_open_play: "xG en juego abierto",
   xg_set_piece: "xG a balón parado",
   xg_fast_break: "xG en contraataque",
+};
+
+/** The unit of a profile metric that is neither a count nor a share. */
+export const metricUnits: Record<string, string> = { defensive_line_height: "m" };
+
+/**
+ * What each profile metric counts, for the card its name opens. The
+ * definitions are the football-metrics skill's; the thirds are 35 and 70 m.
+ */
+export const metricDefs: Record<string, string> = {
+  defensive_line_height:
+    "A cuántos metros de su portería defiende: la media de dónde hace sus entradas, intercepciones, despejes, pases bloqueados y recuperaciones. No es la línea de los centrales, que estos datos no registran.",
+  aerials_won: "Duelos por alto ganados, por partido.",
+  aerial_win_rate: "Duelos por alto ganados sobre los disputados.",
+  tackles_won: "Entradas tras las que el balón se queda en el equipo, por partido.",
+  tackle_success_rate: "De las entradas que tocan el balón, las que lo dejan en el equipo. No cuentan los intentos fallidos.",
+  fouls_committed: "Faltas que comete el equipo, por partido.",
+  possession_pct: "Parte del tiempo de juego en que el balón es del equipo, medida por reloj y no por número de pases.",
+  pass_share_def_third: "De todos los pases del equipo, los que salen de su primer tercio, el más cercano a su portería.",
+  pass_share_mid_third: "De todos los pases del equipo, los que salen del tercio medio.",
+  pass_share_att_third: "De todos los pases del equipo, los que salen del último tercio, el más cercano a la portería rival.",
+  touches_in_box: "Acciones con balón dentro del área rival, por partido.",
+  field_tilt:
+    "De todos los toques de los dos equipos en su último tercio, los que son de este. Más de 50 %: se juega más cerca de la portería rival.",
+  progressive_passes: "Pases, lleguen o no, que acercan el balón a la portería rival al menos un 25 %. Por partido.",
+  progressive_passes_completed: "Los pases progresivos que llegan a un compañero, por partido.",
+  crosses: "Centros al área, lleguen o no, por partido.",
+  progressive_carries: "Conducciones que acercan el balón a la portería rival al menos un 25 %. Por partido.",
+  take_ons: "Intentos de superar a un rival con el balón controlado, por partido.",
+  take_on_success_rate: "Regates completados sobre intentados.",
+  shot_accuracy: "Tiros que van a portería (gol o parada) sobre todos los tiros.",
+  npxg_for: "Goles esperados por la calidad de sus tiros, sin contar penaltis. Por partido.",
+  xg_per_shot: "Calidad media de cada tiro: los goles esperados que vale, penaltis incluidos.",
+  xg_open_play: "Goles esperados de los tiros en juego normal, sin balón parado ni contraataque. Por partido.",
+  xg_set_piece: "Goles esperados de los tiros tras córner, falta u otra jugada a balón parado, sin penaltis. Por partido.",
+  xg_fast_break: "Goles esperados de los tiros que Opta marca como contraataque, por partido.",
 };
 
 /** The four player-leader boxes on screen 01. */
@@ -683,7 +719,7 @@ export const demo = {
     sequenceDetail: "Jugadas del partido",
     sequenceDetailDek: "Elige una jugada en la lista: pase, centro, conducción, regate y tiro.",
     rolling: "Tendencia de la temporada",
-    rollingDek: "Diferencia de xG o xT de cada partido y su media de 5.",
+    rollingDek: "xG a favor y en contra en media de 5 partidos, y el partido que se señala.",
     momentum: "Momentum",
     momentumDek: "xT neto por minuto, suavizado con una ventana de 5 minutos.",
   },
@@ -710,7 +746,7 @@ export const season = {
 
   /** KPI cards. The rank chip reads "11.º de 20". */
   rank: (rank: number, peers: number) => `${rank}.º de ${peers}`,
-  rankEmpty: "sin dato",
+  rankEmpty: "sin puesto",
 
   tableHeading: "Clasificación",
   tableCaption: (competition: string) => `${competition} · orden final por puntos`,
@@ -724,6 +760,8 @@ export const season = {
     won: "G",
     drawn: "E",
     lost: "P",
+    goalsFor: "GF",
+    goalsAgainst: "GC",
     goalDifference: "DG",
     xgDifference: "DxG",
     points: "Pts",
@@ -735,12 +773,63 @@ export const season = {
 
   profileHeading: "Perfil del equipo",
   profileCaption:
-    "Valor por partido · la barra es el percentil entre los 20 equipos de la " +
-    "categoría, más alto es mejor",
+    "Valor por partido y puesto entre los 20 equipos: 1.º es el mejor. Pasa el " +
+    "cursor o toca el nombre de una métrica para ver qué cuenta.",
+  profileCaptionFilter: (venue: "all" | "home" | "away") =>
+    `Valor por partido en los partidos elegidos y puesto frente a ${
+      venue === "all" ? "la temporada completa" : `todos los partidos ${venue === "home" ? "en casa" : "fuera"}`
+    } de los otros 19 equipos: 1.º es el mejor.`,
+  /** A place in the league, short: "6.º". */
+  place: (rank: number) => `${rank}.º`,
+  profileNeutral: "Rasgo de estilo, ni mejor ni peor: el 1.º es el valor más alto.",
+  profileInvert: "Menos es mejor: el 1.º es el que menos comete.",
   percentileEmpty: "—",
 
   leadersHeading: "Jugadores destacados",
   leadersCaption: "Totales de la temporada, de mayor a menor",
+  leadersCaptionFilter: "Solo lo hecho en los partidos elegidos, de mayor a menor",
+
+  /* The match filter (SeasonBoard, SeasonFilter), 29 Dec 2026. */
+  filter: {
+    label: "Partidos que se analizan",
+    all: "Toda la temporada",
+    half: { "primera-vuelta": "Primera vuelta", "segunda-vuelta": "Segunda vuelta" } as Record<string, string>,
+    /** "J5", "J3–9", or "7 jornadas" when they are not in a row. */
+    one: (day: number) => `J${day}`,
+    range: (from: number, to: number) => `J${from}–${to}`,
+    count: (n: number) => `${n} jornadas`,
+    days: "Elegir jornadas",
+    from: "De la",
+    to: "a la",
+    pick: "O marca las que quieras",
+    clear: "Desmarcar todas",
+    venue: "Campo",
+    venues: { all: "Casa y fuera", home: "Casa", away: "Fuera" },
+    /** Beside a name: "Eder Sarabia, en casa". */
+    at: { home: "en casa", away: "fuera de casa" },
+    atAlone: { home: "En casa", away: "Fuera de casa" },
+    hint: "Elige entrenador, jornadas o campo: cambian las cifras, la clasificación, la tendencia, el perfil y los jugadores.",
+    record: (n: number, record: string) => `${n} ${n === 1 ? "partido" : "partidos"}: ${record}.`,
+    /** What the table counts. `days`: some matchdays are chosen. */
+    tableOf: (days: boolean, venue: "all" | "home" | "away") =>
+      `La clasificación cuenta solo ${
+        venue === "all"
+          ? "esas jornadas"
+          : `lo que cada equipo ha hecho ${venue === "home" ? "en casa" : "fuera"}${days ? " en esas jornadas" : ""}`
+      }.`,
+    /** What the figures are placed against; the points read the table. */
+    reference: (venue: "all" | "home" | "away") =>
+      `El puesto en puntos sale de ella; las demás cifras se comparan, por partido, con ${
+        venue === "all" ? "la temporada completa" : `todos los partidos ${venue === "home" ? "en casa" : "fuera"}`
+      } de los otros 19 equipos.`,
+    few: (min: number) => `Con menos de ${min} partidos no se da puesto a las cifras: sería sobre todo azar.`,
+    empty: (venue: "home" | "away") =>
+      `El equipo no jugó ${venue === "home" ? "en casa" : "fuera"} en esas jornadas. Elige otras, o cambia el campo.`,
+  },
+  tableCaptionFilter: (competition: string, what: string[]) => [competition, ...what].join(" · "),
+  tableDays: (from: number, to: number) => (from === to ? `solo la jornada ${from}` : `solo las jornadas ${from} a ${to}`),
+  tableDaysPicked: (n: number) => `${n} jornadas elegidas`,
+  tableVenue: { home: "solo partidos en casa", away: "solo partidos fuera" },
 
   matchesLinkN: (n: string) => `Ver los ${n} partidos`,
 
@@ -751,8 +840,9 @@ export const season = {
   /** Under a figure: "1.0 por partido". */
   rankOf: (rank: number, of: number) => `${rank}º de ${of}`,
   spotHeading: "Partido a partido",
-  spotDek: "Cada resultado con su xG, y debajo la tendencia: partido a partido y en media móvil.",
-  formHeadingN: (n: number) => (n === 1 ? "El primer partido" : `Los últimos ${n}`),
+  spotDek: "Cada resultado con su xG, y debajo la tendencia: cuánto crea el equipo y cuánto concede.",
+  formHeadingN: (n: number, all: boolean) =>
+    n === 1 ? "El primer partido" : all ? `Los ${n} partidos` : `Los últimos ${n}`,
   /** The result badge, in the letters of the table's G / E / P columns. */
   resultLetter: { W: "G", D: "E", L: "P" },
   resultWord: { W: "victoria", D: "empate", L: "derrota" },
@@ -770,18 +860,21 @@ export const season = {
     `Jornada ${matchday}, ${home ? "en casa" : "fuera"} ante ${opponent}: ` +
     `${result} ${gf}–${ga}, xG neto ${xgd}. Abrir el partido.`,
   /* The trend chart (SeasonTrend). */
-  trendXg: "xG",
-  trendXt: "xT",
-  trendSwitch: "Métrica del gráfico",
-  trendLegend: (window: number) => `Barras: diferencia de cada partido · línea: media de ${window}`,
-  trendChartLabel: (metric: string, n: number) =>
-    `Diferencia de ${metric} de ${n} partidos. Las flechas izquierda y derecha recorren la temporada.`,
+  trendFor: "xG a favor",
+  trendAgainst: "xG en contra",
+  trendLegend: (window: number | null, team: string) =>
+    `${window === null ? "Cada punto es un partido" : `Media de los últimos ${window} partidos`}. ` +
+    `Área verde: el ${team} crea más de lo que concede; roja: concede más.`,
+  trendChartLabel: (n: number) =>
+    `xG a favor y en contra a lo largo de ${n} partidos. Las flechas izquierda y derecha los recorren.`,
+  trendBars: "Diferencia de xG en cada partido",
   trendMatchdayShort: "J",
   trendMatchday: (n: number) => `Jornada ${n}`,
-  trendForAgainst: (metric: string) => `${metric} a favor – en contra`,
+  trendForAgainst: "xG a favor – en contra",
   trendRolling: (window: number) => `Media de ${window} partidos`,
   trendRollingNone: (window: number) => `empieza en el partido ${window}`,
-  trendHint: "Pasa el cursor o toca una barra para leer el partido; con el teclado, usa las flechas.",
+  trendMean: "Media de estos partidos",
+  trendHint: "Pasa el cursor o toca el gráfico para leer un partido; con el teclado, usa las flechas.",
   zoneLegend: "Barra verde: Champions (1–4) y Europa League (5) · roja: descenso",
 } as const;
 

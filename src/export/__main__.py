@@ -29,7 +29,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, lab, league_table, manifest, match, overview, player, plays, squad, vaep
+from . import (db, lab, league_table, manifest, match, overview, player, plays,
+               season_filter, squad, vaep)
 from .player_percentiles import player_kpi_bands, player_percentiles
 from .config import DEFAULT_OUT, EXPORT_TEAMS
 from .io import Writer
@@ -38,7 +39,8 @@ from .seasons import load_seasons
 log = logging.getLogger("export")
 
 # Order matters only for readability of the log; the files are independent.
-STEPS = ["manifest", "table", "overview", "match", "squad", "player", "vaep", "lab", "plays"]
+STEPS = ["manifest", "table", "overview", "filter", "match", "squad", "player",
+         "vaep", "lab", "plays"]
 
 # Specified in WEB_DATA.md but not yet implemented.
 PLANNED_STEPS: list[str] = []
@@ -123,6 +125,11 @@ def main(argv: list[str] | None = None) -> int:
             for team_cfg in EXPORT_TEAMS:
                 for season in seasons:
                     overview.build(conn, writer, team_cfg, season, generated_at)
+
+        # Screen 01's match filter: the matches the page sums.
+        if "filter" in steps:
+            for season in seasons:
+                season_filter.build(conn, writer, EXPORT_TEAMS, season, generated_at)
 
         # One file per match of every published club: the biggest step by far,
         # and the only one that reads silver.events (a few seconds per match).

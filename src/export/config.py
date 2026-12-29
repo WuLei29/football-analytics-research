@@ -253,16 +253,18 @@ class ProfileMetric:
     # xg_per_shot, which must not be scaled.
     scale: str = "raw"
     decimals: int = 1
-    invert: bool = False    # percentile reversed (lower value is better)
+    invert: bool = False    # percentile and rank reversed (lower is better)
+    # A trait of style: it has a place in the league (1 = highest value) and no
+    # verdict, so the page draws it in a neutral colour.
+    neutral: bool = False
 
 
 PROFILE_METRICS: list[ProfileMetric] = [
     # -- Defensive ----------------------------------------------------------
-    # PPDA is already a ratio (opponent passes per defensive action) and
-    # fewer is more pressing, so it ships as a rate with the percentile
-    # reversed. It replaced duels_won on 11 Sep 2026, which was the sum of
-    # the two rows below it rather than independent evidence.
-    ProfileMetric("ppda",                         "defensive",   "rate", invert=True),
+    # Mean x of the broad defensive actions, in metres: where the club defends,
+    # not how well, hence neutral. It replaced PPDA on 29 Dec 2026 (the
+    # author); PPDA stays in the lab.
+    ProfileMetric("defensive_line_height",        "defensive",   "rate", neutral=True),
     ProfileMetric("aerials_won",                  "defensive",   "count"),
     ProfileMetric("aerial_win_rate",              "defensive",   "rate", scale="pct"),
     ProfileMetric("tackles_won",                  "defensive",   "count"),
@@ -270,9 +272,10 @@ PROFILE_METRICS: list[ProfileMetric] = [
     ProfileMetric("fouls_committed",              "defensive",   "count", invert=True),
     # -- Possession ---------------------------------------------------------
     ProfileMetric("possession_pct",               "possession",  "rate", scale="pct"),
-    ProfileMetric("pass_share_def_third",         "possession",  "rate", scale="pct"),
-    ProfileMetric("pass_share_mid_third",         "possession",  "rate", scale="pct"),
-    ProfileMetric("pass_share_att_third",         "possession",  "rate", scale="pct"),
+    # Where a club passes is its style, not a merit (the author, 29 Dec 2026).
+    ProfileMetric("pass_share_def_third",         "possession",  "rate", scale="pct", neutral=True),
+    ProfileMetric("pass_share_mid_third",         "possession",  "rate", scale="pct", neutral=True),
+    ProfileMetric("pass_share_att_third",         "possession",  "rate", scale="pct", neutral=True),
     ProfileMetric("touches_in_box",               "possession",  "count"),
     ProfileMetric("field_tilt",                   "possession",  "rate", scale="pct"),
     # -- Progression --------------------------------------------------------
@@ -352,6 +355,55 @@ LEADER_METRICS: list[LeaderMetric] = [
     LeaderMetric("carries_into_final_third"),
 ]
 LEADER_ROWS = 6
+
+# Screen 01's match filter (§6.1): any matchdays, home or away. The page sums
+# the matches it is asked for, so it needs each metric as sums of match columns:
+# value = sum(num) / sum(den), or per match where there is no `den`. The export
+# checks that they give gold's season over every match (season_filter.py), so
+# this copy of build_team_season_stats.sql cannot drift.
+SEASON_FORMULAS: dict[str, dict[str, dict[str, int]]] = {
+    # -- the figures --
+    "xg_difference": {"num": {"xg_for": 1, "xg_against": -1}},
+    "goals_for": {"num": {"goals_for": 1}},
+    "set_piece_goals_for": {"num": {"set_piece_goals_for": 1}},
+    # -- defence. Two columns of db.SEASON_MATCH_SQL: x summed over the actions --
+    "defensive_line_height": {"num": {"line_x": 1}, "den": {"line_actions": 1}},
+    "aerials_won": {"num": {"aerials_won": 1}},
+    "aerial_win_rate": {"num": {"aerials_won": 1},
+                        "den": {"aerials_won": 1, "aerials_lost": 1}},
+    "tackles_won": {"num": {"tackles_won": 1}},
+    "tackle_success_rate": {"num": {"tackles_won": 1}, "den": {"tackles": 1}},
+    "fouls_committed": {"num": {"fouls_committed": 1}},
+    # -- possession --
+    "possession_pct": {"num": {"possession_duration_sec": 1},
+                       "den": {"possession_duration_sec": 1,
+                               "possession_duration_opp_sec": 1}},
+    "pass_share_def_third": {"num": {"passes_def_third": 1}, "den": {"passes": 1}},
+    "pass_share_mid_third": {"num": {"passes_mid_third": 1}, "den": {"passes": 1}},
+    "pass_share_att_third": {"num": {"passes_att_third": 1}, "den": {"passes": 1}},
+    "touches_in_box": {"num": {"touches_in_box": 1}},
+    "field_tilt": {"num": {"touches_final_third": 1},
+                   "den": {"touches_final_third": 1, "touches_final_third_opp": 1}},
+    # -- progression --
+    "progressive_passes": {"num": {"progressive_passes": 1}},
+    "progressive_passes_completed": {"num": {"progressive_passes_completed": 1}},
+    "crosses": {"num": {"crosses": 1}},
+    "progressive_carries": {"num": {"progressive_carries": 1}},
+    "take_ons": {"num": {"take_ons": 1}},
+    "take_on_success_rate": {"num": {"take_ons_won": 1}, "den": {"take_ons": 1}},
+    # -- finishing --
+    "shot_accuracy": {"num": {"shots_on_target": 1}, "den": {"shots": 1}},
+    "npxg_for": {"num": {"npxg_for": 1}},
+    "xg_per_shot": {"num": {"xg_for": 1}, "den": {"shots": 1}},
+    "xg_open_play": {"num": {"xg_open_play": 1}},
+    "xg_set_piece": {"num": {"xg_set_piece": 1}},
+    "xg_fast_break": {"num": {"xg_fast_break": 1}},
+}
+
+# Fewer matches than this and a place in the league is mostly chance
+# (WEB_REVIEW_VF §1.3): the page gives the figure without one, and a coach
+# with fewer is not offered.
+FILTER_MIN_MATCHES = 5
 
 
 # ---------------------------------------------------------------------------
@@ -628,7 +680,7 @@ class NamedPeriod:
 
 
 # {team slug: [NamedPeriod, ...]}, in calendar order; the lab offers each one as
-# a preset of the match list. Coaches from the author (24 Dec 2026): Manolo
+# a preset of the match list, and screen 01 as one of its filter (season_filter.py). Coaches from the author (24 Dec 2026): Manolo
 # Gonzalez dismissed on 28 Oct 2026, Sergio Garcia for Villarreal away only.
 # The current coach runs to matchday 38; close the period when they leave.
 LAB_PERIODS: dict[str, list[NamedPeriod]] = {

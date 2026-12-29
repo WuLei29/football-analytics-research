@@ -26,10 +26,8 @@
 
 import { dec, num, orEmpty, signed } from "@/lib/format";
 import { kpiLabels, label, season as copy } from "@/lib/labels";
+import { rankTier } from "@/lib/rank";
 import type { OverviewKpi } from "@/lib/data/types";
-
-/** Green from the top down to here; red from `peer_n - TIER + 1` down. */
-const TIER = 6;
 
 /**
  * Secondary values that are a percentage. The file carries `25.6` for the
@@ -43,9 +41,8 @@ const SIGNED = new Set(["xg_difference"]);
 
 function chipClass(rank: number | null, peers: number): string {
   if (rank === null) return "bg-panel text-slate";
-  if (rank <= TIER) return "bg-good/12 text-good";
-  if (rank > peers - TIER) return "bg-bad/10 text-bad";
-  return "bg-panel text-slate";
+  const tier = rankTier(rank, peers);
+  return tier === "good" ? "bg-good/12 text-good" : tier === "bad" ? "bg-bad/10 text-bad" : "bg-panel text-slate";
 }
 
 export function KpiStrip({ kpis }: { kpis: OverviewKpi[] }) {
@@ -68,10 +65,10 @@ export function KpiStrip({ kpis }: { kpis: OverviewKpi[] }) {
           </dd>
           <dd className="mt-4 text-[clamp(40px,3.6vw,56px)] leading-[0.9] font-light tracking-[-0.04em]">
             {/* Points, goals and set-piece goals are counts; everything else
-                has a decimal. `decimals` is not in the file, so the integer
+                has a decimal, a 50.0 % too. `decimals` is not in the file, so the integer
                 test is the rule — the same one the export applied. */}
             {orEmpty(kpi.value, (v) =>
-              SIGNED.has(kpi.key) ? signed(v, 1) : Number.isInteger(v) ? num(v) : dec(v, 1),
+              SIGNED.has(kpi.key) ? signed(v, 1) : Number.isInteger(v) && kpi.unit !== "%" ? num(v) : dec(v, 1),
             )}
             {/* Only "%" is printed: "pts" and "xG" repeat what the name says. */}
             {kpi.unit === "%" && <span className="ml-1 text-[0.5em] tracking-normal">{kpi.unit}</span>}

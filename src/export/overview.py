@@ -20,6 +20,7 @@ from . import db
 from .config import (KPIS, LEADER_METRICS, LEADER_ROWS, Kpi, TeamConfig,
                      club_identity, min_minutes_for)
 from .io import Writer, as_int, r, r_rate, r_value, r_xg
+from .league_table import rank_of
 from .seasons import SeasonMeta
 
 ROLLING_WINDOW = 5
@@ -28,22 +29,6 @@ ROLLING_WINDOW = 5
 # ---------------------------------------------------------------------------
 # KPI strip (§6)
 # ---------------------------------------------------------------------------
-
-def rank_of(values: list[float], value: float, higher_is_better: bool) -> int:
-    """1-based rank among the clubs of the season, ties sharing a rank.
-
-    `higher_is_better` is a parameter rather than a constant so a metric
-    like PPDA (fewer opponent passes per defensive action means more
-    pressing) can rank ascending. No strip metric needs it since goals
-    replaced PPDA on 11 Sep 2026, but hard-coding the direction would
-    silently invert the chip the day one does.
-    """
-    if higher_is_better:
-        better = sum(1 for x in values if x > value)
-    else:
-        better = sum(1 for x in values if x < value)
-    return better + 1
-
 
 def _secondary(kpi: Kpi, season_row: dict[str, Any]) -> dict[str, Any] | None:
     """The italic note under a KPI value, as a key plus a number."""

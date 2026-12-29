@@ -66,6 +66,34 @@ def percentile(peers: list[float], value: float, invert: bool) -> int:
     return round(100 * at_or_below / len(peers))
 
 
+def rank_of(values: list[float], value: float, higher_is_better: bool) -> int:
+    """1-based rank among the clubs of the season, ties sharing a rank.
+
+    `higher_is_better` is a parameter rather than a constant so a metric where
+    fewer is better (fouls committed) ranks ascending.
+    """
+    if higher_is_better:
+        better = sum(1 for x in values if x > value)
+    else:
+        better = sum(1 for x in values if x < value)
+    return better + 1
+
+
+def profile_entry(value: float | None, peers: list[float], metric: ProfileMetric,
+                  ) -> dict[str, Any]:
+    """One metric of one club: value, percentile (the bar) and rank (the text).
+
+    `peers` includes the club itself. No peers means no place: the value ships
+    alone.
+    """
+    placed = value is not None and bool(peers)
+    return {
+        "v": value,
+        "p": percentile(peers, value, metric.invert) if placed else None,
+        "rank": rank_of(peers, value, not metric.invert) if placed else None,
+    }
+
+
 def _profile(rows: list[dict[str, Any]], season_slug: str) -> dict[str, Any]:
     # Per-match values first, then percentiles across whatever is non-null.
     values: dict[int, dict[str, float | None]] = {
@@ -98,16 +126,15 @@ def _profile(rows: list[dict[str, Any]], season_slug: str) -> dict[str, Any]:
 
     out_values: list[dict[str, Any]] = []
     for team_id, metrics in values.items():
-        entry: dict[str, Any] = {}
-        for m in PROFILE_METRICS:
-            value = metrics[m.key]
-            peers = peers_by_metric[m.key]
-            entry[m.key] = {
-                "v": value,
-                "p": None if value is None or not peers or m.key in degenerate
-                     else percentile(peers, value, m.invert),
-            }
-        out_values.append({"team_id": team_id, "metrics": entry})
+        out_values.append({
+            "team_id": team_id,
+            "metrics": {
+                m.key: profile_entry(
+                    metrics[m.key],
+                    [] if m.key in degenerate else peers_by_metric[m.key], m)
+                for m in PROFILE_METRICS
+            },
+        })
 
     return {
         "metrics": [
@@ -118,6 +145,7 @@ def _profile(rows: list[dict[str, Any]], season_slug: str) -> dict[str, Any]:
                 "scale": m.scale,
                 "decimals": m.decimals,
                 "invert": m.invert,
+                "neutral": m.neutral,
             }
             for m in PROFILE_METRICS
         ],

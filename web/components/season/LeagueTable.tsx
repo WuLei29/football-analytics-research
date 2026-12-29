@@ -1,14 +1,16 @@
 /**
  * LeagueTable — the 20-row La Liga table of screen 01, in the Pizarra world.
  *
- * Renders: a table with `# / Club / PJ / G / E / P / DG / DxG / Pts`, a short
+ * Renders: a table with `# / Club / PJ / G / E / P / GF / GC / DG / DxG / Pts`, a short
  * round-capped zone bar beside each position, and the published club on a
  * light-blue (spot) band with its name in team ink. Each club's crest
  * (20px; its colour chip when no crest is supplied) sits before its name
- * (2 Nov 2026, WEB_PLAN.md §10.1). On a phone the four record
- * columns (PJ G E P) are hidden: the five that stay fit 320 px without
+ * (2 Nov 2026, WEB_PLAN.md §10.1). On a phone the six record
+ * columns (PJ G E P GF GC) are hidden: the five that stay fit 320 px without
  * scrolling, and the record is in the line under the page's h1.
- * Props: `rows` (`table[]`), `highlight` — the team_id to band, and `season`.
+ * Props: `rows` (`table[]`), `highlight` — the team_id to band, `season`, and
+ *        `zones` — false for the table of a stretch, where places 1-5 and
+ *        18-20 qualify nobody.
  * Data:  `league/{season}/table.json` -> `table[]` (md/WEB_DATA.md §5), from
  *        `gold.team_season_stats` for all 20 clubs.
  *
@@ -55,11 +57,13 @@ export function LeagueTable({
   rows,
   highlight,
   season,
+  zones = true,
 }: {
   rows: LeagueTableRow[];
   highlight: number;
   /** Season slug, for the link on the published club. */
   season: string;
+  zones?: boolean;
 }) {
   const columns = copy.tableColumns;
   const th = "pb-2 text-[13px] font-medium text-slate";
@@ -77,6 +81,8 @@ export function LeagueTable({
             <th className={`${th} ${RECORD} text-right`}>{columns.won}</th>
             <th className={`${th} ${RECORD} text-right`}>{columns.drawn}</th>
             <th className={`${th} ${RECORD} text-right`}>{columns.lost}</th>
+            <th className={`${th} ${RECORD} text-right`}>{columns.goalsFor}</th>
+            <th className={`${th} ${RECORD} text-right`}>{columns.goalsAgainst}</th>
             <th className={`${th} text-right`}>{columns.goalDifference}</th>
             <th className={`${th} text-right`}>{columns.xgDifference}</th>
             <th className={`${th} pr-3 text-right`}>{columns.points}</th>
@@ -86,7 +92,7 @@ export function LeagueTable({
         <tbody className="text-[14px]">
           {rows.map((row) => {
             const isTeam = row.team_id === highlight;
-            const z = zone(row.position, rows.length);
+            const z = zones ? zone(row.position, rows.length) : null;
             // The band is drawn on the cells (a <tr> cannot round its
             // corners); the first and last cell carry the radius.
             const band = isTeam ? "bg-spot" : "";
@@ -134,6 +140,8 @@ export function LeagueTable({
                 <td className={`${td} ${RECORD} pl-2 text-right text-slate`}>{num(row.won)}</td>
                 <td className={`${td} ${RECORD} pl-2 text-right text-slate`}>{num(row.drawn)}</td>
                 <td className={`${td} ${RECORD} pl-2 text-right text-slate`}>{num(row.lost)}</td>
+                <td className={`${td} ${RECORD} pl-2 text-right text-slate`}>{num(row.goals_for)}</td>
+                <td className={`${td} ${RECORD} pl-2 text-right text-slate`}>{num(row.goals_against)}</td>
                 <td className={`${td} pl-3 text-right ${signClass(row.goal_difference)}`}>
                   {signed(row.goal_difference, 0)}
                 </td>

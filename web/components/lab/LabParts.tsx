@@ -31,7 +31,7 @@
  * small pitches (as the zone numbers already were): the pitch is the axis.
  */
 
-import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec, pct, signed } from "@/lib/format";
 import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
@@ -40,6 +40,7 @@ import { gapSize, isNoisy, METRIC, rank, spread, tier, type LabMetric, type Plac
 import type { Reference } from "@/lib/lab/reference";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
+import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Pitch } from "@/components/viz/Pitch";
 
 // ─── context ────────────────────────────────────────────────────────────────
@@ -103,33 +104,14 @@ export function Block({ id, title, dek, children, className = "", spot = false }
   );
 }
 
-/**
- * The metric's name; its definition shows on hover and on keyboard focus.
- * Escape hides it again (WCAG 1.4.13). `display: none` when closed, so a
- * tooltip near the edge never widens the page.
- */
+/** The metric's name; its definition opens on hover, tap or focus. */
 export function MetricName({ m, className = "" }: { m: LabMetric; className?: string }) {
-  const id = useId();
   return (
-    <span className={`group/def relative inline-block ${className}`}>
-      <span
-        tabIndex={0}
-        aria-describedby={id}
-        onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-        className="cursor-help rounded-sm underline decoration-chalk decoration-dotted underline-offset-4 outline-none group-hover/def:decoration-team focus-visible:ring-2 focus-visible:ring-team"
-      >
-        {m.label}
-      </span>
-      <span
-        role="tooltip"
-        id={id}
-        className="pointer-events-none absolute top-full left-0 z-40 mt-2 hidden w-[min(300px,calc(100vw-48px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex"
-      >
-        <span>{m.def}</span>
-        {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Cambia mucho por azar de una mitad de temporada a la otra: se da la cifra, sin puesto ni veredicto.</span>
-          : m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
-      </span>
-    </span>
+    <DefinedTerm label={m.label} className={className}>
+      <span>{m.def}</span>
+      {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Cambia mucho por azar de una mitad de temporada a la otra: se da la cifra, sin puesto ni veredicto.</span>
+        : m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
+    </DefinedTerm>
   );
 }
 

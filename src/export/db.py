@@ -289,6 +289,62 @@ def fetch_leaders(conn, cs_id: int, team_id: int, metric: str, limit: int,
 
 
 # ---------------------------------------------------------------------------
+# Screen 01's match filter (§6.1): the matches the page sums
+# ---------------------------------------------------------------------------
+
+# Columns of SEASON_FORMULAS that are not a column of gold.team_match_stats: a
+# mean over actions is summable only with its weight (GOLD_LAYER §4.5.13).
+_SEASON_MATCH_DERIVED = {
+    "line_x": "defensive_line_height::float8 * defensive_actions",
+    "line_actions": "CASE WHEN defensive_line_height IS NOT NULL "
+                    "THEN defensive_actions ELSE 0 END",
+}
+
+
+def fetch_season_matches(conn, cs_id: int, columns: list[str]) -> list[dict[str, Any]]:
+    """Every club's matches of a season: the result and `columns`."""
+    plain = [c for c in columns if c not in _SEASON_MATCH_DERIVED]
+    assert_columns_exist(conn, "gold.team_match_stats", plain)
+    cols = ",\n".join(f"COALESCE({_SEASON_MATCH_DERIVED.get(c, c)}, 0) AS {c}"
+                      for c in columns if c not in ("goals_for", "xg_for", "xg_against"))
+    return _rows(
+        conn,
+        f"""SELECT match_id, matchday, team_id, opponent_team_id, is_home, points,
+                   goals_for, goals_against, xg_for, xg_against,
+                   {cols}
+            FROM gold.team_match_stats
+            WHERE competition_season_id = %(cs_id)s
+            ORDER BY matchday, match_id, is_home DESC""",
+        {"cs_id": cs_id},
+    )
+
+
+def fetch_season_player_matches(conn, cs_id: int, team_id: int, columns: list[str],
+                                ) -> list[dict[str, Any]]:
+    """One club's player matches, for the leader boxes. Shirt and position
+    group are the season's: who a player is does not change with the filter."""
+    assert_columns_exist(conn, "gold.player_match_stats", columns)
+    cols = ", ".join(f"pms.{c}" for c in columns)
+    return _rows(
+        conn,
+        f"""SELECT tms.matchday, pms.player_id,
+                   COALESCE(p.match_name, pss.player_name) AS player_name,
+                   pss.shirt_number, pss.primary_position_group,
+                   pms.minutes_played, {cols}
+            FROM gold.player_match_stats pms
+            JOIN gold.team_match_stats tms
+              ON tms.match_id = pms.match_id AND tms.team_id = pms.team_id
+            JOIN gold.player_season_stats pss
+              ON pss.competition_season_id = pms.competition_season_id
+             AND pss.player_id = pms.player_id AND pss.team_id = pms.team_id
+            LEFT JOIN silver.players p ON p.player_id = pms.player_id
+            WHERE pms.competition_season_id = %(cs_id)s AND pms.team_id = %(team_id)s
+            ORDER BY pms.player_id, tms.matchday""",
+        {"cs_id": cs_id, "team_id": team_id},
+    )
+
+
+# ---------------------------------------------------------------------------
 # Player percentiles (§3.6, §9)
 # ---------------------------------------------------------------------------
 

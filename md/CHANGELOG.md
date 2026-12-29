@@ -10,6 +10,39 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 29 Dec 2026 — Temporada: a match filter, places instead of percentiles, a new trend chart
+
+The author's review of screen 01 (WEB_REVIEW_VF T2 to T6). Overview files and
+the league table's rows are unchanged; the profile's values and percentiles too,
+except the metric that was swapped.
+
+- **Match filter** (`SeasonFilter`, `SeasonBoard`): a coach, a half, any
+  matchdays (a run or loose ones), home or away, combined. It changes the
+  figures, table, trend, profile and player leaders, and travels in the address.
+  The table is of the same matchdays; figures and profile are placed per match
+  against the other clubs' whole season (at home or away when that is chosen);
+  the leaders are of the choice alone; no place under 5 matches.
+- **How** (`filter.json`, WEB_DATA §6.1): match rows plus each metric as a
+  formula, summed in the page (`lib/data/seasonFilter.ts`). Two guards: the
+  export stops if the formulas do not give gold's season, and the site does not
+  build if the page's sums do not give the published one. 80 random choices
+  checked against SQL: 10,378 comparisons, 0 different.
+- **What it shows**: 2026/27, González J1 to J10 8 points (18th in those
+  matchdays), xG −3.0; Sarabia J12 to J17 10 points (7th), xG +1.1. 2025/26, first
+  half 34 points (5th), xG +5.8; second half 12 points (20th), xG −14.1 (20th).
+- **Team profile**: the place in the league, coloured 6 / 8 / 6 like the KPI
+  chips (`lib/rank.ts`), and a definition on every metric (`viz/DefinedTerm`,
+  lifted from the lab). `defensive_line_height` replaces PPDA in Defensa. It and
+  the pass shares by third are neutral: style, not merit. "Pases · campo propio"
+  said half where the metric is a third: now "primer tercio".
+- **Trend chart**: xG for (green) and against (red, dashed) as two lines instead
+  of the mean difference, over a strip with each match's difference in bars; no xT
+  switch. Not blue and red: Barça's colours.
+- **Dropdown**: its panel moves back inside the screen on a phone.
+- **Table**: GF and GC, hidden on phones.
+
+---
+
 ## 29 Dec 2026 — The landing says what the site is for, and shows the lab
 
 The author's mission text sets a new focus: fans first, the Laboratorio as the

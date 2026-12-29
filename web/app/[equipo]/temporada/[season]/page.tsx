@@ -6,14 +6,16 @@
  *   2. the page's <h1>, two facts (table position and points; the
  *      xG-difference rank in team blue), the record line, and the data's
  *      status locked top-right;
- *   3. the five figures as raised cards;
+ *   3. the match filter (a coach, a half, any matchdays, home or away) and what it
+ *      changes, all in `SeasonBoard`: the five figures as raised cards;
  *   4. the league table beside the light-blue spot panel, "partido a
  *      partido": the form strip and the trend chart, each on a white card;
- *   5. the team profile (24 percentile rows) and the player leaders;
+ *   5. the team profile (24 rows with the club's place) and the player leaders;
  *   6. the numbered exits and the footer.
- * Data:  `manifest.json`, `overview.json`, `league/{season}/table.json` and
- *        `squad.json` (md/WEB_DATA.md §2.1). All read at build time; the
- *        only JavaScript is the trend chart (`SeasonTrend`).
+ * Data:  `manifest.json`, `overview.json`, `filter.json`,
+ *        `league/{season}/table.json` and `squad.json` (md/WEB_DATA.md §2.1).
+ *        All read at build time and shipped with the page. The heading is
+ *        always the whole season's.
  *
  * Structure agreed with the author on 24 Oct 2026 (`/impeccable shape`,
  * "reading first"): interpretation frames the charts (PRODUCT.md principle
@@ -28,15 +30,7 @@
  * trend chart in place of the two static rolling charts.
  */
 
-import Link from "next/link";
-
-import { FormStrip } from "@/components/season/FormStrip";
-import { KpiStrip } from "@/components/season/KpiStrip";
-import { LeagueTable } from "@/components/season/LeagueTable";
-import { PlayerLeaders } from "@/components/season/PlayerLeaders";
-import { SeasonTrend, type TrendRow } from "@/components/season/SeasonTrend";
-import { TeamProfile } from "@/components/season/TeamProfile";
-import { Arrow } from "@/components/shell/Arrow";
+import { SeasonBoard } from "@/components/season/SeasonBoard";
 import { BoardFooter } from "@/components/shell/BoardFooter";
 import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
@@ -46,13 +40,14 @@ import {
   getOverview,
   getSeason,
   getSquad,
+  getSeasonFilter,
   getTeam,
 } from "@/lib/data/load";
+import { assertWhole } from "@/lib/data/seasonFilter";
 import { dataThrough } from "@/lib/data/status";
-import { longDate, num } from "@/lib/format";
+import { longDate } from "@/lib/format";
 import { season as copy, landing, site } from "@/lib/labels";
 import { siteLevels } from "@/lib/levels";
-import { routes } from "@/lib/routes";
 
 /**
  * Every published (club, season) pair becomes one static page. The manifest is
@@ -87,44 +82,28 @@ export default async function SeasonPage({ params }: PageProps) {
   const seasonMeta = await getSeason(season);
   const overview = await getOverview(equipo, season);
   const table = await getLeagueTable(season);
+  const filter = await getSeasonFilter(equipo, season);
   // Which leader rows can link to a player page: the ones squad.json lists.
   const squad = await getSquad(equipo, season);
-  const linkable = new Set(squad?.players.map((p) => p.player_id) ?? []);
 
   // The published club's own row of the profile block. The file carries all 20
   // clubs so that a comparison later needs no new file (§5).
   const profileValues =
     table.profile.values.find((v) => v.team_id === team.team_id)?.metrics ?? {};
 
+  // The filter sums matches in the page: over all of them it must give what is
+  // published, or the build stops here.
+  const whole = { kpis: overview.kpis, table: table.table, profile: profileValues, leaders: overview.leaders };
+  assertWhole(filter, whole, table.profile.metrics, team.team_id);
+
   const { record } = overview;
   const played = overview.season.matches_played;
-  const window = overview.rolling.window;
   const xgKpi = overview.kpis.find((k) => k.key === "xg_difference") ?? null;
 
   const short = (slug: string) => slug.replace("-", "/");
 
   const exits = siteLevels(team, season, squad);
   const through = dataThrough(overview, seasonMeta);
-
-  // The trend chart's rows: each match, with the rolling mean at its matchday
-  // (null before the window fills). Joined here so the client island gets a
-  // few kilobytes, not the file.
-  const rolling = new Map(overview.rolling.points.map((p) => [p.matchday, p]));
-  const trendRows: TrendRow[] = overview.matches.map((m) => ({
-    matchday: m.matchday,
-    opponent: m.opponent_short_name,
-    abbr: m.opponent_abbr,
-    isHome: m.is_home,
-    goalsFor: m.goals_for,
-    goalsAgainst: m.goals_against,
-    result: m.result,
-    xgFor: m.xg_for,
-    xgAgainst: m.xg_against,
-    xtFor: m.xt_for,
-    xtAgainst: m.xt_against,
-    rollXg: rolling.get(m.matchday)?.xg_difference ?? null,
-    rollXt: rolling.get(m.matchday)?.xt_difference ?? null,
-  }));
 
   return (
     <div className="pizarra">
@@ -169,89 +148,18 @@ export default async function SeasonPage({ params }: PageProps) {
             </div>
           </header>
 
-          {/* --- The five figures, raised ---------------------------------- */}
-          <section aria-labelledby="cifras" className="mt-8 lg:mt-10">
-            <h2 id="cifras" className="sr-only">
-              {copy.figuresHeading}
-            </h2>
-            <KpiStrip kpis={overview.kpis} />
-          </section>
-
-          {/* --- Table beside the spot panel -------------------------------- */}
-          <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
-            <section aria-labelledby="tabla" className="rounded-panel bg-panel p-6 sm:p-8">
-              <h2 id="tabla" className="text-[22px] font-semibold tracking-[-0.02em]">
-                {copy.tableHeading}
-              </h2>
-              <p className="mt-1 text-[14px] text-slate">
-                {table.league_complete
-                  ? copy.tableCaption(table.competition_name)
-                  : copy.tableCaptionRunning(table.competition_name)}
-              </p>
-              <div className="mt-5">
-                <LeagueTable rows={table.table} highlight={team.team_id} season={season} />
-              </div>
-              <p className="mt-4 text-[13px] text-slate">{copy.zoneLegend}</p>
-            </section>
-
-            <section aria-labelledby="partidos" className="flex flex-col gap-4 rounded-panel bg-spot p-4 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-2 pt-2">
-                <div>
-                  <h2 id="partidos" className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-                    {copy.spotHeading}
-                  </h2>
-                  <p className="mt-2 max-w-[46ch] text-[15px] text-spot-text">{copy.spotDek}</p>
-                </div>
-                {played > 0 && (
-                  <Link
-                    href={routes.matches(equipo, season)}
-                    className="rounded-full bg-team px-5 py-3 text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-team-deep"
-                  >
-                    {copy.matchesLinkN(num(played))} <Arrow className="ml-1" />
-                  </Link>
-                )}
-              </div>
-
-              <div className="rounded-row bg-white p-4 sm:p-5">
-                <h3 className="text-[18px] font-semibold tracking-[-0.01em]">
-                  {copy.formHeadingN(Math.min(played, 10))}
-                </h3>
-                <div className="mt-3">
-                  <FormStrip matches={overview.matches} team={equipo} />
-                </div>
-                {played > 0 && <p className="mt-3 text-[13px] text-slate">{copy.formLegend}</p>}
-              </div>
-
-              <div className="flex-1 rounded-row bg-white p-4 sm:p-5">
-                <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{copy.rollingHeading}</h3>
-                <div className="mt-3">
-                  <SeasonTrend rows={trendRows} window={window} />
-                </div>
-              </div>
-            </section>
-          </div>
-
-          {/* --- Profile ---------------------------------------------------- */}
-          <section aria-labelledby="perfil" className="mt-10 lg:mt-14">
-            <h2 id="perfil" className="text-[22px] font-semibold tracking-[-0.02em]">
-              {copy.profileHeading}
-            </h2>
-            <p className="mt-1 max-w-[70ch] text-[15px] text-slate">{copy.profileCaption}</p>
-            <div className="mt-5">
-              <TeamProfile metrics={table.profile.metrics} values={profileValues} />
-            </div>
-          </section>
-
-          {/* --- Leaders ---------------------------------------------------- */}
-          <section aria-labelledby="destacados" className="mt-10 lg:mt-14">
-            <h2 id="destacados" className="text-[22px] font-semibold tracking-[-0.02em]">
-              {copy.leadersHeading}
-            </h2>
-            <p className="mt-1 text-[15px] text-slate">{copy.leadersCaption}</p>
-            <div className="mt-5">
-              <PlayerLeaders leaders={overview.leaders} team={equipo} season={season} linkable={linkable} />
-            </div>
-          </section>
+          <SeasonBoard
+            team={{ slug: equipo, team_id: team.team_id, short_name: team.short_name }}
+            season={season}
+            competition={table.competition_name}
+            complete={table.league_complete}
+            whole={whole}
+            file={filter}
+            matches={overview.matches}
+            metrics={table.profile.metrics}
+            window={overview.rolling.window}
+            linkable={squad?.players.map((p) => p.player_id) ?? []}
+          />
 
           <Exits rows={exits} current="season" />
 

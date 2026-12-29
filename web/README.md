@@ -64,7 +64,7 @@ web/
                               BoardFooter, Dropdown
     landing/                  SeasonFigures, SeasonReading, DepthIndex, LabTeaser, ChainPitch,
                               Thumbs, XgStroke
-    season/                   screen 01: KpiStrip, LeagueTable, FormStrip,
+    season/                   screen 01: SeasonBoard + SeasonFilter (the match filter), KpiStrip, LeagueTable, FormStrip,
                               SeasonTrend, TeamProfile (+ PercentileCard/Row),
                               PlayerLeaders
     matches/                  the match list: MatchIndex, MatchShots

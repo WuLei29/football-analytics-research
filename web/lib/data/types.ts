@@ -153,8 +153,10 @@ export interface ProfileMetric {
   kind: "count" | "rate";
   scale: "raw" | "pct";
   decimals: number;
-  /** True where LOWER is better (fouls): the percentile is inverted. */
+  /** True where LOWER is better (fouls): percentile and rank are inverted. */
   invert: boolean;
+  /** A trait of style (the defensive line): a place, but no verdict colour. */
+  neutral: boolean;
 }
 
 /**
@@ -163,7 +165,10 @@ export interface ProfileMetric {
  */
 export interface ProfileValue {
   v: number | null;
+  /** Percentile among the clubs, 0-100: the length of the bar. */
   p: number | null;
+  /** Place among the clubs, 1 = best (highest, if the metric is neutral). */
+  rank: number | null;
 }
 
 export interface LeagueTable extends Envelope {
@@ -272,6 +277,52 @@ export interface Overview extends Envelope {
   };
   kpis: OverviewKpi[];
   leaders: OverviewLeaders[];
+}
+
+/** sum(num) / sum(den) over match columns, each with its weight; per match when `den` is null. */
+export interface SeasonFormula {
+  num: Record<string, number>;
+  den: Record<string, number> | null;
+}
+
+/** A named group of matches: a coach's spell or half of the calendar. */
+export interface SeasonPreset {
+  /** The `?tramo=` value. */
+  key: string;
+  kind: "period" | "half";
+  /** The coach's name; null for a half, which the page names. */
+  label: string | null;
+  /** The club's played matchdays inside it, ascending. */
+  matchdays: number[];
+}
+
+/**
+ * `teams/{team}/{season}/filter.json` (WEB_DATA.md §6.1): the matches screen 01
+ * sums for its filter, and how. Read by `lib/data/seasonFilter.ts` only.
+ */
+export interface SeasonFilterFile extends Envelope {
+  season: string;
+  /** Under this many matches a figure has no place in the league. */
+  min_matches: number;
+  /** Minutes per match of the selection that a per-90 leader needs. */
+  min_minutes_per_match: number;
+  presets: SeasonPreset[];
+  formulas: Record<string, SeasonFormula>;
+  kpis: { key: string; scale: "raw" | "pct"; decimals: number }[];
+  columns: string[];
+  /** The club's: `[matchday, 1 home / 0 away, one value per column...]`. */
+  matches: number[][];
+  /** The other clubs' season values of each metric, over the matches of that venue. */
+  reference: Record<"all" | "home" | "away", Record<string, number[]>>;
+  /** Every league match: `[matchday, home id, away id, goals h, goals a, xG h, xG a]`. */
+  results: number[][];
+  leaders: {
+    size: number;
+    metrics: { key: string; unit: string | null; per_90: boolean; gated: boolean; exclude_gk: boolean }[];
+    players: Omit<LeaderRow, "value">[];
+    /** `[matchday, index in players, minutes, one value per metric...]`. */
+    rows: number[][];
+  };
 }
 
 /* ==========================================================================

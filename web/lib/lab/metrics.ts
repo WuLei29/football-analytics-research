@@ -13,6 +13,7 @@
  */
 
 import type { LabRankTotals } from "@/lib/data/types";
+import { rankTier } from "@/lib/rank";
 
 import { binMedian, CLUB, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
 
@@ -368,7 +369,7 @@ export function rank(m: LabMetric, v: number | null, clubs: PeerClub[]): Place |
 
 /** Good, middling or bad: the top 30%, the middle, the bottom 30% (1-6, 7-14, 15-20 of 20). */
 export function tier({ rank: r, of }: Place): "good" | "fair" | "bad" {
-  return r <= 0.3 * of ? "good" : r > 0.7 * of ? "bad" : "fair";
+  return rankTier(r, of);
 }
 
 /** Mean and standard deviation of a metric across the clubs. */

@@ -23,7 +23,7 @@
  * trigger, and `aria-expanded` says whether it is open.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export function Dropdown({
   label,
@@ -61,6 +61,17 @@ export function Dropdown({
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
+  }, [open]);
+
+  // A trigger in the middle of a phone's row would push the panel off the
+  // screen: once drawn, it is moved back inside, 16 px from the edge.
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open || !panel.current) return;
+    const { left, right } = panel.current.getBoundingClientRect();
+    const over = Math.max(0, right - (document.documentElement.clientWidth - 16));
+    const shift = left < 16 ? 16 - left : -Math.min(over, left - 16);
+    if (shift) panel.current.style.transform = `translateX(${shift}px)`;
   }, [open]);
 
   const close = () => setOpen(false);
@@ -101,6 +112,7 @@ export function Dropdown({
 
       {open && (
         <div
+          ref={panel}
           className="absolute z-30 mt-2 overflow-hidden rounded-row bg-white ring-1 ring-ink/[0.12]"
           style={{
             width,

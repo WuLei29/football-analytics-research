@@ -306,16 +306,11 @@ export const demoDefence: { line_x: number; actions: MapDefence[] } = (() => {
  * The two charts
  * ------------------------------------------------------------------------ */
 
-/**
- * A 38-match season for `SeasonTrend`: each match's xG and xT both ways, and
- * the five-match rolling mean of the two differences from matchday 5 on, as
- * `overview.json` -> `rolling` ships it. (Replaced the two `RollingArea`
- * series on 24 Oct 2026, when the season page's trend chart replaced them.)
- */
+/** A 38-match season for `SeasonTrend`: each match's score and xG both ways. */
 export const demoTrendRows: TrendRow[] = (() => {
   const random = rng(2451);
   const rivals = ["VAL", "SEV", "BET", "RSO", "ATH", "VIL", "GIR", "CEL", "OSA", "RAY"];
-  const rows = Array.from({ length: 38 }, (_, i) => {
+  return Array.from({ length: 38 }, (_, i) => {
     const swing = Math.sin(i / 4.4) * 0.5;
     const xgFor = Number(Math.max(0.2, 1.25 + swing + (random() - 0.5) * 0.9).toFixed(2));
     const xgAgainst = Number(Math.max(0.2, 1.3 - swing + (random() - 0.5) * 0.9).toFixed(2));
@@ -326,27 +321,14 @@ export const demoTrendRows: TrendRow[] = (() => {
     return {
       matchday: i + 1,
       opponent: rivals[i % rivals.length],
-      abbr: rivals[i % rivals.length],
       isHome: i % 2 === 0,
       goalsFor: gf,
       goalsAgainst: ga,
       result: (gf > ga ? "W" : gf < ga ? "L" : "D") as TrendRow["result"],
       xgFor,
       xgAgainst,
-      xtFor: Number((xgFor * 0.55 + random() * 0.2).toFixed(3)),
-      xtAgainst: Number((xgAgainst * 0.55 + random() * 0.2).toFixed(3)),
-      rollXg: null as number | null,
-      rollXt: null as number | null,
     };
   });
-  const mean = (vals: number[]) => Number((vals.reduce((a, v) => a + v, 0) / vals.length).toFixed(3));
-  rows.forEach((row, i) => {
-    if (i < 4) return;
-    const window = rows.slice(i - 4, i + 1);
-    row.rollXg = mean(window.map((r) => r.xgFor - r.xgAgainst));
-    row.rollXt = mean(window.map((r) => r.xtFor - r.xtAgainst));
-  });
-  return rows;
 })();
 
 /**

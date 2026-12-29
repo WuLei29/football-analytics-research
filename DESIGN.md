@@ -241,7 +241,9 @@ Every chart colours its marks like this (the viz components name these tokens di
 - **Heat ramps** (touch, reception, xT surfaces): panel to team, one hue.
 - **Deltas and diverging values**: good for positive / in Espanyol's favour, bad for negative.
 - **Percentile tiers**: good (≥ 70), fair-fill (middle; the number in `fair`), bad (< 45).
+- **Places in the league** (KPI chips, team profile, lab): good for the first 30% of the clubs, bad for the last 30% (6 / 8 / 6 of 20), one rule in `lib/rank.ts`. A trait of style (the defensive line, where a club passes) has a place in slate, no verdict.
 - **Results**: good (win), fair-fill (draw), bad (loss).
+- **xG for and against** on the season page: good and rival, never team blue and rival red side by side, which are the colours of Espanyol's rival (the author, 29 Dec 2026).
 - **Pitch markings**: chalk on light panels, spot-line on spot.
 - **Zero lines and empty tracks**: chalk.
 
@@ -304,7 +306,7 @@ Tactile pills, solid fills, colour-only hover. Nothing is filled black: the auth
 - **Primary:** team fill, white 15px/600 text, 14px by 24px padding; hover to team-deep. The main action ("Ver la temporada", "Ver el partido completo", "Ver los N partidos"), with a trailing arrow.
 - **Tone (secondary):** panel-deep fill, ink text, same size; hover to chalk. Second actions and outbound links.
 - **Team:** team fill, white text, 12px by 20px; hover to team-deep. The season pill in the nav, LinkedIn in the author block.
-- **Switch:** two pills in a spot track; the pressed one team-filled (`aria-pressed`), the other team text, hover spot-deep. The trend chart's xG / xT.
+- **Switch:** two pills in a spot track; the pressed one team-filled (`aria-pressed`), the other team text, hover spot-deep. The lab's and the maps' switches.
 - **Focus:** a 2px team outline, offset 3px.
 - **Motion:** colour transition only (Tailwind default 150ms).
 
@@ -337,10 +339,12 @@ The foot of every page but the landing (`components/shell/Exits`): the depth ind
 
 ### Season page blocks (screen 01, 24 Oct 2026)
 - **Figures:** five raised figure cards (2 / 3 / 5 across; the fifth spans both columns on a phone). Each: a rank chip (12px/600 pill: good on good/12% in the top six, bad on bad/10% in the bottom six, slate on panel between), the name (500, ink), the light figure, the secondary value (slate). Only "%" is printed as a unit.
-- **League table:** no rules; 14px rows, tabular. A 3px zone bar is good (1 to 4), good at 45% (5), bad (relegation). Signed differences good / bad, also on the club's own band (spot, full pill radius). Phones drop the PJ G E P columns.
+- **League table:** no rules; 14px rows, tabular. A 3px zone bar is good (1 to 4), good at 45% (5), bad (relegation). Signed differences good / bad, also on the club's own band (spot, full pill radius). GF and GC sit after P (29 Dec 2026). Phones drop the PJ G E P GF GC columns. The table of a stretch has no zone bars: its places qualify nobody.
 - **Form strip (white card on spot):** one link per match: opponent and venue (12px slate), a 28px result disc with the table's letter (G good, E fair-fill with ink letter, P bad), the score (16px), the xG difference (18px/600, good or bad: the figure the cell is read for), then a pair of 4px round-capped bars (xG for in good, against in rival, one scale for the strip, never under 2.0). A chalk hairline between matches, none at the start of a row. Five to a row on a phone. Hover and focus: spot.
-- **Trend chart (`SeasonTrend`, white card on spot):** an xG / xT switch; one thin bar per match (0.3 of its column, at most 14 units; the net value; good above zero, bad below, 38% opacity, 90% when selected, on a spot column); the rolling mean as a 2px team line ending in an 8px dot, with the area between it and zero shaded in team at 0.14 under the bars; chalk ticks and a slate zero line; labels in HTML at 12px; a fixed CSS height (200 / 230px) with non-scaling strokes. A spot readout card names the selected match (opponent, venue, score, result, for–against with the net, the rolling mean). Hover or tap a column, or Tab to the chart and use the arrow keys; the latest match is selected by default; the readout is `aria-live`.
-- **Percentile track:** a 6px round-capped chalk stroke with the fill in the tier colour (good ≥ 70, fair-fill, bad < 45); the percentile number in good / fair / bad, "—" with an empty track when null.
+- **Trend chart (`SeasonTrend`, white card on spot):** xG for (good, solid) and xG against (rival, dashed) as two 2.25px lines on one axis from zero, each the mean of the last 5 matches; the area between them good at 0.16 where the team creates more and rival at 0.16 where it concedes more, split at the crossing. Under the lines, on the same matchdays, an 80px strip with one bar per match: the xG difference, good above zero and rival below, 60% opacity, solid when selected (it holds what the mean hides, the first four matches among it). No xT switch. Under 10 matches the lines join the matches themselves and the key says so. Chalk ticks, a slate zero line, HTML labels at 12px, a fixed CSS height (200 / 230px) with non-scaling strokes. The selected match is a spot column with a 9px dot on each line; a spot readout card names it (opponent, venue, score, result, its xG pair, the mean). Hover or tap a column, or Tab to the chart and use the arrow keys; the latest match is selected by default; the readout is `aria-live`.
+- **Match filter (`SeasonFilter`):** one full pill per coach or half, name in 14px/600 and its matchdays in 13px, pressed team-filled, the others panel-deep; after them the matchday menu (a dropdown: two selects for a run, a checklist for any group), team-filled when it holds the choice; then a home / away switch that combines with either. One slate line under it says what is compared with what. Blocks far from it repeat the stretch in team ink beside their heading.
+- **Defined term (`viz/DefinedTerm`):** a metric's name with a dotted chalk underline; its definition opens under it on hover, tap or focus as a white floating card, and Escape closes it.
+- **Percentile track:** a 6px round-capped chalk stroke with the fill in the tier colour (good ≥ 70, fair-fill, bad < 45); the percentile number in good / fair / bad, "—" with an empty track when null. The team profile prints the place ("6.º") instead of the percentile, coloured by place; the bar is still the percentile.
 - **Leader rows:** row radius, 15px; the leader is a team row in white (hover team-deep), the rest step to panel-deep.
 
 ### Match list blocks (24 Oct 2026)

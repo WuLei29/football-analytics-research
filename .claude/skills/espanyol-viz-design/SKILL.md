@@ -127,7 +127,8 @@ Interactive maps and blocks (keyboard model of rule 8):
 
 Non-pitch blocks: `season/TeamProfile` (percentile cards; its `PercentileCard`
 / `PercentileRow` also build screen 03's `PlayerPercentiles`), `KpiStrip`,
-`PlayerLeaders`, `FormStrip`, `LeagueTable`, `SeasonTrend` (interactive trend
+`PlayerLeaders`, `FormStrip`, `LeagueTable`, `SeasonBoard` (screen 01 for
+any choice of matches; the controls are `SeasonFilter`, the sums `lib/data/seasonFilter.ts`), `SeasonTrend` (interactive trend
 chart, replaced `RollingArea`); `match/MatchTotals` (two-ink split bars),
 `MatchPlayers`.
 
@@ -362,10 +363,19 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   metrics come from `gold.percentile_metrics` for that group. Surface the
   `is_utility` flag.
 
+- Team profile (screen 01, 29 Dec 2026): prints the **place** (`rank`), not the
+  percentile, coloured by `rankTier`; every name is a `viz/DefinedTerm` with its
+  definition (`metricDefs`). `neutral` metrics (defensive line, pass share by third) get no verdict.
+
 **Radar**: v1 only (PyPizza). v2 replaces it with percentile cards. Don't
 reintroduce it unless asked.
 
-**Season trend** (`SeasonTrend`, replaced `RollingArea`), **Momentum**
+**Season trend** (`SeasonTrend`): xG for and against as two lines, the area
+between them in the colour of whoever creates more (`betweenAreaPaths`). Green
+for, red dashed against, never blue beside red. Under them, one bar per match
+(the difference), from matchday 1. It
+takes the mean itself, from the chosen matches only; under 10
+matches it draws the matches. **Momentum**
 (`Momentum`), **Split stat bars** (`MatchTotals`), **KPI figures**
 (`KpiStrip`, raised cards; screen 03's KPIs are white cards on the profile
 panel): reuse as they are.

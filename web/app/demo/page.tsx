@@ -160,7 +160,7 @@ export default async function DemoPage() {
           <div className="mt-6 grid gap-6 lg:mt-8 lg:gap-8">
             <Block title={demo.blocks.rolling} dek={demo.blocks.rollingDek}>
               <div className="rounded-row bg-white p-4 sm:p-5">
-                <SeasonTrend rows={demoTrendRows} window={5} />
+                <SeasonTrend matches={demoTrendRows} window={5} team={demoMatch.team.name} />
               </div>
             </Block>
 

@@ -3,10 +3,11 @@
  * Progresión, Finalización, six metrics each. Pizarra world.
  *
  * Renders: four panels (one column on a phone, two at sm, four at xl). Each
- * is an 18px title and six rows: a label and a value on the first line, then
- * a round-capped percentile track and the percentile on the second.
+ * is an 18px title and six rows: the metric (its definition opens on hover,
+ * tap or focus) and its value on the first line, then a round-capped track
+ * and the club's place in the league ("6.º") on the second.
  * Props: `metrics` (the 24 descriptors, in the design order) and `values` (one
- * club's `{v, p}` per key).
+ * club's `{v, p, rank}` per key).
  * Data:  `league/{season}/table.json` -> `profile` (md/WEB_DATA.md §5.1),
  *        computed by the export from `gold.team_season_stats`.
  *
@@ -17,8 +18,9 @@
  *     same footing (WEB_PLAN.md §9.5). The caption above the cards says so.
  *   - **The shares are already scaled**: `possession_pct` is 41.7 (§5.1).
  *     `scale: "pct"` is what tells this component to print a % sign.
- *   - **The percentile always reads "higher is better"**, including on fouls,
- *     where the export inverted it. There is no `invert` branch here.
+ *   - **1.º is always the best**, including on fouls, where the export
+ *     inverted the order. There is no `invert` branch here. `neutral` metrics
+ *     (the defensive line) have a place and no verdict: 1.º is the highest.
  *
  * A null percentile is a real state, not a bug: the export drops it when the
  * 20 clubs show no variance on a metric, because a full green bar on a column
@@ -31,6 +33,10 @@
  * no ink rule under the title and no "VS LA LIGA" caption, which the section
  * line already says. The thresholds are unchanged.
  *
+ * Revised 29 Dec 2026 (the author): the place in the league instead of the
+ * percentile, in the colours of the KPI chips (`rankTier`: 6 / 8 / 6 clubs),
+ * and a definition on every metric. The bar is still the percentile.
+ *
  * `PercentileCard` and `PercentileRow` below are the same drawing for screen
  * 03 (`components/player/PlayerPercentiles.tsx`), moved to Pizarra with it
  * on 24 Oct 2026 (README-PLAYER §4: "same construction as the Team profile").
@@ -38,16 +44,12 @@
 
 import type { ReactNode } from "react";
 
+import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { dec } from "@/lib/format";
-import { label, metricLabels, profileCardLabels, season as copy } from "@/lib/labels";
+import { label, metricDefs, metricLabels, metricUnits, profileCardLabels, season as copy } from "@/lib/labels";
+import { rankTier } from "@/lib/rank";
 import type { ProfileCard, ProfileMetric, ProfileValue } from "@/lib/data/types";
 
-/**
- * Three-step fill: top third green, middle gold, bottom red. The design's
- * middle step was blue, which on a page where blue already means "Espanyol"
- * read as a second accent rather than as "average"; gold is the traffic-light
- * middle and the only warm token the palette has.
- */
 /** Pizarra tiers: the handoff's thresholds and its green / amber / red. */
 function tierColor(p: number): string {
   if (p >= 70) return "var(--color-good)";
@@ -60,14 +62,20 @@ function tierText(p: number): string {
   return p >= 45 && p < 70 ? "var(--color-fair)" : tierColor(p);
 }
 
+const TIER_FILL = { good: "var(--color-good)", fair: "var(--color-fair-fill)", bad: "var(--color-bad)" };
+const TIER_TEXT = { ...TIER_FILL, fair: "var(--color-fair)" };
+
 const CARDS: ProfileCard[] = ["defensive", "possession", "progression", "finishing"];
 
 export function TeamProfile({
   metrics,
   values,
+  peers = 20,
 }: {
   metrics: ProfileMetric[];
   values: Record<string, ProfileValue>;
+  /** Clubs in the league, for the colour of a place. */
+  peers?: number;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -78,18 +86,38 @@ export function TeamProfile({
             {metrics
               .filter((m) => m.card === card)
               .map((metric) => {
-                const value = values[metric.key] ?? { v: null, p: null };
+                const { v, p, rank } = values[metric.key] ?? { v: null, p: null, rank: null };
+                const tier = rank === null || metric.neutral ? null : rankTier(rank, peers);
+                const unit = metric.scale === "pct" ? "%" : metricUnits[metric.key];
                 return (
-                  <ProfileRow
-                    key={metric.key}
-                    label={label(metricLabels, metric.key)}
-                    printed={
-                      value.v === null
-                        ? copy.percentileEmpty
-                        : `${dec(value.v, metric.decimals as 0 | 1 | 2 | 3)}${metric.scale === "pct" ? " %" : ""}`
-                    }
-                    percentile={value.p}
-                  />
+                  <div key={metric.key}>
+                    <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                      <dt className="text-slate">
+                        <DefinedTerm label={label(metricLabels, metric.key)}>
+                          <span>{label(metricDefs, metric.key)}</span>
+                          {(metric.neutral || metric.invert) && (
+                            <span className="text-[12px] font-medium text-ink">
+                              {metric.neutral ? copy.profileNeutral : copy.profileInvert}
+                            </span>
+                          )}
+                        </DefinedTerm>
+                      </dt>
+                      <dd className="shrink-0 font-medium text-ink tabular-nums">
+                        {v === null
+                          ? copy.percentileEmpty
+                          : `${dec(v, metric.decimals as 0 | 1 | 2 | 3)}${unit ? ` ${unit}` : ""}`}
+                      </dd>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-3">
+                      <Track percentile={p} color={tier ? TIER_FILL[tier] : "var(--color-slate)"} />
+                      <dd
+                        className="w-[4ch] text-right text-[13px] font-medium tabular-nums"
+                        style={{ color: tier ? TIER_TEXT[tier] : "var(--color-slate)" }}
+                      >
+                        {rank === null ? copy.percentileEmpty : copy.place(rank)}
+                      </dd>
+                    </div>
+                  </div>
                 );
               })}
           </dl>
@@ -99,9 +127,16 @@ export function TeamProfile({
   );
 }
 
-/** One profile row: the shared `PercentileRow`. */
-function ProfileRow({ label: text, printed, percentile }: { label: string; printed: string; percentile: number | null }) {
-  return <PercentileRow label={text} printed={printed} percentile={percentile} />;
+/** The chalk track, filled to the percentile; empty when there is none. */
+function Track({ percentile, color }: { percentile: number | null; color: string }) {
+  return (
+    <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="h-1.5 flex-1" aria-hidden="true">
+      <line x1="3" y1="3" x2="97" y2="3" stroke="var(--color-chalk)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {percentile !== null && percentile > 0 && (
+        <line x1="3" y1="3" x2={3 + (94 * percentile) / 100} y2="3" stroke={color} strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      )}
+    </svg>
+  );
 }
 
 /**
@@ -142,21 +177,7 @@ export function PercentileRow({ label: text, printed, percentile }: { label: str
         <dd className="shrink-0 font-medium text-ink tabular-nums">{printed}</dd>
       </div>
       <div className="mt-1.5 flex items-center gap-3">
-        <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="h-1.5 flex-1" aria-hidden="true">
-          <line x1="3" y1="3" x2="97" y2="3" stroke="var(--color-chalk)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {percentile !== null && percentile > 0 && (
-            <line
-              x1="3"
-              y1="3"
-              x2={3 + (94 * percentile) / 100}
-              y2="3"
-              stroke={tierColor(percentile)}
-              strokeWidth="6"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </svg>
+        <Track percentile={percentile} color={percentile === null ? "var(--color-chalk)" : tierColor(percentile)} />
         <span
           className="w-[3ch] text-right text-[13px] tabular-nums"
           style={{ color: percentile === null ? "var(--color-slate)" : tierText(percentile) }}

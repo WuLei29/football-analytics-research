@@ -169,3 +169,54 @@ export function symmetricTicks(
   for (let i = -count; i <= count; i += 1) ticks.push(Number((i * step).toFixed(decimals)));
   return { ticks, max, decimals };
 }
+
+/**
+ * A tick ladder from zero that just contains `peak`, the largest value of a
+ * chart whose series are all positive. The step is the smallest round number
+ * that needs at most `maxTicks` steps, so xG per match gets 0.5 and the scale
+ * is the data's, not a fixed one that clips a good month (WEB_PLAN.md §9.7).
+ */
+export function zeroTicks(peak: number, maxTicks = 4): { ticks: number[]; max: number; decimals: 0 | 1 } {
+  const STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10];
+  const safePeak = peak > 0 ? peak : 1;
+  const step = STEPS.find((s) => safePeak / s <= maxTicks) ?? STEPS[STEPS.length - 1];
+  const count = Math.max(1, Math.ceil(safePeak / step - 1e-9));
+  const decimals = step % 1 === 0 ? 0 : 1;
+  // Rounded, so 3 * 0.1 is 0.3 and not 0.30000000000000004 as a React key.
+  const ticks = Array.from({ length: count + 1 }, (_, i) => Number((i * step).toFixed(decimals)));
+  return { ticks, max: count * step, decimals };
+}
+
+/**
+ * The area between two lines, as two paths: `over` where `a` is the higher
+ * value and `under` where `b` is. Points share their x and are in SVG units
+ * (y grows downward, so higher value = smaller y). Where the lines cross
+ * between two samples the split is at the crossing itself, so the colour
+ * changes exactly where the lines do.
+ */
+export function betweenAreaPaths(
+  points: readonly { x: number; a: number; b: number }[],
+): { over: string; under: string } {
+  const out = { over: "", under: "" };
+  const quad = (p: { x: number; a: number; b: number }, q: { x: number; a: number; b: number }) => {
+    const f = (n: number) => n.toFixed(2);
+    const side = p.a + q.a <= p.b + q.b ? "over" : "under";
+    out[side] += `M${f(p.x)},${f(p.a)} L${f(q.x)},${f(q.a)} L${f(q.x)},${f(q.b)} L${f(p.x)},${f(p.b)} Z `;
+  };
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1];
+    const q = points[i];
+    const d0 = p.a - p.b;
+    const d1 = q.a - q.b;
+    if (d0 * d1 >= 0) {
+      quad(p, q);
+      continue;
+    }
+    const t = d0 / (d0 - d1);
+    const y = p.a + t * (q.a - p.a);
+    const cross = { x: p.x + t * (q.x - p.x), a: y, b: y };
+    quad(p, cross);
+    quad(cross, q);
+  }
+  return out;
+}

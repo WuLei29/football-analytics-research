@@ -32,6 +32,7 @@ import {
   type MatchFile,
   type Overview,
   type PlayerFile,
+  type SeasonFilterFile,
   type Squad,
   type TeamLab,
   type TeamVaep,
@@ -93,6 +94,11 @@ export const getLeagueTable = cache((season: string) =>
 /** Screen 01 and the match list, for one club and season (§6). */
 export const getOverview = cache((team: string, season: string) =>
   readData<Overview>(`teams/${team}/${season}/overview.json`),
+);
+
+/** Screen 01's match filter: the matches it sums and the formulas (§6.1). */
+export const getSeasonFilter = cache((team: string, season: string) =>
+  readData<SeasonFilterFile>(`teams/${team}/${season}/filter.json`),
 );
 
 /**
