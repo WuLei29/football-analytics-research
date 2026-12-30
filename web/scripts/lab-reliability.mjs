@@ -1,0 +1,202 @@
+/**
+ * lab-reliability.mjs — which lab metrics tell the clubs apart (md/DATA_LAB.md §9.6).
+ *
+ * Run from web/:  npm run lab:reliability            (400 random splits)
+ *                 npm run lab:reliability -- 2000
+ *
+ * Read-only. Splits every club's matches of a season into two random halves
+ * (home and away balanced), forms each metric in both with the site's own
+ * formulas (`lib/lab/metrics.ts`, block 0.7's groups of `lib/lab/vaep.ts`) and
+ * asks how much of the spread between clubs repeats.
+ *
+ *   one column per season   correlation of the two halves, as they are
+ *   pooled                  every season together, for a half of 19 matches
+ *   no top 2                the same without Barcelona and Real Madrid
+ *
+ * Under 0.3 pooled, a place is mostly luck. A metric that only passes thanks
+ * to the top two is listed for a decision by hand. A figure carries an error
+ * of about ±0.2 with one season and 20 clubs.
+ */
+
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const LEAGUE = path.join(WEB, "public/data/league");
+const SPLITS = Number(process.argv[2] ?? 400);
+const FLOOR = 0.3;
+const HALF = 19;
+const TOP_TWO = ["BAR", "RMA"];
+/** A half shorter than this says nothing: skip the season until it grows. */
+const MIN_MATCHES = 10;
+
+// ─── the site's formulas, compiled to a throwaway folder ────────────────────
+
+const ts = createRequire(path.join(WEB, "package.json"))("typescript");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lab-reliability-"));
+const compiled = new Map();
+
+function resolveImport(spec, from) {
+  const base = spec.startsWith("@/") ? path.join(WEB, spec.slice(2)) : path.resolve(path.dirname(from), spec);
+  const file = [".ts", ".tsx", "/index.ts"].map((e) => base + e).find((f) => fs.existsSync(f));
+  if (!file) throw new Error(`${from}: cannot resolve ${spec}`);
+  return file;
+}
+
+function compile(file) {
+  if (compiled.has(file)) return compiled.get(file);
+  const name = `m${compiled.size}.mjs`;
+  compiled.set(file, name);
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  });
+  fs.writeFileSync(path.join(tmp, name), outputText.replace(/(from\s+|import\s+)["']((?:@\/|\.)[^"']+)["']/g,
+    (_, head, spec) => `${head}"./${compile(resolveImport(spec, file))}"`));
+  return name;
+}
+
+const load = (file) => import(pathToFileURL(path.join(tmp, compile(path.join(WEB, file)))).href);
+let METRICS, isNoisy, VALUE_GROUPS;
+try {
+  ({ METRICS, isNoisy } = await load("lib/lab/metrics.ts"));
+  ({ VALUE_GROUPS } = await load("lib/lab/vaep.ts"));
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// ─── statistics ─────────────────────────────────────────────────────────────
+
+let seed = 20261230;
+function random() {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function shuffled(xs) {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+
+// ─── a season: matches in, every metric out ─────────────────────────────────
+
+/** Every number of a columnar tree as one column, with its path. */
+function flatten(tree) {
+  const leaves = [];
+  const cells = (rows, at) =>
+    (Array.isArray(rows[0]) ? rows[0].forEach((_, i) => cells(rows.map((r) => r[i]), [...at, i])) : leaves.push([at, rows]));
+  const walk = (node, at) => (Array.isArray(node) ? cells(node, at) : Object.entries(node).forEach(([k, v]) => walk(v, [...at, k])));
+  walk(tree, []);
+  return leaves;
+}
+
+function build(leaves, rows) {
+  const out = {};
+  for (const [at, column] of leaves) {
+    let node = out;
+    at.slice(0, -1).forEach((k, i) => { node = node[k] ??= typeof at[i + 1] === "number" ? [] : {}; });
+    node[at.at(-1)] = rows.reduce((s, r) => s + column[r], 0);
+  }
+  return out;
+}
+
+const families = JSON.parse(fs.readFileSync(path.join(WEB, "public/data/teams/espanyol/vaep.json"), "utf8")).families;
+const TESTS = [
+  ...METRICS.map((m) => ({ key: m.key, noisy: isNoisy(m), get: ({ t }) => m.get(t) })),
+  ...VALUE_GROUPS.flatMap((g) => ["f", "a"].map((side) => ({
+    key: `0.7 ${g.key} ${side === "f" ? "for" : "against"}`,
+    noisy: g.noisy?.includes(side) ?? false,
+    get: ({ v, t }) => g.families.reduce((s, f) => s + v[side][families.indexOf(f)], 0) / t.matches,
+  }))),
+];
+
+function openSeason(slug) {
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(LEAGUE, slug, name), "utf8"));
+  const lab = read("lab-matches.json");
+  const vaep = read("vaep-matches.json");
+  const id = (file, i) => `${file.clubs[file.club[i]]} ${file.matchday[i]} ${file.home[i]}`;
+  const vaepRow = new Map(vaep.club.map((_, i) => [id(vaep, i), i]));
+  const toVaep = lab.club.map((_, i) => vaepRow.get(id(lab, i)));
+  if (toVaep.includes(undefined)) throw new Error(`${slug}: lab-matches.json and vaep-matches.json hold different matches`);
+  const [t, v] = [flatten(lab.t), flatten({ f: vaep.f, a: vaep.a })];
+  const clubs = lab.clubs.map((abbr, c) => ({ abbr, rows: lab.club.flatMap((x, i) => (x === c ? [i] : [])) }));
+  const values = (rows) => {
+    const sums = { t: build(t, rows), v: build(v, rows.map((r) => toVaep[r])) };
+    return TESTS.map((x) => x.get(sums));
+  };
+  const matches = mean(clubs.map((c) => c.rows.length));
+  return { slug, home: lab.home, clubs, values, matches };
+}
+
+function halves(season, rows) {
+  const [home, away] = [1, 0].map((h) => shuffled(rows.filter((r) => (season.home[r] === 1) === (h === 1))));
+  const up = random() < 0.5;
+  const cut = (xs, high) => (high ? Math.ceil : Math.floor)(xs.length / 2);
+  const [h, a] = [cut(home, up), cut(away, !up)];
+  return [[...home.slice(0, h), ...away.slice(0, a)], [...home.slice(h), ...away.slice(a)]];
+}
+
+/** Mean covariance of the halves (what repeats) and mean variance of a half. */
+function components(splits, k, keep) {
+  let [cov, vari, r, n] = [0, 0, 0, 0];
+  for (const split of splits) {
+    const pairs = split.filter((_, c) => keep[c]).map(([a, b]) => [a[k], b[k]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+    const [ma, mb] = [mean(pairs.map((p) => p[0])), mean(pairs.map((p) => p[1]))];
+    const at = (f) => pairs.reduce((s, p) => s + f(p), 0) / (pairs.length - 1);
+    const [c, va, vb] = [at(([a, b]) => (a - ma) * (b - mb)), at(([a]) => (a - ma) ** 2), at(([, b]) => (b - mb) ** 2)];
+    cov += c;
+    vari += (va + vb) / 2;
+    r += va && vb ? c / Math.sqrt(va * vb) : 0;
+    n++;
+  }
+  return { cov: cov / n, vari: vari / n, r: r / n };
+}
+
+// ─── run ────────────────────────────────────────────────────────────────────
+
+const seasons = fs.readdirSync(LEAGUE).sort()
+  .filter((s) => fs.existsSync(path.join(LEAGUE, s, "lab-matches.json")))
+  .map(openSeason)
+  .filter((s) => s.matches >= MIN_MATCHES);
+for (const s of seasons)
+  s.splits = Array.from({ length: SPLITS }, () => s.clubs.map((c) => halves(s, c.rows).map(s.values)));
+
+function pooled(k, keepClub) {
+  let [signal, noise, half, all] = [0, 0, 0, 0];
+  for (const s of seasons) {
+    const { cov, vari } = components(s.splits, k, s.clubs.map(keepClub));
+    const n = s.matches / 2;
+    signal += cov * n;
+    noise += (vari - cov) * n * s.matches;
+    half += n;
+    all += s.matches;
+  }
+  signal /= half;
+  noise /= all;
+  return signal / (signal + noise / HALF);
+}
+
+const rows = TESTS.map(({ key, noisy }, k) => ({
+  key, noisy,
+  each: seasons.map((s) => components(s.splits, k, s.clubs.map(() => true)).r),
+  all: pooled(k, () => true),
+  rest: pooled(k, (c) => !TOP_TWO.includes(c.abbr)),
+})).sort((a, b) => a.all - b.all);
+
+const f = (x) => x.toFixed(2).padStart(9);
+console.log(`${SPLITS} splits; ${seasons.map((s) => `${s.slug}: ${s.matches.toFixed(1)} matches a club`).join("; ")}\n`);
+console.log(`${"".padEnd(34)}${seasons.map((s) => s.slug.padStart(9)).join("")}${"pooled".padStart(9)}${"no top 2".padStart(9)}`);
+for (const r of rows) console.log(`${r.key.padEnd(28)}${r.noisy ? "no rank" : "       "}${r.each.map(f).join("")}${f(r.all)}${f(r.rest)}`.replace(/^(.{28})(.{7})/, "$1$2"));
+
+const list = (title, xs) => console.log(`\n${title}: ${xs.length ? xs.map((r) => `${r.key} (${r.all.toFixed(2)} / ${r.rest.toFixed(2)})`).join(", ") : "none"}`);
+list(`Ranked on the site, under ${FLOOR} pooled`, rows.filter((r) => !r.noisy && r.all < FLOOR));
+list(`Ranked, over ${FLOOR} only with the top two`, rows.filter((r) => !r.noisy && r.all >= FLOOR && r.rest < FLOOR));
+list(`Without a rank, over ${FLOOR} with and without the top two`, rows.filter((r) => r.noisy && r.all >= FLOOR && r.rest >= FLOOR));

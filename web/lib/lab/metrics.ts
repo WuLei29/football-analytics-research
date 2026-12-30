@@ -13,6 +13,7 @@
  */
 
 import type { LabRankTotals } from "@/lib/data/types";
+import { dec, num, pct } from "@/lib/format";
 import { rankTier } from "@/lib/rank";
 
 import { binMedian, CLUB, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
@@ -30,23 +31,57 @@ export interface LabMetric {
   get: (t: LabRankTotals) => number | null;
   /** Which way is better; null = a style trait, no verdict. */
   better: "up" | "down" | null;
+  /**
+   * For a rate over a handful of matches: the count behind it. A tile prints
+   * `value` large with `note` under it; a comparison keeps the rate, which two
+   * samples of different length can share, and prints `short` beside it.
+   */
+  tally?: (t: LabRankTotals) => { value: string; note: string; short: string } | null;
 }
 
 /**
- * Metrics whose place among the clubs is mostly luck: split-half correlation
- * under 0.3 over 2025/26 (md/DATA_LAB.md §9.2). The figure is printed, but it
+ * Metrics whose place among the clubs is mostly luck, each with the reason the
+ * reader gets. The rule is a split-half correlation under 0.3, 2025/26 and
+ * 2026/27 together; four just over it (leads_kept, pts_dropped_lead,
+ * pts_gained_deficit, phase_xg_attacking) stay here by hand, because without
+ * Barcelona and Real Madrid they fall well under (md/DATA_LAB.md §9.6;
+ * `npm run lab:reliability` measures it again). The figure is printed, but it
  * gets no rank, no verdict colour, and no row in block 0.4.
  */
-const NOISY = new Set([
-  "pts_minus_xp", "gd_minus_xgd", "phase_shot_attacking", "phase_xg_attacking", "high_to_shots", "tackle_rate",
-  "opp_xg_after_loss", "regain_forward", "loss_near_share", "sp_xg_ag_pm", "xg_per_100_corners", "xg_per_100_corners_ag",
-  "sp_second_xg", "leads_kept", "pts_dropped_lead", "deficits_recovered", "pts_gained_deficit", "lead_minutes",
-]);
-export const isNoisy = (m: LabMetric) => NOISY.has(m.key);
+const NOISY: Record<string, string> = {
+  pts_minus_xp: "mide cuánto se apartan los puntos de las ocasiones, y eso rara vez dura. Explica lo que ha pasado, no lo que vendrá.",
+  gd_minus_xgd: "mide cuánto se apartan los goles de las ocasiones, y eso rara vez dura. Explica lo que ha pasado, no lo que vendrá.",
+  phase_xg_attacking: "unas pocas ocasiones claras deciden la cifra. El porcentaje que acaba en tiro es más estable y sí lleva puesto.",
+  high_to_shots: "son unos 13 tiros por club en toda una temporada. Las recuperaciones altas sí llevan puesto.",
+  high_trans_pm: "son unas 20 por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
+  opp_xg_after_loss: "son unos 5 xG por club en toda una temporada: un par de ocasiones claras cambian el orden.",
+  xg_per_100_corners: "son unos 80 tiros de córner por club y temporada, y pocos son ocasiones claras. Los córners lanzados sí llevan puesto.",
+  xg_per_100_corners_ag: "son unos 80 tiros de córner por club y temporada, y pocos son ocasiones claras.",
+  sp_second_xg: "son unos 5 xG por club en toda una temporada: un par de ocasiones claras cambian el orden.",
+  leads_kept: "un club se pone por delante en unos 21 partidos por temporada, muy pocos para comparar clubes.",
+  pts_dropped_lead: "un club se pone por delante en unos 21 partidos por temporada, muy pocos para comparar clubes.",
+  deficits_recovered: "un club va por detrás en unos 21 partidos por temporada, muy pocos para comparar clubes.",
+  pts_gained_deficit: "un club va por detrás en unos 21 partidos por temporada, y sin el Barcelona y el Real Madrid el orden es casi todo azar.",
+  lead_minutes: "un club tiene unas 25 ventajas por temporada, y el minuto de un solo gol cambia mucho la media.",
+};
+export const isNoisy = (m: LabMetric) => m.key in NOISY;
+/** Why a metric has no place, to follow "Sin puesto: "; null when it has one. */
+export const noisyReason = (m: LabMetric): string | null => NOISY[m.key] ?? null;
 
 const per = (v: number, t: LabRankTotals) => (t.matches ? v / t.matches : null);
 const share = (a: number, b: number) => (b ? (100 * a) / b : null);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** "12 de 21" · "partidos con ventaja (57%)". */
+const matchesOf = (n: number, of: number, what: string) =>
+  (of ? { value: `${num(n)} de ${num(of)}`, note: `${what} (${pct((100 * n) / of, 0)})`, short: `${num(n)} de ${num(of)}` } : null);
+/** "23 puntos" · "en 21 partidos con ventaja". */
+const pointsIn = (pts: number, n: number, what: string) => {
+  if (!n) return null;
+  const points = `${num(pts)} ${pts === 1 ? "punto" : "puntos"}`;
+  const matches = `${num(n)} ${n === 1 ? "partido" : "partidos"}`;
+  return { value: points, note: `en ${matches} ${what}`, short: `${points} en ${matches}` };
+};
 
 export const METRICS: LabMetric[] = [
   // ── Resumen ────────────────────────────────────────────────────────────────
@@ -205,8 +240,9 @@ export const METRICS: LabMetric[] = [
   { key: "aerial_rate", chapter: "defensa", label: "Duelos aéreos ganados", unit: "pct", better: "up",
     def: "Duelos aéreos ganados sobre disputados (Opta registra a los dos contendientes).",
     get: (t) => share(t.aerialW, t.aerialW + t.aerialL) },
-  { key: "tackle_rate", chapter: "defensa", label: "Entradas ganadas", unit: "pct", better: "up",
-    def: "Entradas con éxito sobre entradas.", get: (t) => share(t.tacklesW, t.tackles) },
+  { key: "tackles_opp_poss", chapter: "defensa", label: "Entradas por 10 min de balón rival", unit: "dec1", better: null,
+    def: "Entradas, ganadas o no, por cada 10 minutos de posesión del rival (por reloj): cuánto va al suelo el equipo, sin que cuente a su favor tener menos el balón. Opta apunta aparte las entradas que no tocan el balón, y no están aquí.",
+    get: (t) => (t.oppPossSec ? t.tackles / (t.oppPossSec / 600) : null) },
   { key: "clearances_pm", chapter: "defensa", label: "Despejes", unit: "dec1", better: null,
     def: "Despejes por partido.", get: (t) => per(t.clearances, t) },
   { key: "box_def_pm", chapter: "defensa", label: "Acciones defensivas en el área propia", unit: "dec1", better: null,
@@ -231,9 +267,6 @@ export const METRICS: LabMetric[] = [
   { key: "opp_xg_after_loss", chapter: "transicion", label: "xG rival en 15 s tras pérdida", unit: "dec2", better: "down",
     def: "xG del rival en los 15 segundos siguientes a una pérdida propia (la ventana del contraataque), por partido.",
     get: (t) => per(t.oppXgAfterLoss, t) },
-  { key: "regain_forward", chapter: "transicion", label: "Recuperaciones jugadas hacia delante", unit: "pct", better: null,
-    def: "Posesiones ganadas (recuperación, entrada o intercepción) cuyo primer pase o conducción avanza más de 2 m hacia la portería rival.",
-    get: (t) => share(t.regainsForward, t.regains) },
   { key: "regain_shot_15", chapter: "transicion", label: "Recuperaciones con tiro en 15 s", unit: "pct", better: "up",
     def: "Posesiones ganadas que acaban en tiro dentro de los 15 primeros segundos.",
     get: (t) => share(t.regainOutcome.shot, t.regains) },
@@ -243,9 +276,6 @@ export const METRICS: LabMetric[] = [
   { key: "regain_long_share", chapter: "transicion", label: "Recuperaciones jugadas en largo", unit: "pct", better: null,
     def: "Posesiones ganadas (recuperación, entrada o intercepción) cuyo primer pase mide 30 m o más (gold.action_length; un 'balón largo' de Opta, Q157, es otra cosa).",
     get: (t) => share(t.regainsLong, t.regains) },
-  { key: "loss_near_share", chapter: "transicion", label: "Recuperado a menos de 5 m", unit: "pct", better: "up",
-    def: "Pérdidas en juego abierto tras las que la siguiente posesión propia empieza a 5 m o menos de donde se perdió y en 10 s o menos: la presión tras pérdida medida en el sitio, no solo en el tiempo.",
-    get: (t) => share(t.lossesNear, t.turnovers) },
 
   // ── Balón parado ──────────────────────────────────────────────────────────
   { key: "sp_xg_pm", chapter: "balon", label: "xG a balón parado", unit: "dec2", better: "up",
@@ -257,6 +287,8 @@ export const METRICS: LabMetric[] = [
   { key: "sp_share", chapter: "balon", label: "Parte del xG que es balón parado", unit: "pct", better: null,
     def: "xG a balón parado (sin penaltis) sobre todo el xG.",
     get: (t) => share(sum(t.sp.slice(0, 4).map((r) => r[2])), t.xg) },
+  { key: "corners_pm", chapter: "balon", label: "Córners lanzados", unit: "dec1", better: "up",
+    def: "Córners a favor por partido.", get: (t) => per(t.sp[0][0], t) },
   { key: "xg_per_100_corners", chapter: "balon", label: "xG por cada 100 córners", unit: "dec1", better: "up",
     def: "xG de las posesiones de córner por cada 100 córners lanzados: el valor de un córner en una unidad legible.",
     get: (t) => (t.sp[0][0] ? (100 * t.sp[0][2]) / t.sp[0][0] : null) },
@@ -276,19 +308,28 @@ export const METRICS: LabMetric[] = [
     get: (t) => share(t.st.l.min, t.st.w.min + t.st.d.min + t.st.l.min) },
   { key: "leads_kept", chapter: "marcador", label: "Ventajas convertidas en victoria", unit: "pct", better: "up",
     def: "Partidos en los que fue por delante en algún momento y acabó ganando, sobre partidos en los que fue por delante.",
-    get: (t) => share(t.leadKept, t.led) },
+    get: (t) => share(t.leadKept, t.led),
+    tally: (t) => matchesOf(t.leadKept, t.led, "partidos con ventaja") },
   { key: "pts_dropped_lead", chapter: "marcador", label: "Puntos perdidos desde ventaja", unit: "dec2", better: "down",
-    def: "En los partidos en los que fue por delante: 3 menos los puntos obtenidos, por partido con ventaja.",
-    get: (t) => (t.led ? t.ptsDroppedWinning / t.led : null) },
+    def: "En los partidos en los que fue por delante: 3 menos los puntos obtenidos. Al comparar dos muestras, por partido con ventaja.",
+    get: (t) => (t.led ? t.ptsDroppedWinning / t.led : null),
+    tally: (t) => pointsIn(t.ptsDroppedWinning, t.led, "con ventaja") },
   { key: "deficits_recovered", chapter: "marcador", label: "Desventajas que acaban puntuando", unit: "pct", better: "up",
     def: "Partidos en los que fue por detrás y acabó empatando o ganando, sobre partidos en los que fue por detrás.",
-    get: (t) => share(t.recovered, t.trailed) },
+    get: (t) => share(t.recovered, t.trailed),
+    tally: (t) => matchesOf(t.recovered, t.trailed, "partidos con desventaja") },
   { key: "pts_gained_deficit", chapter: "marcador", label: "Puntos ganados desde desventaja", unit: "dec2", better: "up",
-    def: "En los partidos en los que fue por detrás: puntos obtenidos, por partido con desventaja.",
-    get: (t) => (t.trailed ? t.ptsGainedLosing / t.trailed : null) },
+    def: "En los partidos en los que fue por detrás: puntos obtenidos. Al comparar dos muestras, por partido con desventaja.",
+    get: (t) => (t.trailed ? t.ptsGainedLosing / t.trailed : null),
+    tally: (t) => pointsIn(t.ptsGainedLosing, t.trailed, "con desventaja") },
   { key: "lead_minutes", chapter: "marcador", label: "Duración media de una ventaja", unit: "dec1", better: "up",
     def: "Minutos por reloj desde que se pone por delante hasta que deja de estarlo (o acaba el partido), media por ventaja.",
-    get: (t) => (t.leadSpells ? t.leadMinutes / t.leadSpells : null) },
+    get: (t) => (t.leadSpells ? t.leadMinutes / t.leadSpells : null),
+    tally: (t) => {
+      if (!t.leadSpells) return null;
+      const n = `${num(t.leadSpells)} ${t.leadSpells === 1 ? "ventaja" : "ventajas"}`;
+      return { value: `${dec(t.leadMinutes / t.leadSpells, 0)} min`, note: `de media en ${n}`, short: n };
+    } },
 ];
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, LabMetric>;

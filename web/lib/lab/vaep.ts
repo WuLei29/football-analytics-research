@@ -9,18 +9,22 @@ import type { TeamVaep, VaepDelivery, VaepFamily, VaepPlayTypes, VaepZones } fro
 
 import { CLUB, type LabMatch } from "./data";
 
-/** What the reader sees: SPADL families merged into nine football ones. */
-export const VALUE_GROUPS = [
+/**
+ * What the reader sees: SPADL families merged into nine football ones.
+ * `noisy`: the sides whose place among the clubs is mostly luck, split-half
+ * under 0.3 (DATA_LAB §9.6). They keep the figure and lose the place.
+ */
+export const VALUE_GROUPS: readonly { key: string; label: string; families: readonly VaepFamily[]; noisy?: readonly ("f" | "a")[] }[] = [
   { key: "pass", label: "Pases y centros", families: ["pass", "cross"] },
   { key: "carry", label: "Conducciones", families: ["carry"] },
-  { key: "take_on", label: "Regates", families: ["take_on"] },
+  { key: "take_on", label: "Regates", families: ["take_on"], noisy: ["a"] },
   { key: "touch", label: "Controles fallidos", families: ["touch"] },
-  { key: "set_piece", label: "Córners y faltas (el envío)", families: ["set_piece"] },
+  { key: "set_piece", label: "Córners y faltas (el envío)", families: ["set_piece"], noisy: ["a"] },
   { key: "restart", label: "Saques de banda y de puerta", families: ["restart"] },
-  { key: "shot", label: "Tiros", families: ["shot"] },
+  { key: "shot", label: "Tiros", families: ["shot"], noisy: ["a"] },
   { key: "defend", label: "Entradas, cortes y despejes", families: ["tackle", "interception", "clearance"] },
   { key: "keeper", label: "Portero", families: ["keeper"] },
-] as const satisfies readonly { key: string; label: string; families: readonly VaepFamily[] }[];
+];
 
 export const DEFEND_GROUPS = [
   { key: "clearance", label: "Despejes", families: ["clearance"] },

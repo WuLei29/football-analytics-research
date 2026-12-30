@@ -36,7 +36,7 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { dec, pct, signed } from "@/lib/format";
 import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
 import { fmt, fmtDelta } from "@/lib/lab/units";
-import { gapSize, isNoisy, METRIC, rank, spread, tier, type LabMetric, type Place } from "@/lib/lab/metrics";
+import { gapSize, isNoisy, METRIC, noisyReason, rank, spread, tier, type LabMetric, type Place } from "@/lib/lab/metrics";
 import type { Reference } from "@/lib/lab/reference";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
@@ -109,7 +109,7 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
   return (
     <DefinedTerm label={m.label} className={className}>
       <span>{m.def}</span>
-      {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Cambia mucho por azar de una mitad de temporada a la otra: se da la cifra, sin puesto ni veredicto.</span>
+      {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Sin puesto: {noisyReason(m)}</span>
         : m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
     </DefinedTerm>
   );
@@ -168,25 +168,30 @@ function GapWord({ size }: { size: ReturnType<typeof gapSize> }) {
 export function Figures({ keys }: { keys: string[] }) {
   const { compare, A, B, league } = useLab();
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+    <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${keys.length === 6 ? "" : "xl:grid-cols-5"}`}>
       {keys.map((k) => {
         const m = METRIC[k];
         const a = m.get(A);
         const b = B ? m.get(B) : null;
+        const tally = compare ? null : m.tally?.(A);
         const size = a === null || b === null ? null : gapSize(m, a - b, league);
         return (
           <div key={k} className="flex flex-col items-start gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
             {!compare && <RankChip m={m} v={a} />}
             <MetricName m={m} className="text-[14px] font-medium text-ink" />
             {!compare ? (
-              <span className="text-[30px] leading-none font-light text-ink">{fmt(m.unit, a)}</span>
+              <>
+                <span className="text-[30px] leading-none font-light text-ink">{tally?.value ?? fmt(m.unit, a)}</span>
+                {tally && <span className="text-[13px] text-slate">{tally.note}</span>}
+              </>
             ) : (
               <div className="flex flex-col gap-1">
-                {([["A", a, "text-[26px]", A_COLOR], ["B", b, "text-[20px]", "var(--color-slate)"]] as const).map(([which, v, text, color]) => (
+                {([["A", a, "text-[26px]", A_COLOR, A], ["B", b, "text-[20px]", "var(--color-slate)", B]] as const).map(([which, v, text, color, t]) => (
                   <span key={which} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <SampleDot which={which} />
                     <span className={`${text} leading-none font-light`} style={{ color }}>{fmt(m.unit, v)}</span>
                     <RankLine m={m} v={v} which={which} />
+                    {t && m.tally && <span className="text-[13px] text-slate">{m.tally(t)?.short}</span>}
                   </span>
                 ))}
                 {a !== null && b !== null && (
@@ -248,7 +253,7 @@ export function VerdictKey() {
         <span className="flex items-center gap-1.5"><Swatch color="var(--color-fair-fill)" /> del {good + 1}.º al {fair}.º</span>
         <span className="flex items-center gap-1.5"><Swatch color="var(--color-bad)" /> del {fair + 1}.º al {of}.º</span>
         <span className="flex items-center gap-1.5"><Swatch color={A_COLOR} /> rasgo de estilo: sin veredicto; 1.º = el que más (más posesión no es mejor ni peor)</span>
-        <span>—: métrica demasiado azarosa para dar un puesto</span>
+        <span>—: sin puesto; el motivo, en la definición de la métrica</span>
       </span>
     </div>
   );

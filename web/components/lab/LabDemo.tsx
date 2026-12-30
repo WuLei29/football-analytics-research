@@ -719,7 +719,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
       <SubHead title="D · Directo o elaborado" dek="Cuánto tarda en llegar y con cuántos pases." />
       <div className="grid gap-5 lg:grid-cols-2">
         <Block id="1.11" title="Verticalidad">
-          <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share", "regain_forward"]} />
+          <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share"]} />
         </Block>
         <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Pases por posesión frente a velocidad directa, club a club.">
           <Scatter title="Directo o elaborado" league={dots(league, ppp)} a={ppp(A)} b={B ? ppp(B) : null} crests={!B}
@@ -782,7 +782,7 @@ function Defensa() {
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
           <Block id="2.4" title="Presión"><Rows keys={["ppda", "high_to_pm", "high_to_shots", "opp_build_ended"]} /></Block>
-          <Block id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackle_rate", "clearances_pm", "box_def_pm"]} /></Block>
+          <Block id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackles_opp_poss", "clearances_pm", "box_def_pm"]} /></Block>
         </div>
         <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de jugada: el bloque 1.13 visto desde el otro lado.">
           <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.oppPlayTypeShots, xg: A.oppPlayTypeXg, n: A.matches }} b={B ? { shots: B.oppPlayTypeShots, xg: B.oppPlayTypeXg, n: B.matches } : null} />
@@ -832,13 +832,13 @@ function Transicion({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: La
             <TransitionBody
               chart={<Stacked title="En los 15 s siguientes" partsA={outcome(A)} partsB={B ? outcome(B) : undefined} />}
               zones={<ZoneCompare title="Dónde se recupera" a={A.zRecov} b={B?.zRecov} allNoun="las recuperaciones" />}
-              rows={<Rows keys={["regain_forward", "regain_long_share", "counter_share", "regain_shot_15", "high_trans_pm"]} />} />
+              rows={<Rows keys={["regain_long_share", "counter_share", "regain_shot_15", "high_trans_pm"]} />} />
           </Block>
           <Block id="3.3" title="Al perder el balón" dek="Cuánto tarda en recuperarlo y qué le cuesta.">
             <TransitionBody
               chart={<Histogram title="Tiempo hasta recuperarlo (el primer tramo es la presión tras pérdida)" labels={regainLabels} a={A.regainBins} b={B?.regainBins} />}
               zones={<ZoneCompare title="Dónde se pierde" a={A.zLoss} b={B?.zLoss} allNoun="las pérdidas" />}
-              rows={<Rows keys={["regain_secs", "counterpress_share", "loss_near_share", "opp_xg_after_loss"]} />} />
+              rows={<Rows keys={["regain_secs", "counterpress_share", "opp_xg_after_loss"]} />} />
           </Block>
         </div>
         <ValueOfLosses />
@@ -903,7 +903,7 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
         <Block id="4.1" title="El balance" dek="A favor y en contra; penaltis aparte del xG de estrategia.">
-          <Figures keys={["sp_xg_pm", "sp_xg_ag_pm", "sp_share", "xg_per_100_corners", "xg_per_100_corners_ag"]} />
+          <Figures keys={["sp_xg_pm", "sp_xg_ag_pm", "sp_share", "corners_pm", "xg_per_100_corners", "xg_per_100_corners_ag"]} />
         </Block>
         <Block id="4.2" title="Por tipo de jugada" dek="El bloque de números: totales de la muestra. xG/100 es el xG por cada 100 lanzamientos.">
           <div className="flex flex-col gap-6">

@@ -116,11 +116,11 @@ export function ValueByAction() {
     <ValueBlock id="0.7" title="Cómo genera valor el equipo"
       dek="Cada acción con balón, en la misma unidad: cuánto acerca un gol a favor y cuánto aleja uno en contra. VAEP por partido, según el tipo de acción.">
       {(A, B) => {
-        const cells = VALUE_GROUPS.map((g) => ({
-          ...g,
-          left: A.side(B ? side : "f", g.families),
-          right: B ? B.side(side, g.families) : A.side("a", g.families),
-        }));
+        const cells = VALUE_GROUPS.map((g) => {
+          const placed = (s: ValueSample, which: "f" | "a"): Ranked =>
+            (g.noisy?.includes(which) ? { ...s.side(which, g.families), rank: null } : s.side(which, g.families));
+          return { ...g, left: placed(A, B ? side : "f"), right: B ? placed(B, side) : placed(A, "a") };
+        });
         const max = Math.max(...cells.flatMap((c) => [Math.abs(c.left.value), Math.abs(c.right.value)]));
         const colors = B
           ? [A_COLOR, B_COLOR]
@@ -161,6 +161,7 @@ export function ValueByAction() {
             <p className="text-[12px] text-slate">
               El VAEP se lee en la escala de los goles: 1 es pasar de no tener opciones a marcar seguro. {B ? `El puesto, entre los clubes de La Liga en el tramo de cada muestra (A, ${refA.phrase}; B, ${refB?.phrase})` : `A la derecha, el puesto entre los clubes de La Liga, ${refA.phrase}`}: 1.º es el que más crea o, en contra, el que menos concede.
               No están las faltas ni los rebotes: Opta apunta las faltas a los dos equipos y su valor no se puede repartir bien. En los tiros, el xG es mejor medida.
+              Sin puesto, los regates, los tiros y los envíos de córners y faltas en contra: ahí la diferencia entre clubes es casi azar.
             </p>
           </>
         );

@@ -29,6 +29,7 @@ npm install          # once
 npm run dev          # http://localhost:3000, hot reload
 npm run build        # production build into out/
 npm run typecheck    # tsc --noEmit, no build
+npm run lab:reliability  # which lab metrics tell the clubs apart (md/DATA_LAB.md §9.6)
 ```
 
 `npm run dev` reads the same `public/data/` files the build does, so what you
