@@ -3,8 +3,8 @@
  * league percentile among the players of the same role.
  *
  * Renders: README-PLAYER §4 — the section head ("Percentil vs LaLiga ·
- * Laterales derechos"), its caption with the peer count and the minutes
- * gate, the "polivalente" pill when the primary position is under 60 % of
+ * Laterales derechos"), its caption (what a percentile is, the peer count
+ * and the minutes gate said in matches), the "polivalente" pill when the primary position is under 60 % of
  * minutes, and four panels built from `PercentileCard` / `PercentileRow`,
  * the page-01 team profile's own construction (Pizarra, 24 Oct 2026).
  * Props: `percentiles`, `minutes`, `position` (Spanish, for the chip).
@@ -32,6 +32,8 @@ import type { PercentileMetric, PlayerPercentiles as Percentiles } from "@/lib/d
 
 import { PercentileCard, PercentileRow } from "../season/TeamProfile";
 
+const FULL_MATCH = 90;
+
 function printed(m: PercentileMetric): string {
   if (m.value === null) return EMPTY;
   if (m.out_of !== undefined) return `${num(m.value)}/${m.out_of === null ? EMPTY : num(m.out_of)}`;
@@ -52,6 +54,8 @@ export function PlayerPercentiles({
   position: string;
 }) {
   const group = label(peerGroupLabels, percentiles.peer_group);
+  // The gate in whole matches, which a reader can picture (30 Dec 2026).
+  const gate = Math.round(percentiles.min_minutes / FULL_MATCH);
 
   return (
     <section aria-labelledby="percentiles" className="mt-10 lg:mt-14">
@@ -66,7 +70,7 @@ export function PlayerPercentiles({
         )}
       </div>
       <p className="mt-1 max-w-[70ch] text-[15px] text-slate">
-        {copy.percentileCaption(percentiles.peer_n, group, num(percentiles.min_minutes))}
+        {copy.percentileCaption(percentiles.peer_n, group, gate)}
       </p>
 
       {percentiles.eligible ? (
@@ -86,7 +90,7 @@ export function PlayerPercentiles({
         </div>
       ) : (
         <p className="mt-5 rounded-panel bg-panel p-6 text-[15px] text-slate">
-          {copy.percentileIneligible(num(minutes), num(percentiles.min_minutes))}
+          {copy.percentileIneligible(num(minutes), num(Math.ceil(percentiles.min_minutes - minutes)), gate)}
         </p>
       )}
     </section>

@@ -30,7 +30,7 @@ export interface Envelope {
  * The schema version this build of the site understands. A file stamped with
  * anything else means the export and the site are out of step.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /* ==========================================================================
  * manifest.json  (WEB_DATA.md §4)
@@ -797,34 +797,21 @@ export interface KpiFormula {
   per90: boolean;
 }
 
-/** One of the four headline KPIs of the profile card, in display order. */
+/** One of the four headline KPIs of the profile card, in display order: per
+    90 or a rate, and always a metric of the role's percentile cards. */
 export interface PlayerKpi {
   key: string;
   /** Display-scaled: a pct arrives as 64.2. Season value. */
   value: number | null;
   scale: "raw" | "pct";
   decimals: 0 | 1 | 2 | 3;
-  /** Season totals only: the per-90 sub line. */
-  per_90: number | null;
-  /** Rank in the squad among players past the gate; on totals too since
-      2 Nov 2026 (rank 1 earns the card's highlight). Null under a filter. */
-  squad_rank: number | null;
-  squad_n: number | null;
+  /** The percentile the cards print for this metric; null when not ranked
+      (under the minutes gate, or a rate under its attempt floor). */
+  percentile: number | null;
+  /** The line under the figure: the sum, "num de den", or "ajustadas". */
+  sub: "total" | "share" | "adjusted";
+  total_decimals: 0 | 1 | 2 | 3;
   formula: KpiFormula;
-  /** A season total (per-90 sub line) rather than a rate. */
-  total: boolean;
-  /** Verdict cut-offs among the league peers of the role (2 Nov 2026): good
-      from `good_from`, bad below `bad_below`, compared on `per_90` for a
-      total and `value` for a rate. Null under the minutes gate. */
-  band: KpiBand | null;
-}
-
-export interface KpiBand {
-  on: "per_90" | "value";
-  bad_below: number | null;
-  good_from: number | null;
-  peer_group: string;
-  peer_n: number;
 }
 
 /**
@@ -844,8 +831,13 @@ type Tail = [minute: number | null, s: number | null];
 export type PassRow = [number, number, number, number, number, number, number | null, ...Tail];
 export const PASS_FLAG = { completed: 1, progressive: 2, keyPass: 4, assist: 8 } as const;
 
-/** A progressive carry: `[x, y, end_x, end_y, completed 0|1, m, xt, minute, s]`. */
-export type CarryRow = [number, number, number, number, number, number, number | null, ...Tail];
+/**
+ * A carry of 5 m or more, a pass row's shape: `[x, y, end_x, end_y, flags, m,
+ * xt, minute, s]`. Flag bits: 1 completed, 2 progressive, 4 ten metres or
+ * more, 8 twenty or more (`CARRY_FLAG`), measured before rounding.
+ */
+export type CarryRow = PassRow;
+export const CARRY_FLAG = { completed: 1, progressive: 2, ten: 4, twenty: 8 } as const;
 
 /**
  * A reception, every one the player had: `[x, y, flags, m, minute, s]`.
@@ -880,6 +872,9 @@ export interface PlayerShot {
   big_chance: boolean;
   goal_mouth_y: number | null;
   goal_mouth_z: number | null;
+  /** Where it crossed the goal: 0 left, 1 centre, 2 right, seen from the
+      pitch. Null unless it was on target. */
+  third: number | null;
   /** The chain's index into `sequences.index`, as on every map row. */
   s: number | null;
 }
@@ -906,6 +901,26 @@ export interface PassGroupSet {
   of: (number | null)[];
 }
 
+/**
+ * A shot on target a goalkeeper faced: `[goal_mouth_y, goal_mouth_z, third,
+ * saved 0|1, kind, m, minute, shooter]`; `third` as on `PlayerShot`, `kind`
+ * indexes `faced_kinds`.
+ */
+export type FacedRow = [number, number, number, number, number, number, number | null, string | null];
+
+/** `[goals, shots on target]` for left, centre and right. */
+export type GoalThirds = [number, number][];
+/** How the goal view reads the shots; `first` is first touch with the foot. */
+export type GoalKind = "all" | "foot" | "head" | "first";
+
+/** The goal view (WEB_DATA §9.y): Opta's goalmouth, no penalties. */
+export interface GoalMap {
+  league: Record<GoalKind, GoalThirds>;
+  faced_kinds: string[];
+  /** Goalkeepers only. */
+  faced: FacedRow[] | null;
+}
+
 /** Every row uncapped; the site applies `caps` after the match filter. */
 export interface PlayerMaps {
   caps: { passes: number; progressive: number };
@@ -920,6 +935,7 @@ export interface PlayerMaps {
   reception_zones: ZoneRow[];
   receptions: ReceptionRow[];
   shots: PlayerShot[];
+  goal: GoalMap;
   defence: DefenceRow[];
 }
 
@@ -951,11 +967,12 @@ export interface PlayerPercentiles {
 
 /**
  * One chain the player was in: `[m, sequence_id, xt, danger, ends_in_shot 0|1,
- * passes]`. The page ranks these for the selected matches; the chain itself
+ * passes, danger_pct]`; `danger_pct` is the share of La Liga's plays of the
+ * season with less danger (at most 99.9). The page ranks these for the selected matches; the chain itself
  * is drawn from its match file (`MatchSequence`), which carries the same
  * `sequence_id` because both come out of one export run.
  */
-export type SequenceIndexRow = [number, string, number | null, number | null, number, number | null];
+export type SequenceIndexRow = [number, string, number | null, number | null, number, number | null, number | null];
 
 /** A match file's sequence (WEB_DATA §7.3), plus the match it belongs to. */
 export type PlayerSequenceEntry = Omit<MatchSequence, "rank"> & { match_id: number };
@@ -964,6 +981,8 @@ export interface PlayerSequences {
   min_events: number;
   /** How many chains the list shows (10). */
   top: number;
+  /** What the summary compares with: La Liga's plays of the season. */
+  league: { sequences: number; shot_share: number; very_dangerous_from: number };
   /** Every chain with the player and `min_events`+ events. */
   index: SequenceIndexRow[];
   /** The season top lists by xT and by danger, in full: no fetch by default. */

@@ -53,6 +53,9 @@ export interface SequenceEntry {
   xt: number;
   /** The highest chance of scoring before a shot, 0-1 (`gold.sequences.peak_p_score`). */
   danger: number | null;
+  /** The share of La Liga's plays of the season with less danger, 0-99.9.
+      The player page only; the match file does not carry it. */
+  danger_pct?: number | null;
   actions: SequenceAction[];
   /**
    * Which match the chain is from — "J9 · OVI (V)" — when the list spans
@@ -63,7 +66,7 @@ export interface SequenceEntry {
 }
 
 
-export function sequenceEntry(s: Omit<MatchSequence, "rank" | "points">, context?: string): SequenceEntry {
+export function sequenceEntry(s: Omit<MatchSequence, "rank" | "points">, context?: string, dangerPct?: number | null): SequenceEntry {
   return {
     sequence_id: s.sequence_id,
     primary_phase: s.primary_phase ?? "chaotic",
@@ -78,6 +81,7 @@ export function sequenceEntry(s: Omit<MatchSequence, "rank" | "points">, context
     event_count: s.events,
     xt: s.xt ?? 0,
     danger: s.danger,
+    danger_pct: dangerPct,
     actions: s.actions,
     context,
   };

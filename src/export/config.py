@@ -21,7 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = PROJECT_ROOT / "web" / "public" / "data"
 
 # Bumped when a field is removed or retyped in any published file (§2).
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 # ---------------------------------------------------------------------------
@@ -553,36 +553,45 @@ SQUAD_ROLE_ORDER = ["GK", "CB", "RB", "LB", "MID", "AM", "W", "ST"]
 class PlayerKpi:
     key: str                # column on gold.player_season_stats
     scale: str = "raw"      # "pct" for the 0-1 rates gold stores (shipped x100)
-    decimals: int = 0
-    # A season total ships its per-90 as the sub line; a rate or a per-90
-    # ships its rank inside the squad instead (README-PLAYER §3a).
-    total: bool = True
+    decimals: int = 2
+    # The line under the figure, rebuilt from the formula: "total" is sum(num)
+    # ("9 en total"), "share" is num of den ("47 de 54"), "adjusted" says the
+    # count is possession-adjusted (its sum is not a count of anything).
+    sub: str = "total"
+    total_decimals: int = 0
 
 
-# The four headline KPIs of the profile card, per role (decided 16 Oct 2026).
+# The four headline KPIs of the profile card, per role (decided 16 Oct 2026,
+# revised 30 Dec 2026). Per 90, or a rate, never a season total: every one is a
+# metric of the role's percentile cards (PLAYER_SPINE), so its percentile is
+# the one printed there. player.kpi_percentiles raises when one is not.
 # VAEP, not xT, is the model value: it covers every on-ball action and charges
 # losing the ball. Without shots since 28 Dec 2026: a goal is worth about +0.6,
 # so a handful of them decided the figure, and goals and npxG say it better
-# (GOLD_LAYER §4.6.11). Season totals unless the key says /90 or the scale is pct.
-_VAEP90 = PlayerKpi("vaep_no_shots_per_90", decimals=3, total=False)
+# (GOLD_LAYER §4.6.11).
+_VAEP90 = PlayerKpi("vaep_no_shots_per_90", decimals=3, total_decimals=2)
+_GOALS90 = PlayerKpi("goals_non_penalty_per_90")
+_NPXG90 = PlayerKpi("npxg_per_90", total_decimals=2)
+_XA90 = PlayerKpi("xa_per_90", total_decimals=2)
+_PROG90 = PlayerKpi("progressive_passes_per_90")
+_GROUND = PlayerKpi("ground_duel_win_rate", "pct", 1, sub="share")
 PLAYER_KPIS: dict[str, list[PlayerKpi]] = {
-    "ST": [PlayerKpi("goals"), PlayerKpi("assists"),
-           PlayerKpi("npxg", decimals=2), _VAEP90],
-    "AM": [PlayerKpi("goal_contributions"), PlayerKpi("xa", decimals=2),
-           PlayerKpi("key_passes"), _VAEP90],
-    "MID": [_VAEP90, PlayerKpi("progressive_passes"), PlayerKpi("ball_recoveries"),
-            PlayerKpi("pass_completion_rate", "pct", 1, total=False)],
-    "CB": [_VAEP90, PlayerKpi("ground_duel_win_rate", "pct", 1, total=False),
-           PlayerKpi("aerial_win_rate", "pct", 1, total=False),
-           PlayerKpi("progressive_passes")],
-    "GK": [PlayerKpi("goals_prevented", decimals=2),
-           PlayerKpi("save_pct", "pct", 1, total=False),
-           PlayerKpi("clean_sheets"),
-           PlayerKpi("gk_pass_completion_rate", "pct", 1, total=False)],
+    "ST": [_GOALS90, _NPXG90, _XA90, _VAEP90],
+    "AM": [_NPXG90, _XA90, PlayerKpi("key_passes_per_90"), _VAEP90],
+    "MID": [_VAEP90, _PROG90,
+            PlayerKpi("padj_ball_recoveries_per_90", sub="adjusted"),
+            PlayerKpi("pass_completion_rate", "pct", 1, sub="share")],
+    "CB": [_VAEP90, _GROUND,
+           PlayerKpi("aerial_win_rate", "pct", 1, sub="share"), _PROG90],
+    # A full-back's xA instead of the aerial duels (the author, 30 Dec 2026).
+    "RB": [_VAEP90, _GROUND, _PROG90, _XA90],
+    "GK": [PlayerKpi("goals_prevented_per_90", total_decimals=2),
+           PlayerKpi("save_pct", "pct", 1, sub="share"),
+           PlayerKpi("clean_sheet_rate", "pct", 1, sub="share"),
+           PlayerKpi("gk_pass_completion_rate", "pct", 1, sub="share")],
 }
 PLAYER_KPIS["W"] = PLAYER_KPIS["ST"]
-PLAYER_KPIS["RB"] = PLAYER_KPIS["CB"]
-PLAYER_KPIS["LB"] = PLAYER_KPIS["CB"]
+PLAYER_KPIS["LB"] = PLAYER_KPIS["RB"]
 
 # How each headline KPI is rebuilt from gold.player_match_stats when the page
 # filters to a match or a group of matches (16 Oct 2026). `num` and `den` are
@@ -591,32 +600,48 @@ PLAYER_KPIS["LB"] = PLAYER_KPIS["CB"]
 # checks that the formula over every match reproduces the season value, so a
 # gold definition that drifts from this table fails the run.
 KPI_FORMULAS: dict[str, dict[str, Any]] = {
-    "goals": {"num": {"goals": 1}},
-    "assists": {"num": {"assists": 1}},
-    "npxg": {"num": {"npxg": 1}},
-    "goal_contributions": {"num": {"goals": 1, "assists": 1}},
-    "xa": {"num": {"xa": 1}},
-    "key_passes": {"num": {"key_passes": 1}},
-    "progressive_passes": {"num": {"progressive_passes": 1}},
-    "ball_recoveries": {"num": {"ball_recoveries": 1}},
+    "goals_non_penalty_per_90": {"num": {"goals_non_penalty": 1}, "per90": True},
+    "npxg_per_90": {"num": {"npxg": 1}, "per90": True},
+    "xa_per_90": {"num": {"xa": 1}, "per90": True},
+    "key_passes_per_90": {"num": {"key_passes": 1}, "per90": True},
+    "progressive_passes_per_90": {"num": {"progressive_passes": 1}, "per90": True},
+    "padj_ball_recoveries_per_90": {"num": {"padj_ball_recoveries": 1}, "per90": True},
     "vaep_no_shots_per_90": {"num": {"vaep_no_shots": 1}, "per90": True},
     "pass_completion_rate": {"num": {"passes_completed": 1}, "den": {"passes": 1}},
     "ground_duel_win_rate": {"num": {"tackles": 1},
                              "den": {"tackles": 1, "tackles_missed": 1, "dribbled_past": 1}},
     "aerial_win_rate": {"num": {"aerials_won": 1},
                         "den": {"aerials_won": 1, "aerials_lost": 1}},
-    "goals_prevented": {"num": {"xg_faced": 1, "goals_conceded": -1}},
+    "goals_prevented_per_90": {"num": {"xg_faced": 1, "goals_conceded": -1}, "per90": True},
     "save_pct": {"num": {"saves": 1}, "den": {"saves": 1, "goals_conceded": 1}},
-    "clean_sheets": {"num": {"clean_sheet": 1}},
+    # Of the matches he played from start to end (gold's matches_full_90).
+    "clean_sheet_rate": {"num": {"clean_sheet": 1}, "den": {"played_full_match": 1}},
     "gk_pass_completion_rate": {"num": {"gk_passes_completed": 1}, "den": {"gk_passes": 1}},
 }
+
+# The carries map (30 Dec 2026): every carry of 5 m or more, and the reader
+# picks 5, 10 or 20 m. Progressive alone was too strict: the 25% rule asks a
+# centre back at 80 m from goal for a 20 m run (Cabrera 2025/26: 60 carries of
+# 10 m or more, 4 progressive). No cap: the best by xT would again be the
+# progressive ones.
+CARRY_LENGTHS_M = (5, 10, 20)
+
+# The goal view (30 Dec 2026). Opta's goalmouth frame: posts at 45.2 and 54.8,
+# bar at 38; HIGH y is the left post seen from the pitch, by the shooter
+# (checked on Q76-Q81, "low left" ... "high right": 5,172 shots, no exception).
+# Three equal thirds between the posts.
+GOAL_THIRD_EDGES = (48.4, 51.6)
+
+# "Jugadas muy peligrosas": the plays among the 10% of La Liga's with the
+# highest peak danger, over possessions of SEQUENCE_MIN_EVENTS+ actions.
+VERY_DANGEROUS_PCT = 90.0
 
 # Exposure caps of the event map (WEB_PLAN §6 level B, README-PLAYER open
 # decision 5). Shipping every pass of a season with coordinates is the
 # per-player version of the "every pass" file §6 rules out; the note on the
 # map states the cap ("150 DE 1,284 PASES").
 PLAYER_PASS_MAP_MAX = 150          # the most recent passes
-PLAYER_PROGRESSIVE_MAX = 60        # progressive passes, and carries, top by xT
+PLAYER_PROGRESSIVE_MAX = 60        # progressive passes, top by xT
 
 # Pass groups on the player map (pass_groups.py, WEB_DATA §9, 12 Nov 2026).
 # Tuned on Cabrera (CB), Urko (MID) and Dolan (W), 2025/26: with direction

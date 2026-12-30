@@ -21,6 +21,7 @@
 
 import type {
   DefenceRow,
+  FacedRow,
   PlayerBio,
   PlayerFile,
   PlayerKpi,
@@ -137,25 +138,32 @@ export function kpiOver(kpi: PlayerKpi, sel: PlayerMatch[]): number | null {
   return round(kpi.scale === "pct" ? value * 100 : value, kpi.decimals);
 }
 
+/** A KPI over the selection, with the two figures under it. */
+export interface KpiView extends PlayerKpi {
+  /** The sums behind the value: "9 en total", "47 de 54". */
+  num: number;
+  den: number | null;
+  /** Under a filter, the season it belongs to; its percentile is the season's. */
+  season: { value: number | null; percentile: number | null } | null;
+}
+
 /**
- * The four KPIs over the selection. The rank-in-squad sub line is a season
- * fact (it ranks against teammates' seasons), so a filtered KPI drops it;
- * a total keeps its per-90 over the selected minutes.
+ * The four KPIs over the selection. The percentile ranks a season, so a
+ * filtered figure carries none: it keeps the season's figure and percentile
+ * beside it instead.
  */
-export function filteredKpis(kpis: PlayerKpi[], matches: PlayerMatch[], idx: Set<number> | null): PlayerKpi[] {
-  if (idx === null) return kpis;
-  const sel = matches.filter((_, i) => idx.has(i));
-  const minutes = sel.reduce((a, m) => a + m.minutes, 0);
-  return kpis.map((kpi) => {
-    const value = kpiOver(kpi, sel);
-    return {
-      ...kpi,
-      value,
-      per_90: kpi.total && value !== null && minutes > 0 ? round((value * 90) / minutes, 2) : null,
-      squad_rank: null,
-      squad_n: null,
-    };
-  });
+export function filteredKpis(kpis: PlayerKpi[], matches: PlayerMatch[], idx: Set<number> | null): KpiView[] {
+  const sel = idx === null ? matches : matches.filter((_, i) => idx.has(i));
+  const sum = (terms: Record<string, number>) =>
+    sel.reduce((acc, m) => acc + Object.entries(terms).reduce((a, [c, k]) => a + k * (m.kpi_parts[c] ?? 0), 0), 0);
+  return kpis.map((kpi) => ({
+    ...kpi,
+    value: idx === null ? kpi.value : kpiOver(kpi, sel),
+    percentile: idx === null ? kpi.percentile : null,
+    num: sum(kpi.formula.num),
+    den: kpi.formula.den ? sum(kpi.formula.den) : null,
+    season: idx === null ? null : { value: kpi.value, percentile: kpi.percentile },
+  }));
 }
 
 /* -- Event map -------------------------------------------------------------- */
@@ -202,7 +210,7 @@ export interface MapView {
   /** Progressive passes, best `caps.progressive` by xT. */
   progressive: PassRow[];
   keyPasses: PassRow[];
-  /** Progressive carries, best `caps.progressive` by xT. */
+  /** Every carry of 5 m or more; the map filters by length. */
   carries: CarryRow[];
   touchZones: { zone_id: number; value: number }[];
   receptionZones: { zone_id: number; value: number }[];
@@ -211,6 +219,11 @@ export interface MapView {
   /** Every touch, one by one (the events display). */
   touches: TouchRow[];
   shots: PlayerMaps["shots"];
+  /** On-target shots a goalkeeper faced; null for everyone else. */
+  faced: FacedRow[] | null;
+  /** The goalkeeper's official saves and goals conceded over the selection
+      (`gold.player_match_stats`), to explain what the goal view leaves out. */
+  keeper: { saves: number; conceded: number } | null;
   defence: DefenceMark[];
   /** Season pass groups recounted for the selection; null below the
       export's minimum (the map then has no "Grupos" display). */
@@ -220,14 +233,13 @@ export interface MapView {
     passes: number;
     progressive: number;
     keyPasses: number;
-    carries: number;
     touches: number;
     receptions: number;
   };
 }
 
 /** Best `n` by xT (index 6), ties kept in time order. */
-function topByXt<T extends PassRow | CarryRow>(rows: T[], n: number): T[] {
+function topByXt(rows: PassRow[], n: number): PassRow[] {
   return rows
     .map((row, i) => ({ row, i }))
     .sort((a, b) => (b.row[6] ?? -Infinity) - (a.row[6] ?? -Infinity) || a.i - b.i)
@@ -280,7 +292,6 @@ export function mapView(file: PlayerFile, idx: Set<number> | null): MapView {
   const passes = maps.passes.filter((r) => keep(idx, r[5]));
   const progressiveAll = passes.filter((r) => (r[4] & PASS_FLAG.progressive) !== 0);
   const keyPasses = passes.filter((r) => (r[4] & (PASS_FLAG.keyPass | PASS_FLAG.assist)) !== 0);
-  const carries = maps.carries.filter((r) => keep(idx, r[5]));
   const touchZones = zoneSums(maps.touch_zones, idx);
   const receptionZones = zoneSums(maps.reception_zones, idx);
 
@@ -288,12 +299,17 @@ export function mapView(file: PlayerFile, idx: Set<number> | null): MapView {
     passes: passes.slice(-maps.caps.passes),
     progressive: topByXt(progressiveAll, maps.caps.progressive),
     keyPasses,
-    carries: topByXt(carries, maps.caps.progressive),
+    carries: maps.carries.filter((r) => keep(idx, r[5])),
     touchZones,
     receptionZones,
     receptions: maps.receptions.filter((r) => keep(idx, r[3])),
     touches: maps.touches.filter((r) => keep(idx, r[3])),
     shots: ids === null ? maps.shots : maps.shots.filter((s) => ids.has(s.match_id)),
+    faced: maps.goal.faced?.filter((r) => keep(idx, r[5])) ?? null,
+    keeper: maps.goal.faced && {
+      saves: matches.reduce((a, m, i) => a + (keep(idx, i) ? (m.kpi_parts.saves ?? 0) : 0), 0),
+      conceded: matches.reduce((a, m, i) => a + (keep(idx, i) ? (m.kpi_parts.goals_conceded ?? 0) : 0), 0),
+    },
     defence: maps.defence
       .filter((r: DefenceRow) => keep(idx, r[5]))
       .map(([type, x, y, won, minute, m, s]) => ({ type, x, y, outcome: won ? "won" : "lost", minute, m, s })),
@@ -306,7 +322,6 @@ export function mapView(file: PlayerFile, idx: Set<number> | null): MapView {
       passes: passes.length,
       progressive: progressiveAll.length,
       keyPasses: keyPasses.length,
-      carries: carries.length,
       touches: touchZones.reduce((a, z) => a + z.value, 0),
       receptions: receptionZones.reduce((a, z) => a + z.value, 0),
     },
@@ -320,7 +335,8 @@ export interface RankedSequences {
   top: SequenceIndexRow[];
   aggregates: {
     sequences: number;
-    xt: number | null;
+    /** Among La Liga's 10% most dangerous plays of the season. */
+    veryDangerous: number;
     endsInShot: number;
     passesPerSequence: number | null;
   };
@@ -331,6 +347,7 @@ export function rankSequences(
   idx: Set<number> | null,
   metric: "xt" | "danger",
   n: number,
+  dangerousFrom: number,
 ): RankedSequences {
   const rows = index.filter((r) => keep(idx, r[0]));
   const col = metric === "xt" ? 2 : 3;
@@ -347,7 +364,7 @@ export function rankSequences(
     top,
     aggregates: {
       sequences: rows.length,
-      xt: rows.length ? rows.reduce((a, r) => a + (r[2] ?? 0), 0) : null,
+      veryDangerous: rows.filter((r) => r[6] !== null && r[6] >= dangerousFrom).length,
       endsInShot: rows.reduce((a, r) => a + r[4], 0),
       passesPerSequence: withPasses.length
         ? withPasses.reduce((a, r) => a + (r[5] ?? 0), 0) / withPasses.length

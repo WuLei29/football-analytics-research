@@ -116,7 +116,8 @@ Interactive maps and blocks (keyboard model of rule 8):
 | Component | Draws | Used on |
 |---|---|---|
 | `match/MatchMap` | One event map: `mode` = `shots` (circles, area = xG, fill by outcome, rival outline) / `progression` (pass solid, carry dotted, failed faint) / `defence` (diamonds filled won / outline lost, type pills, average line); readout card; opens the chain through `SequenceLink` | 02, /demo |
-| `player/EventMap` | Screen 03's eight modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
+| `player/GoalView` | The goal seen from the pitch in three thirds: a player's shots or the ones a goalkeeper faced, counts, conversion / save % and La Liga's; keyboard through `viz/useMarkCursor` | 03 (Tiros > Portería; a goalkeeper's default mode), /demo |
+| `player/EventMap` | Screen 03's modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on a panel; a shot draws its possession | landing |
 | `landing/LabTeaser` | Two lab samples on La Liga's range, six metrics, with preset pills; data from `lib/lab/teaser.ts` | landing (the spot) |
 | `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | laboratorio/secuencias |
@@ -141,7 +142,9 @@ the maps and `MatchSequences`). Only the published team's events link; the
 match file ships its chains only.
 
 Helpers: `lib/viz/arrows.ts` (`bentArrow`: the curve shared by `PassFlows`
-and the pass groups), `lib/viz/pitch.ts` (`project`, `zoneRect`, `xtCellRect`,
+and the pass groups; `arrowHead`: a triangle whose base ends the shaft, for
+any thick line), `viz/useMarkCursor` (rule 8's keyboard and pointer model as
+a hook), `lib/viz/pitch.ts` (`project`, `zoneRect`, `xtCellRect`,
 `ZONE_*_BOUNDARIES`, `PITCH_VIEWBOX`), `lib/viz/scale.ts` (`linear`,
 `heatOpacity` with `HEAT_OPACITY = [0.06, 0.92]`, `rollingMean`, paths),
 `lib/viz/fixtures.ts` (seeded demo data for `/demo`).
@@ -185,6 +188,13 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Traps: penalties are xG 0.79 (say so in the
   tooltip); `Attempt Saved` + Q82 is blocked, not on target.
 - v1: `viz-catalog.md` shot_map, goalmouth_map, combined_shotmap.
+
+**Goal view** (30 Dec 2026, `player/GoalView`)
+- Q: where do his shots go, and how often do they go in there? For a goalkeeper, where does he save?
+- Data: `players/{id}.json → maps.shots` (`goal_mouth_y/z`, `third`), `maps.goal.faced`, `maps.goal.league` (WEB_DATA §9.y).
+- Marks: one size (xG says where the shot was taken from, not where it went); solid = goal, or save for a goalkeeper.
+- Traps: **high `goal_mouth_y` is the left post** as the shooter sees it. A player has ten on target in a third at most: count first, % from five, La Liga's beside it, no verdict colour, no high / low split. Penalties apart. `Attempt Saved` + Q82 never reached the goal.
+- PS-xG, when there is a model, replaces the line for the whole goal.
 
 **Key passes and assists** (screen 03 mode `Key passes`)
 - Q: where does he create chances from, and where do they arrive?
@@ -233,6 +243,7 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   faint.
 - Match map: a chipped pass (Q155) is a curve (`bentArrow`, `endGap: 0`); the
   straight ones are "Resto de pases", never "rasos" (Opta logs no height).
+- Player carries (30 Dec 2026): every one from 5 m with a 5 / 10 / 20 m filter, progressive team, the rest slate. Progressive alone left a centre-back with 4 in a season.
 - Variants: origin heatmap of progressive passes (`ZoneHeatmap` on start
   zone); passes only; carries only.
 - Grupos (Progresivos, 12 Nov 2026): as the pass map's groups, on
@@ -393,7 +404,8 @@ panel): reuse as they are.
 ## 5. Known gaps to close as charts are built
 
 - **One mark layer.** `MatchMap` and `player/EventMap` each draw their own
-  marks with the same keyboard model. On a third caller, lift the mark layer
+  marks; `EventMap` and `GoalView` share `viz/useMarkCursor`, `MatchMap` still
+  has its own copy of it. On a third caller, lift the mark layer
   (geometry, roving tab stop, readout) into `components/viz/`.
 - ~~Player export~~ — **done 16 Oct 2026**: `src/export/player.py` writes
   `players/{id}.json` (README-PLAYER "Data contract", with `passes` split into

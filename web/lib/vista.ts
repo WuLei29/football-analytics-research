@@ -20,20 +20,31 @@
 
 import { useSyncExternalStore } from "react";
 
-import { PLAYER_MAP_MODES, type PlayerMapMode } from "./labels";
+import { KEEPER_MAP_MODES, PLAYER_MAP_MODES, type PlayerMapMode } from "./labels";
 
-export const DEFAULT_VISTA: PlayerMapMode = "pases";
+const ALL_MODES = [...PLAYER_MAP_MODES, ...KEEPER_MAP_MODES];
+
 const EVENT = "vista-change";
 
 function param(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
 
-function readVista(): PlayerMapMode {
+function readVista(): PlayerMapMode | null {
   const value = param("vista");
-  return (PLAYER_MAP_MODES as string[]).includes(value ?? "")
-    ? (value as PlayerMapMode)
-    : DEFAULT_VISTA;
+  return (ALL_MODES as string[]).includes(value ?? "") ? (value as PlayerMapMode) : null;
+}
+
+/** The modes a player's map offers: a goalkeeper gets the goal instead of
+    shots he does not take, first. The first one is the default. */
+export const mapModes = (keeper: boolean): PlayerMapMode[] => (keeper ? KEEPER_MAP_MODES : PLAYER_MAP_MODES);
+
+/** The address's mode as this player reads it: "tiros" and "porteria" are
+    the same question asked of a forward and of a goalkeeper. */
+export function modeFor(vista: PlayerMapMode | null, keeper: boolean): PlayerMapMode {
+  const modes = mapModes(keeper);
+  if (vista === "tiros" || vista === "porteria") return keeper ? "porteria" : "tiros";
+  return vista && modes.includes(vista) ? vista : modes[0];
 }
 
 function subscribe(callback: () => void) {
@@ -53,12 +64,13 @@ function write(name: string, value: string | null) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function useVista(): PlayerMapMode {
-  return useSyncExternalStore(subscribe, readVista, () => DEFAULT_VISTA);
+/** Null when the address names none: the player's own default applies. */
+export function useVista(): PlayerMapMode | null {
+  return useSyncExternalStore(subscribe, readVista, () => null);
 }
 
-export function setVista(mode: PlayerMapMode) {
-  write("vista", mode === DEFAULT_VISTA ? null : mode);
+export function setVista(mode: PlayerMapMode, keeper: boolean) {
+  write("vista", mode === mapModes(keeper)[0] ? null : mode);
 }
 
 /** The raw `?partidos=` value; parse it with `parseSelection`. */
@@ -75,7 +87,7 @@ export function useCarriedQuery(): string {
   const vista = useVista();
   const partidos = usePartidos();
   const q = new URLSearchParams();
-  if (vista !== DEFAULT_VISTA) q.set("vista", vista);
+  if (vista) q.set("vista", vista);
   if (partidos) q.set("partidos", partidos);
   const s = q.toString();
   return s ? `?${s}` : "";

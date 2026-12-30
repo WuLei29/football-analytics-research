@@ -24,6 +24,7 @@
 import type { ReactNode } from "react";
 
 import { MatchMap } from "@/components/match/MatchMap";
+import { GoalView } from "@/components/player/GoalView";
 import { DemoSequences } from "@/components/sequences/DemoSequences";
 import { SeasonTrend } from "@/components/season/SeasonTrend";
 import { BoardFooter } from "@/components/shell/BoardFooter";
@@ -39,6 +40,8 @@ import { demo, viz } from "@/lib/labels";
 import { xtCellsToZones } from "@/lib/viz/pitch";
 import {
   demoDefence,
+  demoFacedMarks,
+  demoGoalLeague,
   demoMatch,
   demoMomentumBins,
   demoMomentumMarkers,
@@ -125,6 +128,10 @@ export default async function DemoPage() {
 
             <Block title={demo.blocks.defence} dek={demo.blocks.defenceDek}>
               <MatchMap mode="defence" actions={demoDefence.actions} lineX={demoDefence.line_x} />
+            </Block>
+
+            <Block title={demo.blocks.goal} dek={demo.blocks.goalDek}>
+              <GoalView marks={demoFacedMarks} keeper league={demoGoalLeague} aside={[]} at="demo" />
             </Block>
 
             <Block title={demo.blocks.zones} dek={demo.blocks.zonesDek}>

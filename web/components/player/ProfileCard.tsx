@@ -6,7 +6,7 @@
  * columns bottom-align), with a white name plate and a team shirt chip over
  * it; a 12-item bio grid; the role's four headline KPIs as white cards.
  * Props: `player`, `kpis`, `photo` (a URL under /players, or null), and
- *        `selected` — how many matches the filter keeps, null for the season.
+ *        `peerGroup`, who the percentiles compare with (null when unranked).
  * Data:  `players/{player_id}.json` -> `player`, `kpis` (README-PLAYER "Data
  *        contract"): `silver.players` bio fields and `gold.player_season_stats`
  *        counts; the KPI set per role is `PLAYER_KPIS` in src/export/config.py.
@@ -22,58 +22,56 @@
  * and chip stay opaque (white, team) so the type passes contrast over ANY
  * photo; Pizarra has no black fills, so the handoff's dark plate is white.
  *
- * KPI verdicts (2 Nov 2026, author's review): each KPI figure is good green
- * or bad red against the league peers of the player's role, the percentile
- * cards' tiers (top 30% good, bottom 45% bad, ink between), from the cut-offs
- * the export ships in `kpi.band` (a total is judged per 90). Because the cut-
- * offs are values, not a percentile, a match-filtered figure is judged the
- * same way. The first KPI is no longer team blue: blue says who, and the
- * figure now says how good. When the player leads the squad in a KPI (rank 1
- * among at least SQUAD_MIN ranked teammates) its sub line becomes a good pill.
+ * KPIs (30 Dec 2026, WEB_REVIEW_VF J6): the figure is per 90, or a rate, in
+ * ink, with what it is made of under it ("9 en total", "47 de 54"). The pill
+ * above says its percentile among the role's league peers, the number the
+ * percentile cards print, and carries the verdict: good from 70, bad under 45
+ * (the cards' tiers), grey between, as the season's KPI chips. A percentile
+ * ranks a season, so a filtered figure loses the pill and names the season's
+ * figure and percentile instead. Squad ranks left the card with this change.
  */
 
 import { dec, EMPTY, num, numericDate } from "@/lib/format";
 import {
   footLabel,
   label,
+  peerGroupLabels,
   player as copy,
   playerKpiLabels,
   positionLabels,
 } from "@/lib/labels";
-import type { PlayerBio, PlayerKpi } from "@/lib/data/types";
+import type { KpiView } from "@/lib/data/playerFilter";
+import type { PlayerBio } from "@/lib/data/types";
 
-/** A squad lead below this many ranked teammates is not news (a goalkeeper
-    is "first" of one or two at his own rates). */
-const SQUAD_MIN = 3;
-
-const VERDICT_CLASS = { good: "text-good", fair: "", bad: "text-bad" } as const;
-
-/** Good / middling / bad against the role's league peers, or null when the
-    player has no band (under the minutes gate) or no value. */
-function kpiVerdict(kpi: PlayerKpi): keyof typeof VERDICT_CLASS | null {
-  const band = kpi.band;
-  const on = band?.on === "per_90" ? kpi.per_90 : kpi.value;
-  if (!band || on === null) return null;
-  if (band.good_from !== null && on >= band.good_from) return "good";
-  if (band.bad_below !== null && on < band.bad_below) return "bad";
-  return "fair";
+/** The pill's verdict, at the percentile cards' tiers. */
+function pillClass(percentile: number): string {
+  if (percentile >= 70) return "bg-good/12 text-good";
+  if (percentile < 45) return "bg-bad/10 text-bad";
+  return "bg-panel text-slate";
 }
 
-/** Rank 1 in the squad, among enough teammates to mean something. */
-function leadsSquad(kpi: PlayerKpi): boolean {
-  return kpi.squad_rank === 1 && kpi.squad_n !== null && kpi.squad_n >= SQUAD_MIN;
+/** A KPI value as the card prints it. */
+const printed = (kpi: KpiView, value: number | null) =>
+  value === null ? EMPTY : `${dec(value, kpi.decimals)}${kpi.scale === "pct" ? "%" : ""}`;
+
+/** What the figure is made of, over the same matches. */
+function kpiSub(kpi: KpiView): string | null {
+  if (kpi.value === null) return null;
+  if (kpi.sub === "adjusted") return copy.kpiSub.adjusted;
+  if (kpi.sub === "share") return kpi.den === null ? null : copy.kpiSub.share(num(kpi.num), num(kpi.den));
+  return copy.kpiSub.total(dec(kpi.num, kpi.total_decimals));
 }
 
 export function ProfileCard({
   player,
   kpis,
   photo = null,
-  selected = null,
+  peerGroup = null,
 }: {
   player: PlayerBio;
-  kpis: PlayerKpi[];
+  kpis: KpiView[];
   photo?: string | null;
-  selected?: number | null;
+  peerGroup?: string | null;
 }) {
   const b = copy.bio;
   const bio: [string, string][] = [
@@ -132,49 +130,34 @@ export function ProfileCard({
         ))}
       </dl>
 
-      {/* 3 · Four KPIs, white cards on the panel; the figure in its
-          verdict colour, a squad lead as a good pill. */}
+      {/* 3 · Four KPIs, white cards on the panel. */}
       <dl className="grid grid-cols-2 gap-2">
         {kpis.map((kpi) => {
-          const verdict = kpiVerdict(kpi);
-          const lead = leadsSquad(kpi);
+          const sub = kpiSub(kpi);
           return (
-            <div key={kpi.key} className="flex flex-col rounded-row bg-white px-4 py-3.5">
+            <div key={kpi.key} className="flex flex-col items-start rounded-row bg-white px-3.5 py-3.5 sm:px-4">
               <dt className="text-[13px] leading-snug font-medium">{label(playerKpiLabels, kpi.key)}</dt>
-              <dd className={`mt-2 text-[36px] leading-[0.95] font-light tracking-[-0.04em] tabular-nums ${verdict ? VERDICT_CLASS[verdict] : ""}`}>
+              {kpi.season === null && kpi.percentile !== null && (
+                <dd className={`mt-2 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap ${pillClass(kpi.percentile)}`}>
+                  {copy.kpiPercentile(kpi.percentile)}
+                </dd>
+              )}
+              <dd className="mt-2 text-[34px] leading-[0.95] font-light tracking-[-0.04em] tabular-nums">
                 {kpi.value === null ? EMPTY : dec(kpi.value, kpi.decimals)}
                 {kpi.value !== null && kpi.scale === "pct" && <span className="ml-0.5 text-[0.5em] tracking-normal">%</span>}
-                {verdict && kpi.band && (
-                  <span className="sr-only">. {copy.kpiVerdict[verdict](kpi.band.peer_group)}</span>
-                )}
               </dd>
-              <dd className="mt-auto flex flex-col items-start gap-1 pt-2 text-[13px] leading-snug text-slate">
-                {lead && (
-                  <span className="rounded-full bg-good/12 px-2 py-0.5 font-semibold whitespace-nowrap text-good">
-                    {copy.kpiSquadLead}
-                    <span className="sr-only"> ({copy.kpiSquadRank(1, kpi.squad_n ?? 0)})</span>
-                  </span>
-                )}
-                {!(lead && !kpi.total) && <span>{kpiSub(kpi, selected)}</span>}
+              <dd className="mt-auto pt-2 text-[13px] leading-snug text-slate">
+                {sub && <span className="block">{sub}</span>}
+                {kpi.season !== null && <span className="block">{copy.kpiSeason(printed(kpi, kpi.season.value), kpi.season.percentile)}</span>}
+                {kpi.season === null && kpi.percentile === null && <span className="block">{copy.kpiUnranked}</span>}
               </dd>
             </div>
           );
         })}
       </dl>
+      {peerGroup !== null && (
+        <p className="px-2 pb-1 text-[13px] leading-snug text-slate">{copy.kpiPeers(label(peerGroupLabels, peerGroup))}</p>
+      )}
     </article>
   );
-}
-
-/**
- * Per-90 under a total; the rank inside the squad under a season rate. A
- * filtered rate has no squad rank (teammates are ranked on their seasons),
- * so it says what it covers instead.
- */
-function kpiSub(kpi: PlayerKpi, selected: number | null): string {
-  if (kpi.per_90 !== null) return copy.kpiPer90(dec(kpi.per_90, 2));
-  if (selected !== null) return copy.kpiSelection(selected);
-  if (kpi.squad_rank !== null && kpi.squad_n !== null) {
-    return copy.kpiSquadRank(kpi.squad_rank, kpi.squad_n);
-  }
-  return copy.kpiUnranked;
 }

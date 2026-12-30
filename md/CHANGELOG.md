@@ -10,6 +10,40 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 30 Dec 2026 — Plantilla: the goal view, per-90 KPIs, carries by length, danger in context
+
+The author's review of screen 03 (WEB_REVIEW_VF J1, J2, J4 to J8). `schema_version` 4
+(WEB_DATA §9.y); full export. PS-xG (J3) stays apart; its figure has a place in the goal view.
+
+- **Goal view** (`player/GoalView`): thirds of the goal, goals of shots on target beside
+  La Liga's rate, for every outfield player (Tiros, Campo / Portería); goalkeepers open on
+  their own "Portería" with saves. Three thirds and no high / low split, because nobody has
+  more than 10 on target in one third. La Liga 2026/27, no penalties: left 188 of 487, centre
+  104 of 624, right 166 of 418.
+- **KPIs** are per 90 or a rate, in ink, with the total under them and the league
+  percentile as a coloured pill, read off the percentile cards. Squad ranks and the verdict
+  cut-offs (`kpi_bands`) are gone. Full-backs show xA instead of aerial duels.
+- **Carries** from 5 m, with a 5 / 10 / 20 m filter (10 by default), progressive in blue.
+  Cabrera 2025/26: 4 progressive before, 60 of 10 m or more now.
+- **Danger** says how much of La Liga's plays it beats, and the summary gives the share of
+  "muy peligrosas" (La Liga's top 10%) and of plays ending in a shot beside the league's.
+  Roberto 2026/27: 65 of 311 (21%) and 53 of 311 (17%), La Liga 10% and 10%.
+- Pass map: drawn arrowheads, the completion % on each grouped arrow. On a phone the
+  captions now say "ataca hacia arriba". The minutes gate is said in matches.
+
+## 30 Dec 2026 — Lab: the metrics without a rank, one by one
+
+Site only, no export (DATA_LAB §9.6, WEB_REVIEW_VF I4). New read-only check,
+`npm run lab:reliability`: the split-half over both seasons, with the site's formulas.
+
+- Without a rank: 18 of 87 → **14 of 86**. Ranked again: set-piece xG against and the
+  shot rate after settling in the final third. High transitions loses its rank (0.33 in
+  2025/26, 0.16 over both seasons).
+- Removed: tackles won, regains played forward, regained within 5 m. New: tackles per
+  10 minutes of rival possession, corners taken per match.
+- Leads and deficits show the count ("17 de 30"). Each metric without a rank says why.
+- Block 0.7: no rank for take-ons, set-piece deliveries and shots against.
+
 ## 29 Dec 2026 — Partidos: two new totals, the rival's view, progression by VAEP
 
 The author's review of the match list and screen 02 (WEB_REVIEW_VF P2 to P5).

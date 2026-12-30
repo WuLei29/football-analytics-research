@@ -1130,10 +1130,11 @@ ORDER BY pms.match_date, pms.match_id
 def fetch_player_matches(conn, cs_id: int, team_id: int, player_id: int,
                          columns: list[str]) -> list[dict[str, Any]]:
     assert_columns_exist(conn, "gold.player_match_stats", columns)
-    # clean_sheet is a boolean; the KPI sums it. Everything else is numeric
+    # Two booleans the KPIs sum as 0 / 1. Everything else is numeric
     # and may be NULL for a role it does not apply to (saves on a striker).
+    booleans = {"clean_sheet", "played_full_match"}
     cols = "".join(
-        f",\n       (pms.{c})::int AS {c}" if c == "clean_sheet"
+        f",\n       COALESCE(pms.{c}, false)::int AS {c}" if c in booleans
         else f",\n       COALESCE(pms.{c}, 0) AS {c}"
         for c in sorted(set(columns))
     )
@@ -1173,23 +1174,27 @@ def fetch_player_passes(conn, cs_id: int, team_id: int, player_id: int
     return _rows(conn, PLAYER_PASSES_SQL, _player_params(cs_id, team_id, player_id))
 
 
-# Progressive carries only: all carries are hundreds of short arrows
-# (README-PLAYER §3b). 'Carry' is the synthesised type_id = -1. Uncapped and
-# chronological, like the passes; the site keeps the best 60 by xT.
+# Every carry of `min_length` metres or more (30 Dec 2026; progressive ones
+# only until then): the shorter ones are hundreds of nudges. 'Carry' is the
+# synthesised type_id = -1. Uncapped and chronological, like the passes.
 PLAYER_CARRIES_SQL = f"""
 SELECT e.match_id, e.minute, e.sequence_id, e.x, e.y, e.end_x, e.end_y, e.xt,
-       e.outcome = 'success' AS completed
+       e.outcome = 'success' AS completed,
+       gold.is_progressive(e.x, e.y, e.end_x, e.end_y) AS progressive,
+       gold.action_length(e.x, e.y, e.end_x, e.end_y)  AS length_m
 {_PLAYER_EVENTS_FROM}
   AND e.event_type = 'Carry'
   AND e.x IS NOT NULL AND e.end_x IS NOT NULL
-  AND gold.is_progressive(e.x, e.y, e.end_x, e.end_y)
+  AND gold.action_length(e.x, e.y, e.end_x, e.end_y) >= %(min_length)s
 ORDER BY m.match_date, e.match_id, e.json_index, e.event_id
 """
 
 
-def fetch_player_carries(conn, cs_id: int, team_id: int, player_id: int
-                         ) -> list[dict[str, Any]]:
-    return _rows(conn, PLAYER_CARRIES_SQL, _player_params(cs_id, team_id, player_id))
+def fetch_player_carries(conn, cs_id: int, team_id: int, player_id: int,
+                         min_length: float) -> list[dict[str, Any]]:
+    params = _player_params(cs_id, team_id, player_id)
+    params["min_length"] = min_length
+    return _rows(conn, PLAYER_CARRIES_SQL, params)
 
 
 # The on-ball touch set of gold.player_match_stats.touches, word for word, so
@@ -1298,6 +1303,69 @@ def fetch_player_shots(conn, cs_id: int, team_id: int, player_id: int
     return _rows(conn, PLAYER_SHOTS_SQL, _player_params(cs_id, team_id, player_id))
 
 
+# The goal view (30 Dec 2026). On target is the project's rule: a goal, or an
+# 'Attempt Saved' without Q82 (a blocked shot never reached the goal).
+_ON_TARGET = """(gold.is_goal(e.event_type, e.raw_data)
+       OR (e.event_type = 'Attempt Saved'
+           AND NOT COALESCE(e.raw_data -> 'qualifier' @> '[{"qualifierId": 82}]', false)))"""
+
+# What a goalkeeper faced on target while on the pitch: the opponent's events
+# inside gold's minute window (build_player_match_stats.sql, keeper_faced).
+# The goalmouth pair is the goal itself and has no attacking direction.
+KEEPER_SHOTS_SQL = f"""
+SELECT e.match_id, e.minute, e.event_type, e.first_time, e.shot_play_pattern,
+       e.goal_mouth_y, e.goal_mouth_z,
+       e.raw_data -> 'qualifier' @> '[{{"qualifierId": 15}}]' AS headed,
+       e.raw_data -> 'qualifier' @> '[{{"qualifierId": 20}}]' AS right_foot,
+       e.raw_data -> 'qualifier' @> '[{{"qualifierId": 72}}]' AS left_foot,
+       COALESCE(p.short_last_name, p.last_name) AS surname
+FROM gold.player_match_stats pms
+JOIN silver.matches m ON m.match_id = pms.match_id
+JOIN silver.match_lineups ml
+  ON ml.match_id = pms.match_id AND ml.player_id = pms.player_id
+JOIN silver.events e
+  ON e.match_id = pms.match_id
+ AND e.team_id <> pms.team_id
+ AND e.minute BETWEEN COALESCE(ml.minute_in, 0)
+                  AND COALESCE(ml.minute_out, m.match_length_min)
+LEFT JOIN silver.players p ON p.player_id = e.player_id
+WHERE pms.competition_season_id = %(cs_id)s
+  AND pms.team_id = %(team_id)s
+  AND pms.player_id = %(player_id)s
+  AND pms.position = 'GK'
+  AND {_ON_TARGET}
+ORDER BY m.match_date, e.match_id, e.period, e.minute, e.json_index, e.event_id
+"""
+
+
+def fetch_keeper_shots(conn, cs_id: int, team_id: int, player_id: int
+                       ) -> list[dict[str, Any]]:
+    return _rows(conn, KEEPER_SHOTS_SQL, _player_params(cs_id, team_id, player_id))
+
+
+# La Liga's on-target shots of one season by where they crossed the goal, no
+# penalties: the reference beside a player's thirds.
+LEAGUE_GOALMOUTH_SQL = f"""
+SELECT e.goal_mouth_y, e.first_time,
+       COALESCE(e.raw_data -> 'qualifier' @> '[{{"qualifierId": 15}}]', false) AS headed,
+       COALESCE(e.raw_data -> 'qualifier' @> '[{{"qualifierId": 20}}]', false) AS right_foot,
+       COALESCE(e.raw_data -> 'qualifier' @> '[{{"qualifierId": 72}}]', false) AS left_foot,
+       count(*) AS shots,
+       count(*) FILTER (WHERE e.event_type = 'Goal') AS goals
+FROM silver.events e
+JOIN silver.matches m ON m.match_id = e.match_id
+WHERE m.competition_season_id = %(cs_id)s
+  AND {_ON_TARGET}
+  AND e.shot_play_pattern IS DISTINCT FROM 'penalty'
+GROUP BY 1, 2, 3, 4, 5
+ORDER BY 1, 2, 3, 4, 5
+"""
+
+
+def fetch_league_goalmouth(conn, cs_id: int) -> list[dict[str, Any]]:
+    return _rows(conn, LEAGUE_GOALMOUTH_SQL, {"cs_id": cs_id})
+
+
 # README-PLAYER §3b: won = Tackle success, Interception, Ball recovery,
 # Blocked Pass, Clearance; lost = Tackle failure, Attempted Tackle, Challenge.
 # Aerials are left out on purpose: they are duels on the percentile cards,
@@ -1343,6 +1411,40 @@ def fetch_player_sequence_index(conn, cs_id: int, team_id: int, player_id: int,
     params = _player_params(cs_id, team_id, player_id)
     params["min_events"] = min_events
     return _rows(conn, PLAYER_SEQUENCE_INDEX_SQL, params)
+
+
+# Every possession of the season with `min_events`+ actions and a peak danger,
+# ranked: percent_rank, the share of La Liga's with less danger. Only this
+# club's come back; the rank is over the league's.
+DANGER_RANK_SQL = """
+SELECT sequence_id, danger_pct FROM (
+    SELECT sequence_id, team_id,
+           100 * percent_rank() OVER (ORDER BY peak_p_score) AS danger_pct
+    FROM gold.sequences
+    WHERE competition_season_id = %(cs_id)s
+      AND event_count >= %(min_events)s
+      AND peak_p_score IS NOT NULL
+) ranked
+WHERE team_id = %(team_id)s
+ORDER BY sequence_id
+"""
+
+LEAGUE_CHAINS_SQL = """
+SELECT count(*) AS sequences,
+       100.0 * count(*) FILTER (WHERE shot_count > 0) / count(*) AS shot_share
+FROM gold.sequences
+WHERE competition_season_id = %(cs_id)s AND event_count >= %(min_events)s
+"""
+
+
+def fetch_danger_ranks(conn, cs_id: int, team_id: int, min_events: int) -> dict[str, float]:
+    rows = _rows(conn, DANGER_RANK_SQL,
+                 {"cs_id": cs_id, "team_id": team_id, "min_events": min_events})
+    return {row["sequence_id"]: float(row["danger_pct"]) for row in rows}
+
+
+def fetch_league_chains(conn, cs_id: int, min_events: int) -> dict[str, Any]:
+    return _rows(conn, LEAGUE_CHAINS_SQL, {"cs_id": cs_id, "min_events": min_events})[0]
 
 
 # The match file's sequence header (SEQUENCES_SQL), for chosen chains across

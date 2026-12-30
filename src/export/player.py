@@ -35,6 +35,8 @@ percentile cards stay season-wide. So the file is per match underneath:
     an opponent's possession, or one under SEQUENCE_MIN_EVENTS). The page
     names the match and minute on hover, and a click opens the chain in the
     sequence block (16 Oct 2026).
+  - the goal view (30 Dec 2026) draws `shots` where they crossed the goal, or
+    for a goalkeeper `goal.faced`, beside La Liga's rates (`goal.league`).
   - `sequences.index` is every chain the player was in; the page ranks it for
     the selection and draws each chain from its match file, which carries
     the same actions (WEB_DATA §7.3). The season top lists ship in full in
@@ -43,11 +45,14 @@ percentile cards stay season-wide. So the file is per match underneath:
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
 from typing import Any
 
 from . import db
 from .config import (
+    CARRY_LENGTHS_M,
+    GOAL_THIRD_EDGES,
     KPI_FORMULAS,
     PLAYER_KPIS,
     PASS_GROUPS_DIRECTION_WEIGHT,
@@ -61,19 +66,21 @@ from .config import (
     PLAYER_TOP_SEQUENCES,
     RECEPTION_MAX_GAP_M,
     SEQUENCE_MIN_EVENTS,
+    VERY_DANGEROUS_PCT,
     PlayerKpi,
     TeamConfig,
-    min_minutes_for,
 )
 from .io import Writer, as_int, r, r_coord, r_rate, r_value
 from .pass_groups import GroupSpec, group_passes
 from .match import _body_part, _sequences as match_sequences, _shot_outcome, with_rivals
-from .player_percentiles import band_for
 from .seasons import SeasonMeta
 from .squad import display_name
 
 # Bits of the compact pass row [x, y, end_x, end_y, flags, m, xt, minute, s].
 FLAG_COMPLETED, FLAG_PROGRESSIVE, FLAG_KEY_PASS, FLAG_ASSIST = 1, 2, 4, 8
+
+# Two more on a carry row, same shape: 10 m or more, 20 m or more.
+FLAG_MEDIUM, FLAG_LONG = 4, 8
 
 # Bits of the reception row [x, y, flags, m, minute, s].
 RX_PROGRESSIVE, RX_IN_BOX = 1, 2
@@ -229,72 +236,48 @@ def _scaled(kpi: PlayerKpi, raw: Any) -> float | None:
     return r(float(raw) * 100 if kpi.scale == "pct" else float(raw), kpi.decimals)
 
 
-def squad_rank(rows: list[dict[str, Any]], player_id: int, key: str,
-               min_minutes: float) -> tuple[int | None, int]:
-    """1-based rank inside the squad among the players past the minutes gate,
-    ties sharing a rank. (None, n) when the player is under the gate: a rate
-    over 40 minutes ranked first in the squad is the noise the gate exists
-    to keep out."""
-    peers = [row for row in rows
-             if row[key] is not None and row["minutes_played"] >= min_minutes]
-    mine = next((row for row in peers if int(row["player_id"]) == player_id), None)
-    if mine is None:
-        return None, len(peers)
-    better = sum(1 for row in peers if float(row[key]) > float(mine[key]))
-    return better + 1, len(peers)
-
-
 def kpi_keys() -> list[str]:
     return sorted({k.key for kpis in PLAYER_KPIS.values() for k in kpis})
 
 
-def _kpis(role: str, player_id: int, club_rows: list[dict[str, Any]],
-          min_minutes: float, bands: dict[str, Any]) -> list[dict[str, Any]]:
-    mine = next(row for row in club_rows if int(row["player_id"]) == player_id)
-    minutes = int(mine["minutes_played"])
-    out: list[dict[str, Any]] = []
-    for kpi in PLAYER_KPIS[role]:
-        raw = mine[kpi.key]
-        formula = KPI_FORMULAS[kpi.key]
-        entry: dict[str, Any] = {
+def kpi_percentiles(role: str, percentiles: dict[str, Any] | None) -> dict[str, int | None]:
+    """{KPI key: league percentile}, read off the role's percentile cards, so
+    the profile card and the cards can never print two different numbers.
+    None for a player under the minutes gate or a rate under its floor."""
+    if percentiles is None or not percentiles["eligible"]:
+        return {k.key: None for k in PLAYER_KPIS[role]}
+    on_cards = {m["key"]: m["percentile"]
+                for card in percentiles["cards"] for m in card["metrics"]}
+    missing = [k.key for k in PLAYER_KPIS[role] if k.key not in on_cards]
+    if missing:
+        raise KeyError(f"role {role}: KPIs with no row on its percentile cards: {missing}")
+    return {k.key: on_cards[k.key] for k in PLAYER_KPIS[role]}
+
+
+def _kpis(role: str, row: dict[str, Any],
+          percentiles: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """`row` is the player's gold.player_season_stats line."""
+    ranked = kpi_percentiles(role, percentiles)
+    return [
+        {
             "key": kpi.key,
-            "value": _scaled(kpi, raw),
+            "value": _scaled(kpi, row[kpi.key]),
             "scale": kpi.scale,
             "decimals": kpi.decimals,
-            "per_90": None,
-            "squad_rank": None,
-            "squad_n": None,
+            # The same percentile as the card's, null when not ranked. Season
+            # only: the page drops it from a filtered figure.
+            "percentile": ranked[kpi.key],
+            "sub": kpi.sub,
+            "total_decimals": kpi.total_decimals,
             # How the page rebuilds the value for a selection of matches.
             "formula": {
-                "num": formula["num"],
-                "den": formula.get("den"),
-                "per90": bool(formula.get("per90")),
+                "num": KPI_FORMULAS[kpi.key]["num"],
+                "den": KPI_FORMULAS[kpi.key].get("den"),
+                "per90": bool(KPI_FORMULAS[kpi.key].get("per90")),
             },
-            "total": kpi.total,
-            # The verdict cut-offs (good / bad) among the league peers of the
-            # role, on per_90 for a total and on value for a rate; null when
-            # the player is under the minutes gate (WEB_DATA §9, 2 Nov 2026).
-            "band": None,
         }
-        if kpi.total and raw is not None and minutes > 0:
-            # The sub line under a season total is its per-90.
-            entry["per_90"] = r(float(raw) * 90.0 / minutes, 2)
-        # Rank inside the squad: the sub line of a rate, and since 2 Nov 2026
-        # also on a total, where rank 1 earns the card's highlight.
-        rank, n = squad_rank(club_rows, player_id, kpi.key, min_minutes)
-        entry["squad_rank"], entry["squad_n"] = rank, n
-        if rank is not None and bands:
-            band = band_for(bands, role, kpi.key)
-            if band is not None:
-                entry["band"] = {
-                    "on": "per_90" if kpi.total else "value",
-                    "bad_below": band["bad_below"],
-                    "good_from": band["good_from"],
-                    "peer_group": band["peer_group"],
-                    "peer_n": band["peer_n"],
-                }
-        out.append(entry)
-    return out
+        for kpi in PLAYER_KPIS[role]
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -337,6 +320,63 @@ def pass_groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "of": result["of"],
         }
     return out
+
+
+def carry_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | None]:
+    """[x, y, end_x, end_y, flags, m, xt, minute, s], a pass row's shape. The
+    length classes ship as flags: measured on the rounded coordinates, a carry
+    of 10.02 m could fall out of "10 m o más"."""
+    _, medium, long = CARRY_LENGTHS_M
+    flags = ((FLAG_COMPLETED if row["completed"] else 0)
+             | (FLAG_PROGRESSIVE if row["progressive"] else 0)
+             | (FLAG_MEDIUM if row["length_m"] >= medium else 0)
+             | (FLAG_LONG if row["length_m"] >= long else 0))
+    return [r_coord(row["x"]), r_coord(row["y"]),
+            r_coord(row["end_x"]), r_coord(row["end_y"]), flags, m,
+            r_value(row["xt"]), as_int(row["minute"]), s]
+
+
+# -- The goal view (30 Dec 2026) --------------------------------------------
+
+def goal_third(goal_mouth_y: float) -> int:
+    """0 left, 1 centre, 2 right, seen from the pitch. High y is the left post."""
+    right_edge, left_edge = GOAL_THIRD_EDGES
+    return 0 if goal_mouth_y > left_edge else 2 if goal_mouth_y < right_edge else 1
+
+
+def shot_kind(row: dict[str, Any]) -> str:
+    """`foot`, `first` (the foot, first touch), `head`, `other`. Opta flags
+    practically every header as first touch (2,190 of 2,192), so "first touch"
+    only says something about the foot."""
+    body = _body_part(row)
+    if body in ("right_foot", "left_foot"):
+        return "first" if row["first_time"] else "foot"
+    return body
+
+
+def league_goal(rows: list[dict[str, Any]]) -> dict[str, list[list[int]]]:
+    """La Liga's on-target shots per third, [[goals, shots] x 3], for each
+    reading of the page: every shot, the foot, the head, first touch."""
+    out = {k: [[0, 0] for _ in range(3)] for k in ("all", "foot", "head", "first")}
+    for row in rows:
+        third, kind = goal_third(float(row["goal_mouth_y"])), shot_kind(row)
+        keys = {"foot": ("all", "foot"), "first": ("all", "foot", "first"),
+                "head": ("all", "head")}.get(kind, ("all",))
+        for key in keys:
+            out[key][third][0] += int(row["goals"])
+            out[key][third][1] += int(row["shots"])
+    return out
+
+
+FACED_KINDS = ["foot", "first", "head", "other", "penalty"]
+
+
+def faced_row(row: dict[str, Any], m: int) -> list[Any]:
+    """[goal_mouth_y, goal_mouth_z, third, saved 0|1, kind, m, minute, shooter]."""
+    kind = "penalty" if row["shot_play_pattern"] == "penalty" else shot_kind(row)
+    return [r_rate(row["goal_mouth_y"]), r_rate(row["goal_mouth_z"]),
+            goal_third(float(row["goal_mouth_y"])), 0 if row["event_type"] == "Goal" else 1,
+            FACED_KINDS.index(kind), m, as_int(row["minute"]), row["surname"]]
 
 
 def reception_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | None]:
@@ -384,6 +424,10 @@ def _shots(rows: list[dict[str, Any]], s) -> list[dict[str, Any]]:
             "big_chance": bool(row["big_chance"]),
             "goal_mouth_y": r_rate(row["goal_mouth_y"]),
             "goal_mouth_z": r_rate(row["goal_mouth_z"]),
+            # Where it crossed the goal, 0 left / 1 centre / 2 right; null
+            # unless it was on target.
+            "third": (goal_third(float(row["goal_mouth_y"]))
+                      if _shot_outcome(row) in ("goal", "saved") else None),
             "s": s(row),
         }
         for index, row in enumerate(rows, start=1)
@@ -415,8 +459,9 @@ def _defence(rows: list[dict[str, Any]], m, s) -> list[list[Any]]:
     ]
 
 
-def _maps(conn, cs_id: int, team_id: int, player_id: int,
-          index: dict[int, int], chains: dict[str, int]) -> dict[str, Any]:
+def _maps(conn, cs_id: int, team_id: int, player_id: int, role: str,
+          index: dict[int, int], chains: dict[str, int],
+          goal_league: dict[str, list[list[int]]]) -> dict[str, Any]:
     def s(row: dict[str, Any]) -> int | None:
         # Only a chain the sequence block can draw: the player's own, 3+ events.
         return chains.get(row["sequence_id"])
@@ -436,10 +481,9 @@ def _maps(conn, cs_id: int, team_id: int, player_id: int,
         "passes": [pass_row(row, m(row), s(row)) for row in passes],
         "pass_groups": pass_groups(passes),
         "carries": [
-            [r_coord(row["x"]), r_coord(row["y"]), r_coord(row["end_x"]),
-             r_coord(row["end_y"]), 1 if row["completed"] else 0, m(row),
-             r_value(row["xt"]), as_int(row["minute"]), s(row)]
-            for row in db.fetch_player_carries(conn, cs_id, team_id, player_id)
+            carry_row(row, m(row), s(row))
+            for row in db.fetch_player_carries(conn, cs_id, team_id, player_id,
+                                               CARRY_LENGTHS_M[0])
         ],
         "touch_zones": _zone_rows(
             db.fetch_player_touch_zones(conn, cs_id, team_id, player_id),
@@ -461,6 +505,13 @@ def _maps(conn, cs_id: int, team_id: int, player_id: int,
                 conn, cs_id, team_id, player_id, RECEPTION_MAX_GAP_M)
         ],
         "shots": _shots(db.fetch_player_shots(conn, cs_id, team_id, player_id), s),
+        # The goal view: La Liga's thirds, and what a goalkeeper faced.
+        "goal": {
+            "league": goal_league,
+            "faced_kinds": FACED_KINDS,
+            "faced": [faced_row(row, m(row)) for row in db.fetch_keeper_shots(
+                conn, cs_id, team_id, player_id)] if role == "GK" else None,
+        },
         "defence": _defence(db.fetch_player_defence(conn, cs_id, team_id, player_id), m, s),
     }
 
@@ -480,8 +531,15 @@ def top_ids(rows: list[dict[str, Any]], metric: str, limit: int) -> list[str]:
     return [row["sequence_id"] for row in ranked[:limit]]
 
 
+def danger_pct(value: float | None) -> float | None:
+    """The share of La Liga's plays with less danger, floored to 0.1 and never
+    100: "mejor que el 100 %" would count the play itself."""
+    return None if value is None else min(99.9, math.floor(value * 10) / 10)
+
+
 def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
-               index: dict[int, int]) -> dict[str, Any]:
+               index: dict[int, int], ranks: dict[str, float],
+               league: dict[str, Any]) -> dict[str, Any]:
     season_ids = sorted(set(top_ids(rows, "xt", PLAYER_TOP_SEQUENCES))
                         | set(top_ids(rows, "peak_p_score", PLAYER_TOP_SEQUENCES)))
     entries = match_sequences(
@@ -500,12 +558,19 @@ def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
     return {
         "min_events": SEQUENCE_MIN_EVENTS,
         "top": PLAYER_TOP_SEQUENCES,
-        # [m, sequence_id, xt, danger, ends_in_shot 0|1, passes] per chain.
+        # What the summary compares with (30 Dec 2026): La Liga's plays of the
+        # season, and the cut of "muy peligrosa".
+        "league": {
+            "sequences": int(league["sequences"]),
+            "shot_share": r_rate(league["shot_share"]),
+            "very_dangerous_from": VERY_DANGEROUS_PCT,
+        },
+        # [m, sequence_id, xt, danger, ends_in_shot 0|1, passes, danger_pct].
         "index": [
             [index[int(row["match_id"])], row["sequence_id"],
              r_value(row["xt"]), r_value(row["peak_p_score"]),
              1 if int(row["shot_count"] or 0) > 0 else 0,
-             as_int(row["pass_count"])]
+             as_int(row["pass_count"]), danger_pct(ranks.get(row["sequence_id"]))]
             for row in rows
         ],
         "entries": entries,
@@ -517,14 +582,16 @@ def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
 def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
           squad_rows: list[dict[str, Any]], kpi_rows: list[dict[str, Any]],
           percentiles: dict[tuple[int, int], dict[str, Any]],
-          bands: dict[str, Any],
           team: dict[str, Any], through_matchday: int | None,
           generated_at: datetime) -> None:
     """Write one file per row of `squad_rows` (the rows squad.json shipped)."""
     cs_id = season.competition_season_id
     team_id = team_cfg.team_id
-    team_matches = max((int(row["team_matches"]) for row in squad_rows), default=0)
-    gate = min_minutes_for(team_matches)
+    season_rows = {int(row["player_id"]): row for row in kpi_rows}
+    # Season-wide references, once: La Liga's goalmouth and its plays.
+    goal_league = league_goal(db.fetch_league_goalmouth(conn, cs_id))
+    ranks = db.fetch_danger_ranks(conn, cs_id, team_id, SEQUENCE_MIN_EVENTS)
+    league_chains = db.fetch_league_chains(conn, cs_id, SEQUENCE_MIN_EVENTS)
 
     for row in squad_rows:
         player_id = int(row["player_id"])
@@ -536,7 +603,8 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
         matches = [_match_entry(m, columns) for m in db.fetch_player_matches(
             conn, cs_id, team_id, player_id, columns)]
         index = {m["match_id"]: i for i, m in enumerate(matches)}
-        kpis = _kpis(role, player_id, kpi_rows, gate, bands)
+        spine = percentiles.get((player_id, team_id))
+        kpis = _kpis(role, season_rows[player_id], spine)
         check_against_season(player_id, matches, kpis, role, row)
         # The chain index first: every map row points into it (`s`).
         chain_rows = db.fetch_player_sequence_index(conn, cs_id, team_id, player_id,
@@ -560,9 +628,11 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
             "player": _player_block(row, season),
             "matches": matches,
             "kpis": kpis,
-            "maps": _maps(conn, cs_id, team_id, player_id, index, chains),
-            "percentiles": percentiles.get((player_id, team_id)),
-            "sequences": _sequences(conn, team_id, chain_rows, index),
+            "maps": _maps(conn, cs_id, team_id, player_id, role, index, chains,
+                          goal_league),
+            "percentiles": spine,
+            "sequences": _sequences(conn, team_id, chain_rows, index, ranks,
+                                    league_chains),
         }
         writer.write(
             f"teams/{team_cfg.slug}/{season.slug}/players/{player_id}.json",

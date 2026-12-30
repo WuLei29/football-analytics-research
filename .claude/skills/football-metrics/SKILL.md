@@ -96,6 +96,7 @@ match rows. Ratios are STORED GENERATED columns over the summed inputs.
 | `xg`, `npxg` | Σ `silver.events.xg`; npxg drops penalties (fixed 0.79) |
 | `xg_overperformance` | `goals_non_penalty − npxg`. Not `goals − xg`, which flatters penalty takers. |
 | `big_chances` | Opta Q214 on the shot. `big_chances_missed` = the `Chance missed` event. |
+| **goal thirds** (site only) | *Izquierda / Centro / Derecha*, as the shooter sees the goal; high `goal_mouth_y` is the left post, cuts at 48.4 and 51.6. Conversion = goals / shots **on target** to that third (woodwork, wide and blocked shots are not in it), no penalties (86% scored), no own goals. For a goalkeeper, saves / shots on target faced. *Primer toque* = Q328 with the foot (nearly every header carries it). League 2026/27: 39 / 17 / 40%. WEB_DATA §9.y |
 | `xg_per_shot`, `shot_conversion_rate`, `shot_accuracy` | xg/shots, goals/shots, SoT/shots |
 
 ### Chance creation
@@ -256,6 +257,7 @@ sweeper actions, `gk_long_ball_pct`.
 | **Peak danger** (`peak_p_score`, export `danger`, "Peligro") | The highest P(score) a chain or play reached before a shot, 0-1. Ranks plays; replaced the summed VAEP, which only says how the play ended. NULL when it was only a shot. | `src/gold/sequence_danger.py`, GOLD_LAYER §4.1.5 |
 | **VAEP by tipo de jugada** | VAEP per 100 plays of a type, shots left out, against the league mean of that same type. Per play, not per pass. | Lab block 0.8, DATA_LAB §8.6 |
 | **VAEP in open play** (match totals) | *VAEP en juego abierto*: Σ `vaep_value` of passes, crosses, carries and take-ons (SPADL 0, 1, 7, 21, the lab's "play" set) that are not a restart. No shots, no defending. What follows a corner counts. Mean 1.30 per team-match, never negative in our 55. `src/export/db.py` `MATCH_OPEN_PLAY_SQL` | WEB_DATA §7.2 |
+| **Danger against La Liga** (player page) | *Más peligro que el X %*: percent rank of `peak_p_score` among every La Liga possession of 3+ actions of that season. *Muy peligrosa* = in the top 10% (6.8% peak danger or more in 2026/27). Forwards nearly always beat centre-backs: compare within a position. `src/export/db.py` `DANGER_RANK_SQL` | WEB_DATA §9.y |
 | **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). | `src/export/vaep.py`, WEB_DATA §10b |
 
 ## 7. Normalisation and percentiles
@@ -312,7 +314,7 @@ records what the original mock said.
 | Brief says | Repo has | Suggested resolution |
 |---|---|---|
 | Progressive pass "≥10 m upfield, ends in opp. half" | `gold.is_progressive` (25% closer to goal) | Keep the repo rule and change the legend copy |
-| Carry "≥5 m under control" | Carries ≥ 1 m; progressive carries use the 25% rule | Map shows progressive carries or all carries; label says which |
+| Carry "≥5 m under control" | Carries ≥ 1 m; progressive carries use the 25% rule | Settled 30 Dec 2026: the map shows every carry from 5 m, filtered at 5 / 10 / 20 m, progressive in blue |
 | Touch heat on a 12×8 grid | Player heatmap uses the 30 zones (WEB_DATA §9); 12×8 is the xT grid | 30 zones (`ZoneHeatmap`) |
 | Defending percentile: **Pressures** | Not in Opta | Swap for `padj_ball_recoveries_per_90` or `def_actions_final_third` |
 | Duels / 50/50 duels | No 50/50 event | `ground_duel_win_rate` (§3 Defending) |

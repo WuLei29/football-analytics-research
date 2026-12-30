@@ -23,6 +23,7 @@ import type { MomentumBin, MomentumMarker } from "@/components/viz/Momentum";
 import type { NetworkEdge, NetworkNode } from "@/components/viz/PassNetwork";
 import type { FlowEdge, FlowOrigin } from "@/components/viz/PassFlows";
 import type { MapDefence, MapProgression, MapShot } from "@/components/match/MatchMap";
+import type { GoalMark } from "@/components/player/GoalView";
 import type { TrendRow } from "@/components/season/SeasonTrend";
 import type { SequenceAction } from "@/components/viz/SequenceDetail";
 import type { ZoneCell } from "@/components/viz/ZoneHeatmap";
@@ -34,6 +35,7 @@ import {
   SCHEMA_VERSION,
   type CarryRow,
   type DefenceRow,
+  type GoalMap,
   type KpiFormula,
   type PassGroupSet,
   type PassRow,
@@ -589,6 +591,26 @@ export const demoSquad: Squad = {
   })),
 };
 
+/** La Liga's thirds, near the real 2025/26 rates (sides 37%, centre 16%). */
+export const demoGoalLeague: GoalMap["league"] = {
+  all: [[381, 1017], [198, 1227], [317, 857]],
+  foot: [[318, 851], [150, 960], [262, 701]],
+  head: [[60, 160], [46, 260], [52, 150]],
+  first: [[170, 420], [80, 440], [140, 340]],
+};
+
+/** A goalkeeper's goal: what the shots he faced look like, invented. */
+export const demoFacedMarks: GoalMark[] = (() => {
+  const random = rng(77);
+  return Array.from({ length: 46 }, (_, i): GoalMark => {
+    const y = Math.round((45.5 + random() * 9) * 10) / 10;
+    const third = y > 51.6 ? 0 : y < 48.4 ? 2 : 1;
+    const saved = random() < (third === 1 ? 0.84 : 0.63);
+    const kind = (["foot", "first", "head", "foot"] as const)[i % 4];
+    return { y, z: Math.round(random() * 340) / 10, third, kind, result: saved ? "saved" : "goal", title: saved ? "Parada" : "Gol encajado", line: `J${1 + (i % 17)} · ${10 + i}'`, s: null };
+  });
+})();
+
 export const demoPlayerFile: PlayerFile = (() => {
   const random = rng(3003);
   const gauss = () => (random() + random() + random() - 1.5) / 1.5;
@@ -638,6 +660,7 @@ export const demoPlayerFile: PlayerFile = (() => {
         aerials_won: Math.floor(random() * 3),
         aerials_lost: Math.floor(random() * 3),
         progressive_passes: Math.floor(1 + random() * 8),
+        xa: r3(random() * 0.12),
       },
     };
   });
@@ -664,10 +687,13 @@ export const demoPlayerFile: PlayerFile = (() => {
       }),
     )
     .sort((a, b) => a[5] - b[5]);
-  const carries: CarryRow[] = Array.from({ length: 41 }, () => {
-    const x = clamp(40 + random() * 45, 5, 95);
+  const carries: CarryRow[] = Array.from({ length: 120 }, () => {
+    const x = clamp(30 + random() * 55, 5, 95);
     const y = clamp(5 + random() * 15, 1, 40);
-    return [r1(x), r1(y), r1(clamp(x + 9 + random() * 18, 0, 105)), r1(clamp(y + gauss() * 6, 1, 67)), random() < 0.9 ? 1 : 0, m(), r3(random() * 0.06), null, null] as CarryRow;
+    const [ex, ey] = [clamp(x + 5 + Math.pow(random(), 2) * 24, 0, 105), clamp(y + gauss() * 6, 1, 67)];
+    const metres = Math.hypot(ex - x, ey - y);
+    const flags = (random() < 0.9 ? 1 : 0) | (isProgressive(x, y, ex, ey) ? 2 : 0) | (metres >= 10 ? 4 : 0) | (metres >= 20 ? 8 : 0);
+    return [r1(x), r1(y), r1(ex), r1(ey), flags, m(), r3(random() * 0.06), null, null] as CarryRow;
   }).sort((a, b) => a[5] - b[5]);
 
   // Zone heat: strongest on the right channel (y_channel 1 = low y).
@@ -707,10 +733,12 @@ export const demoPlayerFile: PlayerFile = (() => {
     }),
   );
 
-  const shots = Array.from({ length: 14 }, (_, i) => {
+  const shots = Array.from({ length: 34 }, (_, i) => {
     const x = r1(84 + random() * 18);
     const y = r1(clamp(34 + gauss() * 10, 14, 54));
-    const outcome = i === 0 ? "goal" : ["saved", "off_target", "blocked", "off_target"][i % 4];
+    const outcome = i % 6 === 0 ? "goal" : i === 9 ? "woodwork" : ["saved", "off_target", "blocked", "saved"][i % 4];
+    const onTarget = outcome === "goal" || outcome === "saved";
+    const [gy, gz] = onTarget ? [45.6 + random() * 8.8, random() * 34] : outcome === "woodwork" ? [54.8, 21] : [random() < 0.5 ? 41 + random() * 4 : 55.5 + random() * 5, random() * 50];
     const match = matches[(i * 5) % matches.length];
     return {
       shot_id: i + 1,
@@ -725,8 +753,9 @@ export const demoPlayerFile: PlayerFile = (() => {
       play_pattern: "regular_play",
       first_time: random() < 0.4,
       big_chance: i === 0,
-      goal_mouth_y: outcome === "goal" || outcome === "saved" ? r1(46 + random() * 8) : null,
-      goal_mouth_z: outcome === "goal" || outcome === "saved" ? r1(random() * 30) : null,
+      goal_mouth_y: r1(gy),
+      goal_mouth_z: r1(gz),
+      third: onTarget ? (gy > 51.6 ? 0 : gy < 48.4 ? 2 : 1) : null,
       s: null as number | null,
     };
   });
@@ -811,8 +840,12 @@ export const demoPlayerFile: PlayerFile = (() => {
       e.danger,
       e.ends_in_shot ? 1 : 0,
       e.passes,
+      null,
     ])
     .sort((a, b) => a[0] - b[0]);
+  // An invented league: the more danger, the higher the place.
+  const byDanger = [...index].sort((a, b) => (a[3] ?? 0) - (b[3] ?? 0));
+  byDanger.forEach((row, i) => (row[6] = Math.min(99.9, 40 + i * 1.55)));
 
   // Minutes and chain links, now the chains exist: about two marks in three
   // open a chain of their own match (as in the real files, where defensive
@@ -832,26 +865,9 @@ export const demoPlayerFile: PlayerFile = (() => {
     ({ key, value, percentile, higher_is_better: higher, scale, decimals });
 
   // The season KPIs are the formulas over every match, as the export checks.
-  const kpi = (key: string, scale: "raw" | "pct", decimals: 0 | 1 | 2 | 3, total: boolean, formula: KpiFormula): PlayerKpi => {
-    const base: PlayerKpi = { key, value: null, scale, decimals, per_90: null, squad_rank: null, squad_n: null, formula, total, band: null };
-    const value = kpiOver(base, matches);
-    const minutes = matches.reduce((a, mm) => a + mm.minutes, 0);
-    // Seeded verdicts so the demo shows all three tiers and the highlight:
-    // the cut-offs sit around the fixture's own value, a little above (bad),
-    // below (good) or either side (middling), keyed on the name's length.
-    const per90 = value === null ? null : Math.round((value * 9000) / minutes) / 100;
-    const on = total ? per90 : value;
-    const tier = key.length % 3;
-    const band = on === null ? null : {
-      on: total ? ("per_90" as const) : ("value" as const),
-      bad_below: tier === 0 ? on * 1.2 : on * 0.8,
-      good_from: tier === 1 ? on * 0.9 : on * 1.4,
-      peer_group: "CB",
-      peer_n: 74,
-    };
-    return total
-      ? { ...base, value, per_90: per90, squad_rank: 1 + (key.length % 4), squad_n: 18, band }
-      : { ...base, value, squad_rank: 1 + (key.length % 5), squad_n: 18, band };
+  const kpi = (key: string, percentile: number | null, formula: KpiFormula, shape: Partial<PlayerKpi> = {}): PlayerKpi => {
+    const base: PlayerKpi = { key, value: null, percentile, scale: "raw", decimals: 2, sub: "total", total_decimals: 0, formula, ...shape };
+    return { ...base, value: kpiOver(base, matches) };
   };
   const sum = (f: (mm: PlayerMatch) => number) => matches.reduce((a, mm) => a + f(mm), 0);
 
@@ -885,10 +901,11 @@ export const demoPlayerFile: PlayerFile = (() => {
     },
     matches,
     kpis: [
-      kpi("vaep_no_shots_per_90", "raw", 3, false, { num: { vaep_no_shots: 1 }, den: null, per90: true }),
-      kpi("ground_duel_win_rate", "pct", 1, false, { num: { tackles: 1 }, den: { tackles: 1, tackles_missed: 1, dribbled_past: 1 }, per90: false }),
-      kpi("aerial_win_rate", "pct", 1, false, { num: { aerials_won: 1 }, den: { aerials_won: 1, aerials_lost: 1 }, per90: false }),
-      kpi("progressive_passes", "raw", 0, true, { num: { progressive_passes: 1 }, den: null, per90: false }),
+      // One of each verdict, and one without a percentile.
+      kpi("vaep_no_shots_per_90", 82, { num: { vaep_no_shots: 1 }, den: null, per90: true }, { decimals: 3, total_decimals: 2 }),
+      kpi("ground_duel_win_rate", 57, { num: { tackles: 1 }, den: { tackles: 1, tackles_missed: 1, dribbled_past: 1 }, per90: false }, { scale: "pct", decimals: 1, sub: "share" }),
+      kpi("progressive_passes_per_90", 21, { num: { progressive_passes: 1 }, den: null, per90: true }),
+      kpi("xa_per_90", null, { num: { xa: 1 }, den: null, per90: true }, { total_decimals: 2 }),
     ],
     maps: {
       caps: { passes: 150, progressive: 60 },
@@ -905,6 +922,7 @@ export const demoPlayerFile: PlayerFile = (() => {
       reception_zones: receptionZones,
       receptions,
       shots,
+      goal: { league: demoGoalLeague, faced_kinds: ["foot", "first", "head", "other", "penalty"], faced: null },
       defence,
     },
     percentiles: {
@@ -921,19 +939,19 @@ export const demoPlayerFile: PlayerFile = (() => {
           metric("padj_clearances_per_90", 1.95, 33), metric("shots_blocked_per_90", 0.28, 47),
           metric("def_actions_final_third_per_90", 1.12, 81), metric("vaep_defensive_no_shots_per_90", 0.061, 66, 3) ] },
         { key: "duels", metrics: [
-          metric("padj_tackles_per_90", 2.41, 69), metric("ground_duel_win_rate", 61.8, 72, 1, "pct"),
+          metric("padj_tackles_per_90", 2.41, 69), metric("ground_duel_win_rate", 61.8, 57, 1, "pct"),
           metric("dribbled_past_per_90", 0.84, 41, 2, "raw", false), metric("aerials_won_per_90", 1.06, 38),
           metric("aerial_win_rate", 48.2, 44, 1, "pct"), metric("fouls_committed_per_90", 1.21, 29, 2, "raw", false) ] },
         { key: "progression", metrics: [
-          metric("pass_completion_rate", 81.4, 52, 1, "pct"), metric("progressive_passes_per_90", 4.66, 77),
+          metric("pass_completion_rate", 81.4, 52, 1, "pct"), metric("progressive_passes_per_90", 4.66, 21),
           metric("progressive_carries_per_90", 1.29, 64), metric("progressive_carries_into_final_third_per_90", 0.57, 70),
           metric("receptions_final_third_per_90", 9.84, 85), metric("take_on_success_rate", 44.0, null, 1, "pct") ] },
         { key: "creation", metrics: [
           metric("crosses_per_90", 3.02, 88), metric("cross_completion_rate", 26.1, 61, 1, "pct"),
-          metric("passes_into_penalty_area_per_90", 1.88, 79), metric("xa_per_90", 0.091, 73, 3),
-          metric("shot_creating_actions_per_90", 2.31, 76), metric("vaep_no_shots_per_90", 0.214, 83, 3) ] },
+          metric("passes_into_penalty_area_per_90", 1.88, 79), metric("xa_per_90", 0.091, null, 3),
+          metric("shot_creating_actions_per_90", 2.31, 76), metric("vaep_no_shots_per_90", 0.214, 82, 3) ] },
       ],
     },
-    sequences: { min_events: 3, top: 10, index, entries },
+    sequences: { min_events: 3, top: 10, league: { sequences: 72820, shot_share: 9.1, very_dangerous_from: 90 }, index, entries },
   };
 })();

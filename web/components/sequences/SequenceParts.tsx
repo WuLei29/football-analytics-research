@@ -14,6 +14,8 @@
  * Props: a `SequenceEntry` (`lib/data/sequences.ts`) per chain; the player
  *        page adds `focusPlayerId` / `focusName` so his nodes are drawn in
  *        spot-line light blue and named in the key.
+ *        An entry with `danger_pct` (the player page) also says how much of
+ *        La Liga's plays its danger beats, whichever way the list is sorted.
  * Data:  `matches/{match_id}.json` -> `sequences[]` (md/WEB_DATA.md §7.3).
  *
  * Pizarra (24 Oct 2026) redraw of the handoff's `SequenceBrowser` +
@@ -36,6 +38,7 @@ import { dec, orEmpty, pct } from "@/lib/format";
 import {
   matchExplorer as copy,
   metricDefinitions,
+  player,
   sequenceActionType,
   sequenceEnding,
   sequenceHover,
@@ -59,6 +62,11 @@ export const chainName = (seq: SequenceEntry) => (seq.kind ? sequenceKind(seq.ki
 /** A chain's figure: xT as it is, danger as the percentage it means. */
 const metricValue = (metric: SequenceMetric, value: number | null) =>
   orEmpty(value, (v) => (metric === "xt" ? dec(v, 3) : pct(100 * v)));
+
+/** "Más peligro que el 99% de las jugadas de LaLiga". Whole numbers, floored,
+    until the top 1%, where the decimal is the news. */
+const dangerLine = (seq: SequenceEntry): string | null =>
+  seq.danger_pct == null ? null : player.dangerVersus(pct(seq.danger_pct >= 99 ? seq.danger_pct : Math.floor(seq.danger_pct), seq.danger_pct >= 99 ? 1 : 0));
 
 /** The list's order: best first, a chain without the figure last. */
 export const byMetric = (metric: SequenceMetric) => (a: SequenceEntry, b: SequenceEntry) =>
@@ -135,6 +143,7 @@ export function ChainCard({
           </div>
         ))}
       </dl>
+      {dangerLine(chain) && <p className="mt-2 text-[14px] text-slate">{dangerLine(chain)}</p>}
 
       <details className="mt-4">
         <summary className="cursor-pointer rounded-full text-[14px] font-semibold text-team">
@@ -296,6 +305,7 @@ export function SequenceList({
                 <span className="text-[13px] font-medium text-team tabular-nums">
                   {copy.rowValue(M, metricValue(metric, seq[metric]))}
                 </span>
+                {dangerLine(seq) && <span className="col-span-2 text-[13px] text-slate">{dangerLine(seq)}</span>}
               </button>
             </li>
           );

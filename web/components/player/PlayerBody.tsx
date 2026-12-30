@@ -88,10 +88,13 @@ export function PlayerBody({
           player={filteredBio(p, file.matches, idx)}
           kpis={filteredKpis(file.kpis, file.matches, idx)}
           photo={photo}
-          selected={idx === null ? null : idx.size}
+          peerGroup={file.percentiles?.eligible ? file.percentiles.peer_group : null}
         />
         <EventMap
           view={view}
+          keeper={p.role === "GK"}
+          goalLeague={file.maps.goal.league}
+          facedKinds={file.maps.goal.faced_kinds}
           matches={file.matches}
           touchTypes={file.maps.touch_types}
           openedS={pinned}

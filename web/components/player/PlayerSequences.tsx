@@ -6,7 +6,8 @@
  *
  * Renders: the page's light-blue spot panel (Pizarra, 24 Oct 2026): the
  * heading with the xT / Peligro switch, a white strip of four aggregate
- * figures, then the match page's sequence halves (`SequenceParts`): the
+ * figures (the share of very dangerous plays and of plays ending in a shot
+ * beside La Liga's, since 30 Dec 2026), then the match page's sequence halves (`SequenceParts`): the
  * selected chain large on the left, with his nodes in spot-line light
  * blue, and the top ten on the right.
  * Props: `file` (the player file), `idx` (the selected match indices, null
@@ -35,7 +36,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode, type Ref } from "react";
 
-import { dec, EMPTY, num } from "@/lib/format";
+import { dec, EMPTY, num, pct } from "@/lib/format";
 import { DEFAULT_SEQUENCE_METRIC, metricDefinitions, player as copy, type SequenceMetric } from "@/lib/labels";
 import { rankSequences } from "@/lib/data/playerFilter";
 import { sequenceEntry } from "@/lib/data/sequences";
@@ -90,7 +91,7 @@ export function PlayerSequences({
   const { sequences, matches, player } = file;
 
   const ranked = useMemo(
-    () => rankSequences(sequences.index, idx, metric, sequences.top),
+    () => rankSequences(sequences.index, idx, metric, sequences.top, sequences.league.very_dangerous_from),
     [sequences, idx, metric],
   );
 
@@ -137,15 +138,16 @@ export function PlayerSequences({
     };
   }, [missingKey, team, season, demo]);
 
-  const list = rows.flatMap(([m, id]) => {
+  const list = rows.flatMap(([m, id, , , , , dangerPct]) => {
     const chain = known.get(id);
     const match = matches[m];
     return chain
-      ? [sequenceEntry(chain, copy.sequenceContext(match.matchday, match.opponent_abbr, match.is_home))]
+      ? [sequenceEntry(chain, copy.sequenceContext(match.matchday, match.opponent_abbr, match.is_home), dangerPct)]
       : [];
   });
 
   const agg = ranked.aggregates;
+  const shareOf = (n: number) => (agg.sequences ? pct((100 * n) / agg.sequences, 0) : EMPTY);
   const abbr = metricDefinitions[metric].inText;
   const title = copy.sequencesHeading(player.name.last);
   // The browser keeps its selection by index; a new list is a new browser.
@@ -205,12 +207,21 @@ export function PlayerSequences({
 
       <dl className="grid grid-cols-2 gap-3 rounded-row bg-white p-4 sm:grid-cols-4 sm:p-5">
         <Figure label={copy.aggregates.sequences} value={num(agg.sequences)} />
-        <Figure label={copy.aggregates.xt} value={agg.xt === null ? EMPTY : dec(agg.xt, 2)} accent />
-        <Figure label={copy.aggregates.shots} value={num(agg.endsInShot)} />
+        <Figure
+          label={copy.aggregates.dangerous}
+          value={shareOf(agg.veryDangerous)}
+          sub={copy.aggregates.versus(num(agg.veryDangerous), num(agg.sequences), pct(100 - sequences.league.very_dangerous_from, 0))}
+        />
+        <Figure
+          label={copy.aggregates.shots}
+          value={shareOf(agg.endsInShot)}
+          sub={copy.aggregates.versus(num(agg.endsInShot), num(agg.sequences), pct(sequences.league.shot_share, 0))}
+        />
         <Figure
           label={copy.aggregates.passes}
           value={agg.passesPerSequence === null ? EMPTY : dec(agg.passesPerSequence, 1)}
         />
+        <p className="col-span-full max-w-[90ch] text-[13px] text-slate">{copy.aggregates.note}</p>
       </dl>
 
       {body}
@@ -257,13 +268,18 @@ function Browser({
   );
 }
 
-function Figure({ label: text, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+function Figure({ label: text, value, sub }: { label: string; value: string; sub?: string[] }) {
   return (
     <div>
       <dt className="text-[13px] text-slate">{text}</dt>
-      <dd className={`mt-1 text-[32px] leading-none font-light tracking-[-0.03em] tabular-nums ${accent ? "text-team" : ""}`}>
+      <dd className="mt-1 text-[32px] leading-none font-light tracking-[-0.03em] tabular-nums">
         {value}
       </dd>
+      {sub?.map((line, i) => (
+        <dd key={line} className={`text-[13px] leading-snug whitespace-nowrap text-slate tabular-nums ${i === 0 ? "mt-1.5" : ""}`}>
+          {line}
+        </dd>
+      ))}
     </div>
   );
 }

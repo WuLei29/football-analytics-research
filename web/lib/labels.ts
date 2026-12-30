@@ -715,6 +715,8 @@ export const demo = {
     progression: "Progresión",
     progressionDek: "Pases progresivos (curvos los picados) y conducciones (punteadas); claro = fallado.",
     defence: "Acciones defensivas",
+    goal: "Portería",
+    goalDek: "Los tiros a puerta que recibe un portero, por tercios. En la ficha de un jugador, los que hace él.",
     defenceDek: "Todas las acciones del equipo, más la línea defensiva media.",
     sequenceDetail: "Jugadas del partido",
     sequenceDetailDek: "Elige una jugada en la lista: pase, centro, conducción, regate y tiro.",
@@ -1244,22 +1246,21 @@ export function footLabel(key: string): string {
 }
 
 /** The four headline KPIs of the profile card (`PLAYER_KPIS`). */
+/** The headline KPIs: the percentile cards' metrics, with their short names. */
 export const playerKpiLabels: Record<string, string> = {
-  goals: "Goles",
-  assists: "Asistencias",
-  npxg: "npxG",
+  goals_non_penalty_per_90: "Goles sin penalti /90",
+  npxg_per_90: "npxG /90",
+  xa_per_90: "xA /90",
+  key_passes_per_90: "Pases clave /90",
   vaep_no_shots_per_90: "VAEP sin tiros /90",
-  goal_contributions: "Goles + asist.",
-  xa: "xA",
-  key_passes: "Pases clave",
-  progressive_passes: "Pases progresivos",
-  ball_recoveries: "Recuperaciones",
+  progressive_passes_per_90: "Pases progresivos /90",
+  padj_ball_recoveries_per_90: "Recuperaciones /90",
   pass_completion_rate: "Pases %",
   ground_duel_win_rate: "Duelos suelo %",
   aerial_win_rate: "Duelos aéreos %",
-  goals_prevented: "Goles evitados",
+  goals_prevented_per_90: "Goles evitados /90",
   save_pct: "Paradas %",
-  clean_sheets: "Porterías a cero",
+  clean_sheet_rate: "Porterías a cero %",
   gk_pass_completion_rate: "Pases %",
 };
 
@@ -1359,7 +1360,7 @@ export const spineMetricLabels: Record<string, string> = {
   xg_overperformance_per_90: "Goles − xG (sin penaltis) /90",
 };
 
-/** The eight modes of the event map (`?vista=`), in pill order. */
+/** The modes of the event map (`?vista=`), in pill order. */
 export type PlayerMapMode =
   | "pases"
   | "progresivos"
@@ -1368,7 +1369,8 @@ export type PlayerMapMode =
   | "recepciones"
   | "tiros"
   | "defensivas"
-  | "pases-clave";
+  | "pases-clave"
+  | "porteria";
 
 export const PLAYER_MAP_MODES: PlayerMapMode[] = [
   "pases",
@@ -1381,15 +1383,22 @@ export const PLAYER_MAP_MODES: PlayerMapMode[] = [
   "pases-clave",
 ];
 
+/** A goalkeeper takes no shots: the goal they defend comes first instead. */
+export const KEEPER_MAP_MODES: PlayerMapMode[] = [
+  "porteria",
+  ...PLAYER_MAP_MODES.filter((m) => m !== "tiros"),
+];
+
 export const playerMapModes: Record<PlayerMapMode, { pill: string; title: string }> = {
   pases: { pill: "Pases", title: "Mapa de pases" },
   progresivos: { pill: "Progresivos", title: "Pases progresivos" },
-  conducciones: { pill: "Conducciones", title: "Conducciones progresivas" },
+  conducciones: { pill: "Conducciones", title: "Conducciones" },
   toques: { pill: "Toques", title: "Mapa de toques" },
   recepciones: { pill: "Recepciones", title: "Recepciones" },
   tiros: { pill: "Tiros", title: "Mapa de tiros" },
-  defensivas: { pill: "Defensivas", title: "Acciones defensivas" },
+  defensivas: { pill: "A. Defensivas", title: "Acciones defensivas" },
   "pases-clave": { pill: "Pases clave", title: "Pases clave y asistencias" },
+  porteria: { pill: "Portería", title: "Tiros a puerta recibidos" },
 };
 
 export const player = {
@@ -1445,24 +1454,27 @@ export const player = {
   cards: (yellow: string, red: string) => `${yellow} · ${red}`,
   /** "3/4": scored of taken. */
   penalties: (scored: string, taken: string) => `${scored}/${taken}`,
-  kpiPer90: (value: string) => `${value} por 90`,
-  kpiSquadRank: (rank: number, n: number) => `${rank}.º de ${n} en la plantilla`,
-  kpiUnranked: "pocos minutos para ordenar",
-  /** The highlight pill when a KPI leads the squad (short: the card is narrow). */
-  kpiSquadLead: "1.º del equipo",
-  /** Screen-reader verdict after a KPI figure, against the role's peers. */
-  kpiVerdict: {
-    good: (role: string) => `entre el 30 % mejor de LaLiga en su posición (${role})`,
-    fair: (role: string) => `en la zona media de LaLiga en su posición (${role})`,
-    bad: (role: string) => `por debajo de la media de LaLiga en su posición (${role})`,
+  /** Under a KPI: what the figure is made of, by `kpi.sub`. */
+  kpiSub: {
+    total: (n: string) => `${n} en total`,
+    share: (n: string, of: string) => `${n} de ${of}`,
+    adjusted: "ajustadas por posesión",
   },
-  /** Under a filtered rate, where a squad rank would be a season fact. */
-  kpiSelection: (n: number) => (n === 1 ? "en este partido" : `en estos ${n} partidos`),
+  /** The pill over a KPI figure: its place among the role's league peers. */
+  kpiPercentile: (p: number) => `Percentil ${p}`,
+  kpiUnranked: "Sin percentil todavía",
+  /** Under a filtered figure, where the percentile would be a season fact. */
+  kpiSeason: (value: string, p: number | null) =>
+    `Temporada: ${value}` + (p === null ? "" : ` · percentil ${p}`),
+  /** The line under the four cards. */
+  kpiPeers: (group: string) => `Percentil: frente a los ${group.toLowerCase()} de LaLiga esta temporada.`,
 
   /**
    * The caption of the event-map card, a sentence like the match page's
    * captions. `shown`/`total` are formatted; `capped` when a cap cut the list.
    */
+  /** Ends every caption of the pitch, which stands upright on a phone. */
+  attacks: { horizontal: " · ataca hacia la derecha", vertical: " · ataca hacia arriba" },
   mapCaption: (
     mode: PlayerMapMode,
     shown: string,
@@ -1470,29 +1482,29 @@ export const player = {
     capped: boolean,
     display: "heat" | "events" = "heat",
   ) => {
-    const attack = " · ataca hacia la derecha";
     const how = display === "heat" ? "por zona" : "uno a uno";
     switch (mode) {
       case "pases":
-        return (capped ? `Los ${shown} más recientes de ${total} pases` : `${total} pases`) + attack;
+        return (capped ? `Los ${shown} más recientes de ${total} pases` : `${total} pases`);
       case "progresivos":
         return (capped
           ? `Los ${shown} de más xT de ${total} pases progresivos`
-          : `${total} pases progresivos`) + attack;
+          : `${total} pases progresivos`);
       case "conducciones":
-        return (capped
-          ? `Las ${shown} de más xT de ${total} conducciones progresivas`
-          : `${total} conducciones progresivas`) + attack;
+        // Its own caption (`carries.caption`): it names the length.
+        return `${total} conducciones`;
+      case "porteria":
+        return `${total} tiros a puerta recibidos`;
       case "toques":
-        return `${total} toques con balón, ${how}` + attack;
+        return `${total} toques con balón, ${how}`;
       case "recepciones":
-        return `${total} pases recibidos, ${how}` + attack;
+        return `${total} pases recibidos, ${how}`;
       case "tiros":
-        return `${total} tiros` + attack;
+        return `${total} tiros`;
       case "defensivas":
-        return `${total} acciones defensivas` + (display === "heat" ? `, ${how}` : "") + attack;
+        return `${total} acciones defensivas` + (display === "heat" ? `, ${how}` : "");
       case "pases-clave":
-        return `${total} pases clave y asistencias` + attack;
+        return `${total} pases clave y asistencias`;
     }
   },
   mapModesLabel: "Qué dibuja el mapa",
@@ -1512,6 +1524,64 @@ export const player = {
     groups: "Grupos",
     allPasses: "Todos",
   },
+  /** The carries map (30 Dec 2026): every one from 5 m, by minimum length. */
+  carries: {
+    label: "Longitud",
+    option: (m: number) => `${m} m o más`,
+    caption: (m: number, total: string, progressive: string) =>
+      `${total} conducciones de ${m} m o más, ${progressive} progresivas`,
+    rest: "Resto de conducciones",
+    progressive: "Conducción progresiva",
+  },
+  /** The goal view: Tiros > Portería, and a goalkeeper's own mode. */
+  goal: {
+    label: "Ver",
+    field: "Campo",
+    goal: "Portería",
+    kindLabel: "Tipo de tiro",
+    kinds: { all: "Todos", foot: "Pie", head: "Cabeza", first: "Primer toque" },
+    kindNote: "Primer toque: con el pie y sin control previo.",
+    thirds: ["Izquierda", "Centro", "Derecha"],
+    /** "3 de 8": goals (or saves) of the shots on target to that third. */
+    of: (n: string, total: string) => `${n} de ${total}`,
+    none: "Sin tiros",
+    league: (share: string) => `LaLiga ${share}`,
+    title: (keeper: boolean) => (keeper ? "Tiros a puerta recibidos" : "Dónde van sus tiros"),
+    caption: (keeper: boolean) =>
+      keeper
+        ? "La portería vista desde el campo, como la ve quien tira. En cada tercio, paradas de los tiros a puerta recibidos."
+        : "La portería vista desde el campo, como la ve quien tira. En cada tercio, goles de sus tiros a puerta.",
+    /** The one figure with every shot behind it. `expected`: at the league's rate per third. */
+    summary: (keeper: boolean, n: number, shots: string, expected: string) =>
+      keeper
+        ? { fact: `${n} ${n === 1 ? "parada" : "paradas"} en ${shots} tiros a puerta.`, versus: `Con la media de LaLiga en cada tercio serían ${expected}.` }
+        : { fact: `${n} ${n === 1 ? "gol" : "goles"} en ${shots} tiros a puerta.`, versus: `Con el acierto medio de LaLiga en cada tercio serían ${expected}.` },
+    small: "Pocos tiros: un gol más o menos cambia mucho el porcentaje.",
+    /** What is not in the thirds, joined with " · ". */
+    aside: {
+      penalties: (n: number) => (n === 1 ? "1 penalti, aparte" : `${n} penaltis, aparte`),
+      blocked: (n: number) => (n === 1 ? "1 tiro bloqueado antes de llegar, sin dibujar" : `${n} tiros bloqueados antes de llegar, sin dibujar`),
+      saves: (n: number) =>
+        n === 1
+          ? "1 parada más que Opta no cuenta como tiro a puerta"
+          : `${n} paradas más que Opta no cuenta como tiro a puerta`,
+      ownGoals: (n: number) => (n === 1 ? "1 gol en propia, aparte" : `${n} goles en propia, aparte`),
+    },
+    mapLabel: (title: string, n: number) =>
+      `${title}, ${n} marcas. Las flechas del teclado las recorren por orden.`,
+    legend: {
+      goal: "Gol",
+      saved: "Parado",
+      woodwork: "Al palo",
+      off: "Fuera (más lejos de lo dibujado)",
+      save: "Parada",
+      conceded: "Gol encajado",
+    },
+    hoverRule: "Pasa el cursor por un tiro, o entra con Tab y recórrelos con las flechas.",
+    hoverRuleOpen: "Pasa el cursor por un tiro, o entra con Tab y recórrelos con las flechas; un clic o Intro abre su jugada.",
+    empty: "Ningún tiro de este tipo en los partidos elegidos.",
+    faced: (saved: boolean) => (saved ? "Parada" : "Gol encajado"),
+  },
   /**
    * The pass groups display (12 Nov 2026, src/export/pass_groups.py): the
    * player's most repeated kinds of open-play pass, one arrow each.
@@ -1519,15 +1589,15 @@ export const player = {
   groups: {
     caption: (progressive: boolean, groups: number, covered: string, eligible: string, share: string) =>
       `Sus ${groups} tipos de pase${progressive ? " progresivo" : ""} más repetidos: ${covered} de ${eligible} ` +
-      `pases${progressive ? " progresivos" : ""} en juego abierto (${share}) · ataca hacia la derecha`,
-    openCaption: (rank: number, n: string) => `Tipo ${rank + 1}: sus ${n} pases, uno a uno · ataca hacia la derecha`,
+      `pases${progressive ? " progresivos" : ""} en juego abierto (${share})`,
+    openCaption: (rank: number, n: string) => `Tipo ${rank + 1}: sus ${n} pases, uno a uno`,
     title: (rank: number, n: string) => `Tipo ${rank + 1} · ${n} pases`,
     line: (completed: string, progressive: string, metres: string) =>
       `${completed} completados · ${progressive} progresivos · ${metres} m de media`,
     open: "Clic o Intro: ver sus pases",
     idle: "Pasa el cursor por un tipo, o entra en el mapa con Tab y recórrelo con las flechas; un clic o Intro muestra sus pases.",
     back: "← Todos los tipos",
-    width: "Grosor = pases del tipo",
+    width: "Grosor = pases del tipo · % = completados",
     rule: "Pases parecidos en origen y dirección, sin balón parado",
     backdrop: "El tipo, sobre sus pases",
   },
@@ -1540,7 +1610,9 @@ export const player = {
     progressivePass: "Pase progresivo",
     keyPass: "Pase clave",
     assist: "Asistencia",
-    carry: "Conducción progresiva",
+    carry: "Conducción",
+    progressiveCarry: "Conducción progresiva",
+    metres: (m: string) => `${m} m`,
     completed: "Completado",
     failed: "Fallado",
     carryLost: "Perdió el balón al final",
@@ -1570,27 +1642,36 @@ export const player = {
   },
 
   percentileHeading: (group: string) => `Percentil vs LaLiga · ${group}`,
-  percentileCaption: (peerN: number | null, group: string, minMinutes: string) =>
-    `Por 90 · vs ${peerN ?? "—"} ${group.toLowerCase()} con ≥ ${minMinutes}' · ` +
-    `barra = percentil, más es mejor`,
+  /** What a percentile is, said with the block's own peers. */
+  percentileCaption: (peerN: number | null, group: string, matches: number) =>
+    `Cada barra compara al jugador con los ${group.toLowerCase()} de LaLiga: percentil 80 quiere decir mejor que ` +
+    `el 80 % de ellos, y 50, justo en el medio. Entran los ${peerN === null ? "" : `${peerN} `}que han jugado al menos unos ` +
+    `${matches} partidos completos esta temporada. Valores por 90 minutos; en los de «menos es mejor» la barra ya está girada.`,
   utilityChip: (pct: string, position: string) => `Polivalente · ${pct} % como ${position}`,
-  percentileIneligible: (minutes: string, minMinutes: string) =>
-    `Todavía pocos minutos: ${minutes}' de los ${minMinutes}' que hacen falta ` +
-    `para compararlo con el resto de la liga.`,
+  percentileIneligible: (minutes: string, missing: string, matches: number) =>
+    `Todavía pocos minutos: lleva ${minutes}' y le faltan ${missing}' para llegar a unos ${matches} partidos ` +
+    `completos, el mínimo para compararlo con el resto de la liga.`,
   /** Marks a row whose percentile was flipped because lower is better. */
   lowerIsBetter: "(menos es mejor)",
 
   sequencesHeading: (surname: string) => `Jugadas con ${surname}`,
   aggregates: {
     sequences: "Jugadas",
-    xt: "xT en jugadas",
+    dangerous: "Muy peligrosas",
     shots: "Acaban en tiro",
+    /** Under a share: how many plays it is, and La Liga's share. */
+    versus: (n: string, of: string, league: string) => [`${n} de ${of}`, `LaLiga ${league}`],
+    note:
+      "Muy peligrosa: entre el 10 % de jugadas de LaLiga con más peligro. Cuentan todas en las que toca el balón, " +
+      "así que un delantero sale más alto que un central: compáralo con los de su posición.",
     passes: "Pases por jugada (media)",
   },
   /** "Las 10 mejores de sus 1,107 jugadas de tres o más acciones, por xT. …" */
   sequencesCaption: (shown: number, total: string, metric: string) =>
     `Las ${shown} mejores de sus ${total} jugadas de tres o más acciones, ` +
     `por ${metric}. Elige una para leerla; en azul claro, él.`,
+  /** A play's danger against every La Liga play of the season (`danger_pct`). */
+  dangerVersus: (share: string) => `Más peligro que el ${share} de las jugadas de LaLiga`,
   sequencesEmpty: "No hay jugadas de tres o más acciones con él en estos partidos.",
   sequencesLoading: "Cargando las jugadas de estos partidos…",
   sequencesError: "No se pudieron cargar las jugadas de estos partidos.",

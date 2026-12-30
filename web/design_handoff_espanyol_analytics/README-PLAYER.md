@@ -179,6 +179,7 @@ a real file.
 - *Progressive* = `gold.is_progressive`: the action ends at least 25% closer to the centre of the goal
   (105, 34) than it started. Same rule for passes and carries. **Not** "≥10 m upfield, ends in opp.
   half" (the mock's note). That rule rewards sideways balls near the touchline.
+- **30 Dec 2026:** the carries mode shows every carry from 5 m, filtered by length (WEB_DATA §9.y).
 - *Carry* = a synthesised carry (`type_id = -1`), ≥ 1 m. The mode shows **progressive** carries only.
   All carries are hundreds of short arrows, and "≥5 m under control" has no basis in the data.
 - *Touch* = the on-ball set: pass, carry, take-on, ball touch, clearance, recovery, keeper actions,
@@ -421,9 +422,9 @@ no new gold tables are needed.** Every field below reads existing gold or silver
 |---|---|---|
 | Header, bio | `player` | `silver.players` (names, `known_name`, nationality, `preferred_foot`, `height_cm`, `date_of_birth`) ⋈ `gold.player_season_stats` (shirt, primary position and group, `role_group`, `is_utility`, `primary_position_pct`, matches, starts, minutes, `matches_subbed_off`, `yellow_cards`, `red_cards`, `penalties_taken`, `penalties_scored`) |
 | Tab strip | from `squad.json` (WEB_DATA §8) | already specified |
-| KPIs | `kpis[]`: `{key, value, per_90?, sub?}` in display order. Since 2 Nov 2026 every KPI also carries `squad_rank` / `squad_n` (totals too) and `band: {on, bad_below, good_from, peer_group, peer_n}`: the 45th and 70th percent_rank cut-offs among the league peers of the role (pooling and gate as the percentiles), on `per_90` for a total and `value` for a rate; null under the gate. The card colours the figure good / bad from it | `gold.player_season_stats`; sets per role from `PLAYER_KPIS`; bands from `player_percentiles.kpi_bands` |
+| KPIs (**shape and sets replaced 30 Dec 2026**, WEB_DATA §9.y and `PLAYER_KPIS`) | `kpis[]`: `{key, value, per_90?, sub?}` in display order. Since 2 Nov 2026 every KPI also carries `squad_rank` / `squad_n` (totals too) and `band: {on, bad_below, good_from, peer_group, peer_n}`: the 45th and 70th percent_rank cut-offs among the league peers of the role (pooling and gate as the percentiles), on `per_90` for a total and `value` for a rate; null under the gate. The card colours the figure good / bad from it | `gold.player_season_stats`; sets per role from `PLAYER_KPIS`; bands from `player_percentiles.kpi_bands` |
 | `Pases`, `Progresivos`, `Pases clave` | `maps.passes`: compact rows `[x, y, end_x, end_y, flags, m, xt, minute, s]`, flags bits = completed, progressive, key_pass, assist. Every map row ends on `minute, s` (see below) | `silver.events` `Pass` by the player; `gold.is_progressive`; `value_assist` |
-| `Conducciones` | `maps.carries`: `[x, y, end_x, end_y, completed, m, xt, minute, s]`, progressive only | `silver.events` `Carry` + `gold.is_progressive` |
+| `Conducciones` (**every carry from 5 m, flags, since 30 Dec 2026**, WEB_DATA §9.y) | `maps.carries`: `[x, y, end_x, end_y, completed, m, xt, minute, s]`, progressive only | `silver.events` `Carry` + `gold.is_progressive` |
 | `Toques` | `maps.touch_zones`: `[m, zone_id, count]` (heat) + `maps.touches`: `[x, y, t, m, minute, s]` (events), `t` indexing `maps.touch_types` | touch set grouped by `gold.zone_id`; the same set one by one |
 | `Recepciones` | `maps.reception_zones` (same shape) + `maps.receptions`: every reception `[x, y, flags, m, minute, s]`, flags 1 = progressive (pass progressive and `rx_gap_m ≤ 5`), 2 = in the box. Replaced `progressive_receptions` on 17 Oct 2026 (`schema_version` 2) | `gold.pass_receptions` (`receiver_id`, `rx_zone_id`, `rx_x/rx_y`, `is_progressive`, `rx_in_box`, `rx_gap_m ≤ 5`) |
 | `Tiros` | `maps.shots`: same `Shot` shape as the match file, plus `s` | `silver.events` shot set, `xg`, `goal_mouth_y/z` |
