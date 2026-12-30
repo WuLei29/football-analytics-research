@@ -2,12 +2,12 @@
  * XgStroke — a season's xG difference, match by match, as one marker stroke.
  *
  * Renders: an SVG with a chalk zero line and one round-capped stroke through
- * each match's xG for minus xG against, ending in a dot on the latest match.
+ * each match's xG for minus xG against, ending in a dot on the latest match:
+ * green above zero, red below, with the area to zero in the same colour.
  * Straight segments, not a curve: there is nothing between two matches to
  * interpolate.
  * Props: `values` (oldest first), `title` for screen readers, `size`
- * ("wide" in the figures card, "lead" elsewhere, "thumb" in the index), `ink` (the stroke
- * colour token).
+ * ("wide" in the figures card, "lead" elsewhere, "thumb" in the index).
  * Data:  `overview.json` -> `matches[].xg_for - xg_against` (md/WEB_DATA.md
  *        §6). Not the `rolling` series: that starts at matchday 5, and early
  *        in a season it would be a stroke of two points.
@@ -15,12 +15,14 @@
  * Server component: nothing here moves.
  */
 
+import { useId } from "react";
+
 import { divergingAreaPath } from "@/lib/viz/scale";
 
 /*
  * Shaded like `Momentum` (1 Nov 2026, the author's review): the area between
- * the stroke and zero is filled, team blue where the club out-created its
- * rival and rival red where it did not, at Momentum's opacities. The stroke
+ * the stroke and zero is filled, at Momentum's opacities. Green and red since 29
+ * Dec 2026, not blue and red: those are Barça's colours (DESIGN.md). The stroke
  * went thinner at the same time (3.5 -> 2 on the lead), so the fill carries
  * the weight and the line only draws its edge.
  */
@@ -34,16 +36,15 @@ export function XgStroke({
   values,
   title,
   size = "lead",
-  ink = "var(--color-team)",
   className = "",
 }: {
   values: number[];
   title: string;
   size?: keyof typeof SIZES;
-  ink?: string;
   className?: string;
 }) {
   const { w, h, stroke, dot } = SIZES[size];
+  const ink = useId();
   if (values.length === 0) return null;
 
   // Symmetric around zero, never flatter than ±1 xG, so a quiet start does not
@@ -61,11 +62,16 @@ export function XgStroke({
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" className={`block h-auto max-w-full ${className}`}>
       <title>{title}</title>
-      <path d={divergingAreaPath(points, h / 2, 1)} fill="var(--color-team)" fillOpacity={0.28} />
+      {/* One stroke, two inks: a gradient with a hard stop on the zero line. */}
+      <linearGradient id={ink} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+        <stop offset="0.5" stopColor="var(--color-good)" />
+        <stop offset="0.5" stopColor="var(--color-rival)" />
+      </linearGradient>
+      <path d={divergingAreaPath(points, h / 2, 1)} fill="var(--color-good)" fillOpacity={0.28} />
       <path d={divergingAreaPath(points, h / 2, -1)} fill="var(--color-rival)" fillOpacity={0.22} />
       <line x1={0} y1={h / 2} x2={w} y2={h / 2} stroke="var(--color-chalk)" strokeWidth={1} />
-      <path d={d} fill="none" stroke={ink} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={x(last)} cy={y(values[last])} r={dot} fill={ink} />
+      <path d={d} fill="none" stroke={`url(#${ink})`} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={x(last)} cy={y(values[last])} r={dot} fill={values[last] >= 0 ? "var(--color-good)" : "var(--color-rival)"} />
     </svg>
   );
 }

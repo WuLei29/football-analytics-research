@@ -414,7 +414,7 @@ export interface NetworkEdgeData {
 }
 
 export interface MatchNetwork {
-  /** Published team only — the design draws one network. */
+  /** Whose network it is; the rival's ships under `rival.network`. */
   side: "home" | "away";
   min_combinations: number;
   nodes: {
@@ -441,11 +441,14 @@ export interface MatchFlows {
   origins: { zone_id: number; n: number }[];
 }
 
-/** One of the fourteen stat rows, in the design's order (§7.2). */
+/** One of the twenty stat rows, in the design's order (§7.2). */
 export interface MatchTotal {
   key: string;
   home: number | null;
   away: number | null;
+  /** Attempts, on the row that prints "completed/attempted" (the crosses). */
+  home_of?: number;
+  away_of?: number;
 }
 
 /** One shot, both teams, already in the published team's frame. */
@@ -502,7 +505,7 @@ export interface MatchXtGrid {
 }
 
 /**
- * The same xT sum on the 30 zones of `gold.pitch_zones`, non-zero zones only.
+ * The open-play xT sum on the 30 zones of `gold.pitch_zones`, non-zero zones only.
  * This is what the page draws; `xt_grid` stays in the file for a reader who
  * wants the model's own grid.
  */
@@ -511,6 +514,14 @@ export interface MatchXtZones {
   cells: { zone_id: number; value: number }[];
 }
 
+/** The rival's side of the Espanyol / rival switches, in its OWN attacking frame (29 Dec 2026). */
+export interface MatchRival {
+  network: MatchNetwork;
+  flows: MatchFlows;
+  xt_zones: MatchXtZones;
+}
+
+/** The team's 30 open-play progressive passes and carries of most VAEP. */
 export interface MatchProgression {
   kind: "pass" | "carry";
   x: number;
@@ -518,6 +529,9 @@ export interface MatchProgression {
   end_x: number;
   end_y: number;
   xt: number | null;
+  vaep: number | null;
+  /** Opta's Q155. False says only that Opta did not flag it, not "along the ground". */
+  chipped: boolean;
   completed: boolean;
   /** For the hover card. Absent before 22 Oct 2026, like `s`. */
   minute?: number;
@@ -662,6 +676,7 @@ export interface MatchFile extends Envelope {
   own_goals: MatchOwnGoal[];
   xt_grid: MatchXtGrid;
   xt_zones: MatchXtZones;
+  rival: MatchRival;
   progression: MatchProgression[];
   defence: MatchDefence;
   sequences: MatchSequence[];

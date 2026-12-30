@@ -440,12 +440,12 @@ def fetch_team_match_ids(conn, cs_id: int, team_id: int) -> list[int]:
     ]
 
 
-# The 14 totals of §7.2 plus the columns other blocks read from the same row:
+# The totals of §7.2 that gold holds (the other two: MATCH_OPEN_PLAY_SQL) plus the columns other blocks read from the same row:
 # the defensive line the pitch draws and the goals the header prints.
 MATCH_TOTAL_COLUMNS = [
     "possession_pct", "xg_for", "shots", "shots_on_target", "big_chances",
     "passes_completed", "pass_completion_rate", "final_third_entries",
-    "crosses_completed", "xt_for", "yellow_cards", "red_cards",
+    "touches_in_box", "xt_for", "yellow_cards", "red_cards",
     "fouls_committed", "duels_won", "ball_recoveries", "corners_for",
     "xg_open_play", "xg_set_piece",
 ]
@@ -470,6 +470,44 @@ def fetch_match_team_stats(conn, match_id: int) -> list[dict[str, Any]]:
             "expected 2; run `python -m src.gold.build_gold`"
         )
     return rows
+
+
+# A pass that restarts play: free kick (5), corner (6), throw-in (107), goal
+# kick (124), kick-off (279), the qualifiers `gold.pass_receptions.restart`
+# reads. "Open play" on screen 02 is every action that is not one, so the
+# network, the flows, the xT surface, the progression map and the two totals
+# below agree. What follows a restart (the header after a corner) is open play.
+IS_RESTART = """(e.event_type IN ('Pass', 'Offside Pass')
+       AND COALESCE(e.raw_data->'qualifier' @> ANY (ARRAY[
+           '[{"qualifierId": 5}]', '[{"qualifierId": 6}]', '[{"qualifierId": 107}]',
+           '[{"qualifierId": 124}]', '[{"qualifierId": 279}]']::jsonb[]), FALSE))"""
+
+# The two totals gold has no column for (§7.2, 29 Dec 2026). VAEP: the lab's
+# "play" set (VAEP_ZONES_SQL: pass, cross, take-on, carry), so no shot, no
+# defending and none of the fouls and deflections Opta logs twice. Crosses: Q2
+# passes that end in the box from outside it, `passes_into_penalty_area`'s rule.
+MATCH_OPEN_PLAY_SQL = f"""
+SELECT team_id,
+       COALESCE(SUM(vaep_value) FILTER (WHERE spadl_type_id IN (0, 1, 7, 21)), 0)
+                                                               AS vaep_open_play,
+       COUNT(*) FILTER (WHERE into_box)                        AS crosses_into_box,
+       COUNT(*) FILTER (WHERE into_box AND outcome = 'success') AS crosses_into_box_completed
+FROM (
+    SELECT e.team_id, e.vaep_value, e.spadl_type_id, e.outcome,
+           e.event_type = 'Pass'
+           AND e.raw_data->'qualifier' @> '[{{"qualifierId": 2}}]'
+           AND gold.in_box(e.end_x, e.end_y) AND NOT gold.in_box(e.x, e.y) AS into_box
+    FROM silver.events e
+    WHERE e.match_id = %(match_id)s AND e.team_id IS NOT NULL
+      AND NOT {IS_RESTART}
+) a
+GROUP BY team_id
+"""
+
+
+def fetch_match_open_play(conn, match_id: int) -> list[dict[str, Any]]:
+    """Both teams' open-play VAEP and crosses into the box."""
+    return _rows(conn, MATCH_OPEN_PLAY_SQL, {"match_id": match_id})
 
 
 MOMENTUM_SQL = """
@@ -549,7 +587,8 @@ def fetch_match_markers(conn, match_id: int) -> list[dict[str, Any]]:
 # administrative ones that carry a coordinate but describe no touch.
 NETWORK_NODES_SQL = """
 SELECT ml.player_id,
-       COALESCE(p.short_last_name, p.last_name) AS surname,
+       -- As the chains name him: Gavi, not Páez Gavira.
+       COALESCE(p.known_name, p.short_last_name, p.last_name) AS surname,
        ml.shirt_number,
        avg(e.x)          AS x,
        avg(e.y)          AS y,
@@ -705,19 +744,22 @@ def fetch_own_goals(conn, match_id: int | None = None, cs_id: int | None = None
 
 
 # The 12 x 8 grid of xt.py (§3.3). Binned with those exact edges, so the
-# surface is a straight sum over the cells the model itself scored on.
-XT_GRID_SQL = """
-SELECT least(floor(x / 105 * 12)::int, 11) AS cx,
-       least(floor(y / 68  *  8)::int,  7) AS cy,
-       sum(xt)                             AS xt
-FROM silver.events
-WHERE match_id = %(match_id)s
-  AND team_id = %(team_id)s
-  AND xt IS NOT NULL
-  AND x BETWEEN 0 AND 105
-  AND y BETWEEN 0 AND 68
+# surface is a straight sum over the cells the model itself scored on. Open play
+# only since 29 Dec 2026, like the 30 zones below: corners made the two corner
+# cells the darkest of the pitch.
+XT_GRID_SQL = f"""
+SELECT least(floor(e.x / 105 * 12)::int, 11) AS cx,
+       least(floor(e.y / 68  *  8)::int,  7) AS cy,
+       sum(e.xt)                             AS xt
+FROM silver.events e
+WHERE e.match_id = %(match_id)s
+  AND e.team_id = %(team_id)s
+  AND e.xt IS NOT NULL
+  AND NOT {IS_RESTART}
+  AND e.x BETWEEN 0 AND 105
+  AND e.y BETWEEN 0 AND 68
 GROUP BY 1, 2
-HAVING sum(xt) <> 0
+HAVING sum(e.xt) <> 0
 ORDER BY 1, 2
 """
 
@@ -732,7 +774,7 @@ def fetch_xt_grid(conn, match_id: int, team_id: int) -> list[dict[str, Any]]:
 # an area-weighted split of a cell is an estimate where this is exact.
 # `x_max`/`y_max` are inclusive on the last strip/channel only, so a shot from
 # the goal line (x = 105) still lands in strip 6.
-XT_ZONES_SQL = """
+XT_ZONES_SQL = f"""
 SELECT z.zone_id,
        sum(e.xt) AS xt
 FROM silver.events e
@@ -742,6 +784,7 @@ JOIN gold.pitch_zones z
 WHERE e.match_id = %(match_id)s
   AND e.team_id = %(team_id)s
   AND e.xt IS NOT NULL
+  AND NOT {IS_RESTART}
 GROUP BY z.zone_id
 HAVING sum(e.xt) <> 0
 ORDER BY z.zone_id
@@ -778,9 +821,14 @@ def fetch_pass_flows(conn, match_id: int, team_id: int) -> list[dict[str, Any]]:
 
 
 # `minute`, `player_name` and `sequence_id` feed the arrows' hover card and
-# the click that opens the chain (22 Oct 2026).
-PROGRESSION_SQL = """
-SELECT e.event_type, e.x, e.y, e.end_x, e.end_y, e.xt, e.outcome,
+# the click that opens the chain (22 Oct 2026). By VAEP and open play only since
+# 29 Dec 2026: 223 of Espanyol's 246 corners pass gold.is_progressive, which
+# only asks how much closer to goal the ball ends. `chipped` is Opta's Q155;
+# a launch (Q157) or a header never carries it, so its absence is not "along
+# the ground".
+PROGRESSION_SQL = f"""
+SELECT e.event_type, e.x, e.y, e.end_x, e.end_y, e.xt, e.vaep_value, e.outcome,
+       COALESCE(e.raw_data->'qualifier' @> '[{{"qualifierId": 155}}]', FALSE) AS chipped,
        e.minute, e.sequence_id,
        COALESCE(p.match_name, e.player_name) AS player_name
 FROM silver.events e
@@ -790,9 +838,8 @@ WHERE e.match_id = %(match_id)s
   AND e.event_type IN ('Pass', 'Carry')
   AND e.x IS NOT NULL AND e.end_x IS NOT NULL
   AND gold.is_progressive(e.x, e.y, e.end_x, e.end_y)
--- xT comes from a zone grid, so ties are common: without the tiebreaker the
--- order, and which tied action makes the LIMIT, changed between runs.
-ORDER BY e.xt DESC NULLS LAST, e.json_index, e.event_id
+  AND NOT {IS_RESTART}
+ORDER BY e.vaep_value DESC NULLS LAST, e.json_index, e.event_id
 LIMIT %(limit)s
 """
 

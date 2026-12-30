@@ -76,7 +76,7 @@ export const landing = {
   figurePoints: "puntos",
   figureXg: "diferencia de xG",
   rankOf: (rank: number, of: number) => `${rank}º de ${of}`,
-  trendCaption: "xG a favor menos xG en contra, partido a partido",
+  trendCaption: "xG a favor menos xG en contra, partido a partido: verde si genera más, rojo si concede más",
   trendTitle: (n: number) =>
     `Diferencia de xG de cada uno de los ${n} partidos: por encima de la línea, el Espanyol generó más que su rival.`,
   ctaSeason: "Ver la temporada",
@@ -713,7 +713,7 @@ export const demo = {
     flows: "Flujos de pase",
     flowsDek: "Pases en juego abierto entre las 30 zonas, sin jugadores. Salida por la derecha.",
     progression: "Progresión",
-    progressionDek: "Pases progresivos y conducciones (punteadas); claro = fallado.",
+    progressionDek: "Pases progresivos (curvos los picados) y conducciones (punteadas); claro = fallado.",
     defence: "Acciones defensivas",
     defenceDek: "Todas las acciones del equipo, más la línea defensiva media.",
     sequenceDetail: "Jugadas del partido",
@@ -911,7 +911,7 @@ export const matchList = {
   xgPair: "xG a favor – en contra",
   /* The list. */
   listHeading: "Todos los partidos",
-  listDek: "Del más reciente al primero · barras: xG a favor (azul) y en contra (rojo), en una misma escala",
+  listDek: "Del más reciente al primero · barras: xG a favor (verde) y en contra (rojo), en una misma escala",
   matchdayShort: (n: number) => `J${n}`,
   thumbLabel: (opponent: string) => `Tiros del Espanyol ante ${opponent}`,
   /** Accessible name of one row (it is a link to the match). */
@@ -955,22 +955,28 @@ export const matchPage = {
   shotsHeading: "Mapa de tiros",
   shotsCaption: "Los dos equipos, cada uno atacando hacia su portería",
   progressionHeading: "Progresión",
-  progressionCaption: (n: number) => `Los ${n} pases y conducciones progresivas de más xT`,
+  progressionCaption: (n: number) => `Las ${n} acciones progresivas en juego abierto de más VAEP: pases y conducciones que acercan el balón a portería al menos un 25 %`,
   defenceHeading: "Acciones defensivas",
   defenceCaption: (n: number) => `Las ${n} acciones defensivas del equipo, y la línea media`,
   networkHeading: "Red de pases",
-  networkCaption: (min: number) => `Once inicial: posición media y combinaciones en juego abierto (${min} o más). Tamaño = pases`,
+  networkCaption: (min: number, team: string) =>
+    `${team}, atacando hacia arriba. Once inicial: posición media y combinaciones en juego abierto (${min} o más). ` +
+    `Círculo más grande, más toques; línea más gruesa, más pases; la misma escala para los dos equipos`,
   /** The switch above the network: who passes to whom, or where the ball goes. */
   networkModes: { network: "Red de pases", flows: "Flujos" },
   networkModesLabel: "Ver la red de pases o los flujos entre zonas",
   flowsHeading: "Flujos de pase",
-  flowsCaption: (min: number) =>
-    `Pases completados en juego abierto entre zonas (${min} o más), sin importar quién los da. Más gruesa y oscura, más pases`,
+  flowsCaption: (min: number, team: string) =>
+    `${team}, atacando hacia arriba: pases completados en juego abierto entre zonas (${min} o más), sin importar quién los da. ` +
+    `Más gruesa y oscura, más pases; la misma escala para los dos equipos`,
   flowsNote: (passes: number, sameZone: number) =>
     `${passes} pases en juego abierto; ${sameZone} se quedan en su zona y no se dibujan. Sin saques de banda, córners, faltas, saques de puerta ni de centro. Fondo: desde dónde se pasa`,
   flowsEmpty: (min: number) => `Ningún par de zonas llega a ${min} pases en juego abierto: el equipo apenas combinó`,
   xtHeading: "Superficie de xT",
-  xtCaption: (team: string) => `Amenaza generada por el ${team}, por zona: más oscuro, más xT`,
+  xtCaption: (team: string) =>
+    `${team}, atacando hacia arriba: amenaza generada en juego abierto desde cada zona. Más oscuro, más xT; la misma escala para los dos equipos`,
+  /** The Espanyol / rival switch over a one-team chart. */
+  sideLabel: (chart: string) => `${chart}: elegir equipo`,
   playersHeading: "Destacados del partido",
   playersCaption: "Los dos equipos, seis jugadores por métrica",
   backToList: "Todos los partidos",
@@ -997,9 +1003,9 @@ export const matchExplorer = {
   shotTitle: (name: string, abbr: string) => `${name} · ${abbr}`,
   shotLine: (minute: number, xg: string, outcome: string, body: string) => `${minute}' · ${xg} xG · ${outcome} · ${body}`,
   ownGoalLine: (abbr: string) => `Cuenta para ${abbr} · no es un tiro, sin xG`,
-  progressionTitle: { pass: "Pase progresivo", carry: "Conducción progresiva" },
-  progressionLine: (minute: number | null, xt: string | null, failed: boolean) =>
-    [minute == null ? null : `${minute}'`, failed ? "fallado (0 xT)" : xt ? `xT ${xt}` : null].filter(Boolean).join(" · "),
+  progressionTitle: { pass: "Pase progresivo", chipped: "Pase progresivo picado", carry: "Conducción progresiva" },
+  progressionLine: (minute: number | null, vaep: string | null, failed: boolean) =>
+    [minute == null ? null : `${minute}'`, vaep ? `VAEP ${vaep}` : null, failed ? "fallado" : null].filter(Boolean).join(" · "),
   defenceLine: (minute: number, won: boolean) => `${minute}' · ${won ? "balón ganado" : "duelo perdido"}`,
   /** A mark's accessible name: its readout in one sentence. */
   markLabel: (title: string, line: string, linked: boolean) => `${title}. ${line}.${linked ? " Abre la jugada." : ""}`,
@@ -1008,9 +1014,12 @@ export const matchExplorer = {
     onTarget: "A puerta",
     offTarget: "Fuera o bloqueado",
     size: "Tamaño = xG",
-    pass: "Pase",
+    chipped: "Pase picado (curva)",
+    pass: "Resto de pases",
     carry: "Conducción",
     failed: "Fallado (más claro)",
+    /** Straight must not read as "along the ground": Opta logs no height. */
+    chippedNote: "Opta marca qué pases van picados, pero no a qué altura va el balón: una flecha recta también puede ser un pase por alto.",
     won: "Ganada",
     lost: "Perdida",
     line: (m: string) => `Línea defensiva media, ${m} m`,
@@ -1107,7 +1116,7 @@ export const matchPicker = {
 
 /** The eighteen match totals, in the design order (WEB_DATA.md §7.2). */
 export const matchTotalLabels: Record<string, string> = {
-  possession_pct: "Posesión",
+  possession_pct: "% Posesión",
   xg: "xG",
   shots: "Tiros",
   shots_on_target: "Tiros a puerta",
@@ -1115,8 +1124,10 @@ export const matchTotalLabels: Record<string, string> = {
   passes_completed: "Pases completados",
   pass_completion_pct: "% Acierto en pases",
   final_third_entries: "Entradas al último tercio",
-  crosses_completed: "Centros completados",
+  touches_in_box: "Toques en área rival",
+  crosses_into_box: "Centros al área",
   xt_created: "xT generado",
+  vaep_open_play: "VAEP en juego abierto",
   yellow_cards: "Tarjetas amarillas",
   red_cards: "Tarjetas rojas",
   fouls_committed: "Faltas cometidas",
@@ -1125,6 +1136,14 @@ export const matchTotalLabels: Record<string, string> = {
   corners: "Córners",
   xg_open_play: "xG en juego abierto",
   xg_set_piece: "xG a balón parado",
+};
+
+/** What the two totals of the site's own count, for the card their name opens. */
+export const matchTotalDefs: Record<string, string> = {
+  crosses_into_box:
+    "Completados / intentados. Centros en juego abierto que entran en el área desde fuera. No cuentan los córners, las faltas ni los centros que se cortan antes de llegar al área.",
+  vaep_open_play:
+    "Cuánto mejoran las opciones de marcar, y cuánto empeoran las de encajar, los pases, centros, conducciones y regates del equipo, medido en goles. Sin tiros, y sin córners, faltas, saques de banda, de puerta ni de centro.",
 };
 
 /** The four player boxes at the foot of screen 02. */

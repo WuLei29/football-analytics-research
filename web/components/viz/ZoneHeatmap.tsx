@@ -3,7 +3,8 @@
  *
  * Renders: one translucent rectangle per occupied zone, the zone boundaries as
  * hairlines, and the pitch lines redrawn on top in the card colour.
- * Props: `cells` (zone_id + value), `orientation`, `title`, `showGrid`.
+ * Props: `cells` (zone_id + value), `orientation`, `title`, `showGrid`, `max`
+ *        (top of the ramp, when two maps share a scale; else the top cell).
  * Data:  `players/{player_id}.json` -> `maps.touch_zones` / `reception_zones`
  *        (README-PLAYER §3b), `matches/{match_id}.json` -> `xt_zones`,
  *        bucketed with `gold.pitch_zones`. The sequence lab's start-zone
@@ -60,6 +61,8 @@ interface ZoneHeatmapProps {
   children?: ReactNode;
   /** A `zone_id` to outline: the zone under the cursor. */
   highlight?: number | null;
+  /** Top of the ramp; the highest cell when absent. */
+  max?: number;
   className?: string;
 }
 
@@ -70,10 +73,11 @@ export function ZoneHeatmap({
   showGrid = false,
   children,
   highlight = null,
+  max: top,
   className,
 }: ZoneHeatmapProps) {
   const hot = highlight === null ? null : zoneRect(orientation, highlight);
-  const max = cells.reduce((m, c) => Math.max(m, c.value), 0);
+  const max = top ?? cells.reduce((m, c) => Math.max(m, c.value), 0);
 
   return (
     <Pitch

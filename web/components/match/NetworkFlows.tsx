@@ -9,8 +9,12 @@
  * the ball goes between zones, whoever passes it). Flows add a note under the
  * pitch: how many open-play passes, how many stayed in their zone, what was
  * left out. An empty flow set still draws the pitch, with `flowsEmpty`.
- * Props: `network`, `flows` (the match file's blocks), `headingId`.
- * Data:  `matches/{match_id}.json` -> `network` and `flows` (WEB_DATA §7.1).
+ * A second switch, Espanyol / rival (29 Dec 2026), holds for both modes, with
+ * one scale for the two teams.
+ * Props: `team`, `rival` (each side's `network` and `flows`), `names`,
+ *        `headingId`.
+ * Data:  `matches/{match_id}.json` -> `network`, `flows`, `rival.network`,
+ *        `rival.flows` (WEB_DATA §7.1).
  *
  * One switch rather than a second panel: the two answer the same question
  * (how does the team circulate the ball) from two sides, and the comparison
@@ -25,18 +29,34 @@ import { matchPage as copy } from "@/lib/labels";
 import { PassFlows } from "@/components/viz/PassFlows";
 import { PassNetwork } from "@/components/viz/PassNetwork";
 
+import { RivalInk, SideSwitch, type SideNames } from "./SideSwitch";
+
 type Mode = "network" | "flows";
 
-export function NetworkFlows({
-  network,
-  flows,
-  headingId,
-}: {
+interface Side {
   network: MatchNetwork;
   flows: MatchFlows;
+}
+
+export function NetworkFlows({
+  team,
+  rival,
+  names,
+  headingId,
+}: {
+  team: Side;
+  rival: Side;
+  names: SideNames;
   headingId: string;
 }) {
   const [mode, setMode] = useState<Mode>("network");
+  const [showRival, setShowRival] = useState(false);
+  const { network, flows } = showRival ? rival : team;
+  const name = showRival ? names.rival : names.team;
+  const both = [team, rival];
+  const maxFlow = Math.max(flows.min_passes, ...both.flatMap((s) => s.flows.edges.map((e) => e.n)));
+  const maxPair = Math.max(0, ...both.flatMap((s) => s.network.edges.map((e) => e.passes)));
+  const maxTouches = Math.max(0, ...both.flatMap((s) => s.network.nodes.map((n) => n.touches)));
   const heading = mode === "network" ? copy.networkHeading : copy.flowsHeading;
 
   return (
@@ -45,7 +65,7 @@ export function NetworkFlows({
         {heading}
       </h2>
       <p className="mt-1 text-[14px] text-slate">
-        {mode === "network" ? copy.networkCaption(network.min_combinations) : copy.flowsCaption(flows.min_passes)}
+        {mode === "network" ? copy.networkCaption(network.min_combinations, name) : copy.flowsCaption(flows.min_passes, name)}
       </p>
       <div role="group" aria-label={copy.networkModesLabel} className="mt-4 flex flex-wrap gap-1.5">
         {(["network", "flows"] as const).map((m) => (
@@ -62,13 +82,31 @@ export function NetworkFlows({
           </button>
         ))}
       </div>
-      <div className="mx-auto mt-5 max-w-[320px]">
-        {mode === "network" ? (
-          <PassNetwork nodes={network.nodes} edges={network.edges} title={heading} />
-        ) : (
-          <PassFlows edges={flows.edges} origins={flows.origins} minPasses={flows.min_passes} title={heading} />
-        )}
+      <div className="mt-2">
+        <SideSwitch rival={showRival} onChange={setShowRival} names={names} label={heading} />
       </div>
+      <RivalInk on={showRival} className="mx-auto mt-5 max-w-[320px]">
+        {mode === "network" ? (
+          <PassNetwork
+            key={String(showRival)}
+            nodes={network.nodes}
+            edges={network.edges}
+            maxTouches={maxTouches}
+            maxPasses={maxPair}
+            title={`${heading}: ${name}`}
+          />
+        ) : (
+          <PassFlows
+            key={String(showRival)}
+            edges={flows.edges}
+            origins={flows.origins}
+            minPasses={flows.min_passes}
+            maxPasses={maxFlow}
+            arrow={showRival ? "viz-arrow-flow-rival" : undefined}
+            title={`${heading}: ${name}`}
+          />
+        )}
+      </RivalInk>
       {mode === "flows" && (
         <p className="mt-3 text-[13px] text-slate">
           {flows.edges.length === 0

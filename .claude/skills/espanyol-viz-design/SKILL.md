@@ -122,6 +122,7 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | laboratorio/secuencias |
 | `sequence-lab/LeagueComparison` | 20 club bars with the league mean as a line, rank only when it is stable | laboratorio/secuencias |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |
+| `match/SideSwitch`, `match/XtSurface` | Espanyol / rival pills and `RivalInk` over a one-team chart; the xT surface with them | 02 |
 | `matches/MatchShots` | Static shot pitch (one labelled image) | match list |
 | `landing/Thumbs`, `landing/XgStroke` | Small real drawings for index rows | landing, match list |
 
@@ -223,12 +224,15 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 **Progressive passes / carries** (screen 02 block 5; screen 03 modes
 `Progressive`, `Carries`)
 - Q: how does he move the ball towards goal, and from where?
-- Data: `matches/{id}.json → progression` (top 30 by xT, exists); player
+- Data: `matches/{id}.json → progression` (open play, top 30 by VAEP since
+  29 Dec 2026, with `chipped`); player
   version planned ← `gold.is_progressive` (**25% closer to goal**, same rule
   for both).
 - Use: `MatchMap mode="progression"` (match), `player/EventMap` modes
   `progresivos` / `conducciones`. Pass solid team, carry dotted team, failed
   faint.
+- Match map: a chipped pass (Q155) is a curve (`bentArrow`, `endGap: 0`); the
+  straight ones are "Resto de pases", never "rasos" (Opta logs no height).
 - Variants: origin heatmap of progressive passes (`ZoneHeatmap` on start
   zone); passes only; carries only.
 - Grupos (Progresivos, 12 Nov 2026): as the pass map's groups, on
@@ -252,7 +256,8 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   `restart IS NULL`; start zone `gold.zone_id(pass_x, pass_y)` → `rx_zone_id`;
   directed pairs of different zones with n ≥ 4 (`PASS_FLOW_MIN_PASSES`);
   `origins` per start zone (same-zone passes included).
-- Use: `PassFlows` (vertical), behind the `match/NetworkFlows` switch.
+- Use: `PassFlows` (vertical), behind the `match/NetworkFlows` switch, with a
+  second switch Espanyol / rival (`match/SideSwitch`, data `rival.flows`).
 - Marks: quadratic team arrows from zone centre to zone centre, bent to the
   right of travel (A→B and B→A separate), width 0.25→0.95 and opacity
   0.35→0.95 by n, fixed-size head (`viz-arrow-flow`), busiest drawn last;
@@ -328,7 +333,12 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 ### Threat and sequences
 
 **xT surface** (screen 02)
-- Data: `matches/{id}.json → xt_zones` (30 zones, SQL) and `xt_grid` (12×8).
+- Data: `matches/{id}.json → xt_zones` and `rival.xt_zones` (30 zones, SQL) and
+  `xt_grid` (12×8). Open play only since 29 Dec 2026 (corners made the corner
+  zones the darkest), so it does not add up to the `xt_created` total.
+- Rival view (29 Dec 2026, `match/XtSurface`; `match/NetworkFlows` for network and flows): own attacking frame (both attack
+  up), `RivalInk` turns `--color-team` into the rival's colour, one scale for the
+  two sides (`ZoneHeatmap max`, `PassFlows maxPasses`, `PassNetwork maxTouches` / `maxPasses`).
 - Use: `ZoneHeatmap` on `xt_zones` (screen 02 since 22 Sep 2026). `HeatSurface`
   (12×8) was deleted on 24 Oct 2026; `xtCellsToZones` re-bins old files.
 

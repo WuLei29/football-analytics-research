@@ -106,6 +106,7 @@ match rows. Ratios are STORED GENERATED columns over the summed inputs.
 | `xa` | xG of the first shot after the assist-tagged pass, in the same `sequence_id` |
 | `second_assists` | Q218 |
 | `crosses` / `_completed` / `_from_open_play` | Pass + Q2; open play drops Q5 (free kick) and Q6 (corner) |
+| **crosses into the box** (match totals only) | *Centros al área*, completed / attempted: Pass + Q2 that ends in the box from outside it, open play only (no Q5, Q6). A cross cut out before the box is not an attempt. `src/export/db.py` `MATCH_OPEN_PLAY_SQL`; not in gold. **Not** `crosses`, which counts corners and free kicks and wherever they end |
 | `through_balls` | Pass + Q4 |
 | `passes_into_penalty_area` | Pass ending in the box from outside it (attempted, not completed) |
 | `shot_creating_actions` | The two previous **teammate** actions before a shot, same `sequence_id`, shooter excluded |
@@ -120,6 +121,8 @@ match rows. Ratios are STORED GENERATED columns over the summed inputs.
 | `switches` | `|end_y − y| ≥ 30` |
 | `long_balls` | Q157 |
 | **sequence lab steps** (site only) | Opta's own tags: *Pase largo* Q1, *Centro* Q2, *Pase en profundidad* Q4, *Cambio de juego* Q196, *Pase de la muerte* Q195. **Not** the `switches`, `long_balls` or `pass_long` of this table (`md/SEQUENCE_LAB.md` §3) |
+| **chipped pass** (site only) | *Pase picado*: Opta Q155. A launch (Q157) or a header (Q3) never carries it, and Opta logs no height, so a pass without it is **not** "raso". Curved on the match page's progression map |
+| **match progression map** (site only) | The 30 open-play progressive passes and carries of most **VAEP** in a match (no kick-off, corner, throw-in, goal kick, free kick). Only this map: gold's `progressive_passes` still counts restarts (223 of our 246 corners pass the 25% rule) |
 | **pass flow** (site only) | A completed **open-play** pass (`gold.pass_receptions`, `restart IS NULL`: no kick-off, corner, throw-in, goal kick, free kick) counted from its start zone (`gold.zone_id(pass_x, pass_y)`) to its arrival zone (`rx_zone_id`, the pass end); same-zone passes counted but not drawn. Export `flows` (WEB_DATA §7.1) |
 | **pass group** (site only) | One of a player's season "types" of open-play pass: k-means on start point and 2× direction (`src/export/pass_groups.py`), top 5 by size with a mean arrow ≥ 0.75 of the members' mean length. Completion and progressive share recounted per selection. Export `maps.pass_groups` (WEB_DATA §9.x) |
 | `passes_received` | Next same-team event after a completed pass (`lead()` over the team stream). `gold.pass_receptions` is the richer version (§5). |
@@ -248,10 +251,11 @@ sweeper actions, `gk_long_ball_pct`.
 | Model | One line | Detail |
 |---|---|---|
 | **xG** | XGBoost on StatsBomb open data (~82k shots). Open-play model Platt-calibrated, free-kick model raw. Penalties fixed at **0.79**. Own goals never scored. | `src/silver/events/xg.py` |
-| **xT** | `end_zone − start_zone` on a fixed 12×8 grid, passes and carries only. **A failed action earns 0** (since 16 Sep 2026). | `src/silver/events/xt.py` |
+| **xT** (the match page's surface is open play only; its "xT generado" total and momentum count everything) | `end_zone − start_zone` on a fixed 12×8 grid, passes and carries only. **A failed action earns 0** (since 16 Sep 2026). | `src/silver/events/xt.py` |
 | **VAEP** | Retrained, calibrated scores/concedes classifiers; `vaep = offensive + defensive`. Set on SPADL-mappable actions only. | `vaep-model` skill. Keepers inflate per-90 VAEP; leaders exclude GK. |
 | **Peak danger** (`peak_p_score`, export `danger`, "Peligro") | The highest P(score) a chain or play reached before a shot, 0-1. Ranks plays; replaced the summed VAEP, which only says how the play ended. NULL when it was only a shot. | `src/gold/sequence_danger.py`, GOLD_LAYER §4.1.5 |
 | **VAEP by tipo de jugada** | VAEP per 100 plays of a type, shots left out, against the league mean of that same type. Per play, not per pass. | Lab block 0.8, DATA_LAB §8.6 |
+| **VAEP in open play** (match totals) | *VAEP en juego abierto*: Σ `vaep_value` of passes, crosses, carries and take-ons (SPADL 0, 1, 7, 21, the lab's "play" set) that are not a restart. No shots, no defending. What follows a corner counts. Mean 1.30 per team-match, never negative in our 55. `src/export/db.py` `MATCH_OPEN_PLAY_SQL` | WEB_DATA §7.2 |
 | **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). | `src/export/vaep.py`, WEB_DATA §10b |
 
 ## 7. Normalisation and percentiles

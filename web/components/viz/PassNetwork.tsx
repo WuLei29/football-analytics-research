@@ -1,14 +1,16 @@
 "use client";
 
 /**
- * PassNetwork — the published team's passing structure, on a vertical pitch.
+ * PassNetwork — one team's passing structure, on a vertical pitch.
  *
  * Renders: one line per passing pair, one circle per player at their mean
  * position, and the surname above each node. Every line and every node is a
  * button: hover, focus or tap shows a `HoverCard` — for a pair, the passes
  * between the two, each direction, and any key passes or assists; for a
  * player, their touches — and dims everything not involved.
- * Props: `nodes`, `edges`, `orientation` (vertical in the design), `title`.
+ * Props: `nodes`, `edges`, `orientation` (vertical in the design), `title`,
+ *        `maxTouches` and `maxPasses` (tops of the two scales, when two networks
+ *        share them; this network's own when absent).
  * Data:  `matches/{match_id}.json` -> `network` (md/WEB_DATA.md §7). Nodes are
  *        the mean (x, y) of that player's on-ball events while on the pitch,
  *        with `touches` from `gold.player_match_stats`; edges are unordered
@@ -26,9 +28,9 @@
  * Encoding (handoff, screen 02 block 3):
  *   node radius   1.7 -> 2.96, proportional to touches
  *   edge width    0.35 -> 1.85, proportional to combinations, at 0.28 opacity
- *   published team only — the design draws one network, not two
+ *   one team at a time; screen 02 switches between the two (29 Dec 2026)
  *
- * Both scales are relative to this match's own maximum, so a low-volume match
+ * Both scales are relative to this match's own maximum (of either team there), so a low-volume match
  * still uses the full range. That makes node sizes comparable within a match
  * and not across matches, which is what the block is for.
  *
@@ -76,6 +78,8 @@ interface PassNetworkProps {
   orientation?: Orientation;
   title: string;
   className?: string;
+  maxTouches?: number;
+  maxPasses?: number;
 }
 
 const NODE_RADIUS: readonly [number, number] = [1.7, 2.96];
@@ -112,6 +116,8 @@ export function PassNetwork({
   orientation = "vertical",
   title,
   className,
+  maxTouches = nodes.reduce((m, n) => Math.max(m, n.touches), 0),
+  maxPasses = edges.reduce((m, e) => Math.max(m, e.passes), 0),
 }: PassNetworkProps) {
   const [hot, setHot] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState(0);
@@ -121,8 +127,6 @@ export function PassNetwork({
   const names = new Map(nodes.map((n) => [n.player_id, n.surname]));
   const [vx, vy, vw, vh] = PITCH_VIEWBOX[orientation].split(" ").map(Number);
 
-  const maxTouches = nodes.reduce((m, n) => Math.max(m, n.touches), 0);
-  const maxPasses = edges.reduce((m, e) => Math.max(m, e.passes), 0);
   // Domains start at 0 so the smallest node is small rather than minimum-sized.
   const radius = linear([0, maxTouches], NODE_RADIUS);
   const width = linear([0, maxPasses], EDGE_WIDTH);
@@ -217,7 +221,7 @@ export function PassNetwork({
         width="100%"
         role="group"
         aria-label={`${title}. ${copy.networkLabel(nodes.length, drawn.length)}`}
-        className="block"
+        className="block overflow-visible"
         onMouseLeave={() => setHot(null)}
       >
         <PitchLines orientation={orientation} />

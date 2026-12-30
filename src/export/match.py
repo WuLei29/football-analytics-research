@@ -4,7 +4,7 @@ match.py
 Writes `teams/{team}/{season}/matches/{match_id}.json`: screen 02, and the
 chain the sequence lab shows when a reader selects one.
 
-Spec: md/WEB_DATA.md §7, with the shaping rules in §7.1, the fourteen totals in
+Spec: md/WEB_DATA.md §7, with the shaping rules in §7.1, the twenty totals in
 §7.2 and the action-level sequence block in §7.3.
 
 Reads: silver.matches, silver.events, silver.players, silver.match_lineups,
@@ -248,7 +248,7 @@ def _markers(rows: list[dict[str, Any]], home_id: int, away_id: int
 
 def _network(nodes: list[dict[str, Any]], edges: list[dict[str, Any]],
              side: str) -> dict[str, Any]:
-    """The published team's starting XI, their mean positions and combinations.
+    """One team's starting XI, their mean positions and combinations.
 
     Deviation from §7.1 worth knowing: the nodes are the STARTING XI, not
     every player with a touch. The contract says "mean (x, y) of that player's
@@ -317,11 +317,15 @@ def _totals(stats: dict[int, dict[str, Any]], home_id: int, away_id: int
             scaled = float(raw) * 100 if total.scale == "pct" else float(raw)
             return r(scaled, total.decimals)
 
-        out.append({
+        row = {
             "key": total.key,
             "home": value(home_id),
             "away": value(away_id),
-        })
+        }
+        if total.attempts:
+            row["home_of"] = int(stats[home_id][total.attempts])
+            row["away_of"] = int(stats[away_id][total.attempts])
+        out.append(row)
     return out
 
 
@@ -427,7 +431,7 @@ def _xt_grid(rows: list[dict[str, Any]], side: str) -> dict[str, Any]:
 
 
 def _flows(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Zone-to-zone completed open-play passes of the published team (§7.1).
+    """Zone-to-zone completed open-play passes of one team (§7.1).
 
     Player-agnostic by design: a winger who switches flanks mid-match moves
     his passes to the other flank from that moment, instead of dragging a
@@ -477,6 +481,8 @@ def _progression(rows: list[dict[str, Any]], s: ChainOf) -> list[dict[str, Any]]
             "end_x": r_coord(row["end_x"]),
             "end_y": r_coord(row["end_y"]),
             "xt": r_value(row["xt"]),
+            "vaep": r_value(row["vaep_value"]),
+            "chipped": row["chipped"],
             "completed": row["outcome"] == "success",
             "minute": as_int(row["minute"]),
             "player": row["player_name"],
@@ -922,7 +928,10 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
         )
 
     stats = {int(row["team_id"]): row for row in db.fetch_match_team_stats(conn, match_id)}
-    side = "home" if team_id == home_id else "away"
+    for row in db.fetch_match_open_play(conn, match_id):
+        stats[int(row["team_id"])].update(row)
+    side, rival_side = ("home", "away") if team_id == home_id else ("away", "home")
+    rival_id = away_id if team_id == home_id else home_id
 
     sequence_rows = db.fetch_sequences(conn, match_id, team_id, SEQUENCE_MIN_EVENTS)
     sequence_events = with_rivals(conn, db.fetch_sequence_events(
@@ -976,6 +985,17 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
                                 team_id, home_id, s),
         "xt_grid": _xt_grid(db.fetch_xt_grid(conn, match_id, team_id), side),
         "xt_zones": _xt_zones(db.fetch_xt_zones(conn, match_id, team_id), side),
+        # The switch on the network, the flows and the xT surface. In the rival's OWN
+        # attacking frame, as stored: each shows one team, attacking up.
+        "rival": {
+            "network": _network(
+                db.fetch_network_nodes(conn, match_id, rival_id),
+                db.fetch_network_edges(conn, match_id, rival_id, NETWORK_MIN_COMBINATIONS),
+                rival_side,
+            ),
+            "flows": _flows(db.fetch_pass_flows(conn, match_id, rival_id)),
+            "xt_zones": _xt_zones(db.fetch_xt_zones(conn, match_id, rival_id), rival_side),
+        },
         "progression": _progression(
             db.fetch_progression(conn, match_id, team_id, PROGRESSION_ARROWS), s
         ),

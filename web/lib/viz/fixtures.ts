@@ -253,7 +253,8 @@ export const demoProgression: MapProgression[] = (() => {
       end_x: Number(Math.min(103, x + length).toFixed(1)),
       end_y: Number(Math.max(2, Math.min(66, y + (random() - 0.5) * 24)).toFixed(1)),
       completed: random() > 0.18,
-      xt: null,
+      vaep: Number((0.12 - i * 0.003).toFixed(3)),
+      chipped: !carry && i % 3 === 1,
       minute: 3 + i * 3,
       player: null,
     };

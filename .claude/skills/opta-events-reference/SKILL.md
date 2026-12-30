@@ -271,6 +271,8 @@ Q197 = "kit_id"                         // kit identifier
 | 15 | Head (body part) |
 | 20 | Right footed |
 | 72 | Left footed |
+| 155 | Chipped pass (on passes; never together with Q157 or Q3, and Opta logs no height) |
+| 157 | Launch (long ball forward) |
 | 210 | Assist |
 | 214 | Big Chance |
 | 328 | First Time (shot was first-time) |

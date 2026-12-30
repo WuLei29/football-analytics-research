@@ -36,7 +36,12 @@
  *     an own goal (28 Dec 2026) is `OwnGoalMark`, at the end of the team that
  *     benefits and in the colour of the scorer's team, with a legend entry of
  *     its own when the match has one. It is no shot, so no other filter shows it;
- *   - progression: pass a solid team arrow, carry a dotted team arrow (the
+ *   - progression: the 30 open-play passes and carries of most VAEP (29 Dec
+ *     2026; by xT and with restarts before). A pass Opta marks as chipped is
+ *     curved (`bentArrow`), the rest straight; straight does not mean along
+ *     the ground, since Opta logs no height and never flags a launch or a
+ *     header, so the key says "resto de pases";
+ *     pass a solid team arrow, carry a dotted team arrow (the
  *     handoff's gold is retired); a failed action at a third of the opacity,
  *     where the handoff dashed it, because dashes now say "carry";
  *   - defence: diamonds, team-filled when the ball was won and team outline
@@ -51,15 +56,17 @@
  *   - the key is also a filter: each entry is a quiet button (no pill, no
  *     fill) that shows "Clic para filtrar" on hover and, on click, keeps
  *     only the marks of that kind; a second click clears it. Shots filter by
- *     outcome (both teams) or by side; progression by pass, carry or failed;
+ *     outcome (both teams) or by side; progression by chipped pass, other pass,
+ *     carry or failed;
  *     defence by won or lost (its type pills stay).
  */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { dec } from "@/lib/format";
+import { dec, signed } from "@/lib/format";
 import { defensiveActionType, matchExplorer as copy, matchHover, ownGoalLabel, shotBodyPart, shotLegend, shotOutcome } from "@/lib/labels";
 import type { MatchOwnGoal } from "@/lib/data/types";
+import { bentArrow } from "@/lib/viz/arrows";
 import { PITCH_VIEWBOX, project, type Orientation, type Point } from "@/lib/viz/pitch";
 
 import { HoverCard } from "@/components/viz/HoverCard";
@@ -87,7 +94,9 @@ export interface MapProgression {
   y: number;
   end_x: number;
   end_y: number;
-  xt: number | null;
+  vaep: number | null;
+  /** Opta's chipped pass (Q155): drawn as a curve. Always false on a carry. */
+  chipped: boolean;
   completed: boolean;
   minute?: number;
   player?: string | null;
@@ -237,33 +246,38 @@ function ownGoalMarks(goals: MatchOwnGoal[], teamSide: "home" | "away", abbr: { 
   }));
 }
 
+/** The arrow's path and midpoint: a curve when the pass was chipped. */
+function progressionShape(a: MapProgression, o: Orientation) {
+  const from = project(o, a.x, a.y);
+  const to = project(o, a.end_x, a.end_y);
+  if (a.chipped) return { from, ...bentArrow(from, to, { endGap: 0 }) };
+  return { from, d: `M${from.x},${from.y} L${to.x},${to.y}`, mid: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } };
+}
+
 function progressionMarks(actions: MapProgression[]): Mark[] {
   return actions
     .map((a, i) => ({ a, i }))
     .sort((x, y) => (x.a.minute ?? 0) - (y.a.minute ?? 0) || x.i - y.i)
     .map(({ a, i }) => ({
       key: `prog-${i}`,
-      at: (o: Orientation) => project(o, (a.x + a.end_x) / 2, (a.y + a.end_y) / 2),
-      cats: a.completed ? [a.kind] : [a.kind, "failed"],
+      at: (o: Orientation) => progressionShape(a, o).mid,
+      cats: [a.chipped ? "chipped" : a.kind, ...(a.completed ? [] : ["failed"])],
       ink: "var(--color-team)",
       s: a.s ?? null,
       size: 0,
-      title: a.player ? `${copy.progressionTitle[a.kind]} · ${a.player}` : copy.progressionTitle[a.kind],
-      line: copy.progressionLine(a.minute ?? null, a.xt == null ? null : dec(a.xt, 3), !a.completed),
+      title: [copy.progressionTitle[a.chipped ? "chipped" : a.kind], a.player].filter(Boolean).join(" · "),
+      line: copy.progressionLine(a.minute ?? null, a.vaep == null ? null : signed(a.vaep, 3), !a.completed),
       draw: (o, st) => {
-        const from = project(o, a.x, a.y);
-        const to = project(o, a.end_x, a.end_y);
+        const { from, d } = progressionShape(a, o);
         const carry = a.kind === "carry";
         const loud = st.active || st.opened || st.focus;
         const opacity = a.completed ? (carry ? 0.95 : 0.75) : 0.32;
         return (
           <>
-            <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="transparent" strokeWidth={HIT} strokeLinecap="round" />
-            <line
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
+            <path d={d} fill="none" stroke="transparent" strokeWidth={HIT} strokeLinecap="round" />
+            <path
+              d={d}
+              fill="none"
               stroke="var(--color-team)"
               strokeOpacity={loud ? 1 : opacity}
               strokeWidth={(carry ? 0.5 : 0.32) * (loud ? 1.8 : 1)}
@@ -484,6 +498,7 @@ export function MatchMap(props: MapProps) {
       </div>
 
       <Legend {...props} cat={legendCat} onCat={(c) => setLegendCat((prev) => (prev === c ? null : c))} />
+      {props.mode === "progression" && <p className="text-[13px] text-slate">{copy.legend.chippedNote}</p>}
     </div>
   );
 }
@@ -513,6 +528,11 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
       <line x1="2" y1="6" x2="20" y2="6" stroke={color} strokeOpacity={opacity} strokeWidth="2.4" strokeLinecap="round" strokeDasharray={dash} />
     </svg>
   );
+  const curve = (
+    <svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true" className="mr-2 inline-block shrink-0">
+      <path d="M2 10 Q11 -3 20 10" fill="none" stroke="var(--color-team)" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
   const diamond = (filled: boolean) => (
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className="mr-2 inline-block shrink-0">
       <rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="var(--color-team)" fillOpacity={filled ? 0.8 : 0} stroke="var(--color-team)" strokeWidth="1.2" />
@@ -540,9 +560,13 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
         ]
       : props.mode === "progression"
         ? [
+            { cat: "chipped", name: L.chipped, mark: curve },
             { cat: "pass", name: L.pass, mark: stroke() },
             { cat: "carry", name: L.carry, mark: stroke("0.1 4") },
-            { cat: "failed", name: L.failed, mark: stroke(undefined, 0.32) },
+            // By VAEP a failed pass rarely makes the list: named only when it does.
+            ...(props.actions.some((a) => !a.completed)
+              ? [{ cat: "failed", name: L.failed, mark: stroke(undefined, 0.32) }]
+              : []),
           ]
         : [
             { cat: "won", name: L.won, mark: diamond(true) },

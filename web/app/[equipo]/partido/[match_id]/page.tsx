@@ -8,8 +8,8 @@
  *      against the xG in team blue), the competition / venue / date / xG
  *      line, and the match picker with the way back to the list, top-right;
  *   3. momentum, full width;
- *   4. the eighteen totals beside the pass network;
- *   5. the shot map beside the xT surface;
+ *   4. the twenty totals beside the pass network and flows (Espanyol / rival);
+ *   5. the shot map beside the xT surface (Espanyol / rival);
  *   6. progression beside the defensive actions;
  *   7. the light-blue spot panel: the sequence block, one chain drawn large
  *      and the list on the right; a click (or Enter) on a map mark above
@@ -45,6 +45,7 @@ import { MatchPicker } from "@/components/match/MatchPicker";
 import { MatchPlayers } from "@/components/match/MatchPlayers";
 import { MatchSequences } from "@/components/match/MatchSequences";
 import { MatchTotals } from "@/components/match/MatchTotals";
+import { XtSurface } from "@/components/match/XtSurface";
 import { SequenceLinkProvider } from "@/components/match/SequenceLink";
 import { BoardFooter } from "@/components/shell/BoardFooter";
 import { Exits } from "@/components/shell/Exits";
@@ -53,7 +54,6 @@ import { Momentum } from "@/components/viz/Momentum";
 import { NetworkFlows } from "@/components/match/NetworkFlows";
 import { Crest } from "@/components/shell/Crest";
 import { VizDefs } from "@/components/viz/VizDefs";
-import { ZoneHeatmap } from "@/components/viz/ZoneHeatmap";
 import { matchReading } from "@/content/narratives";
 import { rivalStyle } from "@/lib/clubs";
 import { getManifest, getMatch, getOverview, getSquad, getTeam } from "@/lib/data/load";
@@ -131,11 +131,12 @@ export default async function MatchPage({ params }: PageProps) {
   const file = await getMatch(equipo, season, matchId);
   const squad = await getSquad(equipo, season);
 
-  const { match: header, momentum, network, flows, totals, shots, own_goals, xt_zones, progression, defence } = file;
+  const { match: header, momentum, network, flows, totals, shots, own_goals, xt_zones, rival, progression, defence } = file;
   const teamSide = header.team_side;
   const rivalSide = teamSide === "home" ? "away" : "home";
   const published = header[teamSide];
   const opponent = header[rivalSide];
+  const names = { team: published.short_name, rival: opponent.short_name };
   const reading = matchReading(matchId);
   const xgd = published.xg - opponent.xg;
 
@@ -257,7 +258,7 @@ export default async function MatchPage({ params }: PageProps) {
             </section>
 
             <section aria-labelledby="red" className="rounded-panel bg-panel p-6 sm:p-8">
-              <NetworkFlows network={network} flows={flows} headingId="red" />
+              <NetworkFlows team={{ network, flows }} rival={rival} names={names} headingId="red" />
             </section>
           </div>
 
@@ -297,18 +298,7 @@ export default async function MatchPage({ params }: PageProps) {
               </section>
 
               <section aria-labelledby="superficie" className="rounded-panel bg-panel p-6 sm:p-8">
-                <h2 id="superficie" className="text-[22px] font-semibold tracking-[-0.02em]">
-                  {copy.xtHeading}
-                </h2>
-                <p className="mt-1 text-[14px] text-slate">{copy.xtCaption(published.short_name)}</p>
-                <div className="mx-auto mt-5 max-w-[320px]">
-                  <ZoneHeatmap cells={xt_zones.cells} orientation="vertical" title={copy.xtHeading} showGrid />
-                </div>
-                <div className="mx-auto mt-4 flex max-w-[320px] items-center gap-3 text-[13px] text-slate" aria-hidden="true">
-                  <span>{viz.legend.low}</span>
-                  <span className="h-1.5 flex-1 rounded-full bg-[linear-gradient(90deg,var(--color-panel-deep),var(--color-team))]" />
-                  <span>{viz.legend.high}</span>
-                </div>
+                <XtSurface team={xt_zones} rival={rival.xt_zones} names={names} headingId="superficie" />
               </section>
             </div>
 

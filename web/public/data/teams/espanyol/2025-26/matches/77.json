@@ -1477,7 +1477,7 @@
     ],
     "same_zone": 74
   },
-  "generated_at": "2026-12-28T18:11:32Z",
+  "generated_at": "2026-12-30T16:09:02Z",
   "match": {
     "away": {
       "abbr": "BET",
@@ -2746,7 +2746,7 @@
       {
         "player_id": 2359,
         "shirt_number": 9,
-        "surname": "Fernández",
+        "surname": "Roberto Fernández",
         "touches": 41,
         "x": 68.8,
         "y": 35.8
@@ -2987,42 +2987,7 @@
   ],
   "progression": [
     {
-      "completed": true,
-      "end_x": 97.0,
-      "end_y": 36.9,
-      "kind": "pass",
-      "minute": 66,
-      "player": "Pol Lozano",
-      "s": 0,
-      "x": 75.8,
-      "xt": 0.233,
-      "y": 14.9
-    },
-    {
-      "completed": true,
-      "end_x": 100.2,
-      "end_y": 26.9,
-      "kind": "pass",
-      "minute": 49,
-      "player": "Edu Expósito",
-      "s": 2,
-      "x": 104.5,
-      "xt": 0.22,
-      "y": 0.3
-    },
-    {
-      "completed": true,
-      "end_x": 96.4,
-      "end_y": 34.3,
-      "kind": "pass",
-      "minute": 75,
-      "player": "Edu Expósito",
-      "s": 3,
-      "x": 104.5,
-      "xt": 0.22,
-      "y": 0.3
-    },
-    {
+      "chipped": true,
       "completed": true,
       "end_x": 98.3,
       "end_y": 32.2,
@@ -3030,23 +2995,27 @@
       "minute": 78,
       "player": "O. El Hilali",
       "s": 1,
+      "vaep": 0.172,
       "x": 102.1,
       "xt": 0.211,
       "y": 11.2
     },
     {
+      "chipped": true,
       "completed": true,
-      "end_x": 89.0,
-      "end_y": 35.5,
+      "end_x": 97.0,
+      "end_y": 36.9,
       "kind": "pass",
-      "minute": 14,
-      "player": "C. Riedel",
-      "s": 43,
-      "x": 78.2,
-      "xt": 0.084,
-      "y": 31.3
+      "minute": 66,
+      "player": "Pol Lozano",
+      "s": 0,
+      "vaep": 0.16,
+      "x": 75.8,
+      "xt": 0.233,
+      "y": 14.9
     },
     {
+      "chipped": true,
       "completed": true,
       "end_x": 94.9,
       "end_y": 30.3,
@@ -3054,11 +3023,13 @@
       "minute": 97,
       "player": "Carlos Romero",
       "s": 6,
+      "vaep": 0.137,
       "x": 77.4,
       "xt": 0.084,
       "y": 57.7
     },
     {
+      "chipped": true,
       "completed": true,
       "end_x": 88.8,
       "end_y": 33.1,
@@ -3066,239 +3037,13 @@
       "minute": 26,
       "player": "Carlos Romero",
       "s": 5,
+      "vaep": 0.111,
       "x": 83.2,
       "xt": 0.079,
       "y": 52.6
     },
     {
-      "completed": true,
-      "end_x": 92.3,
-      "end_y": 18.6,
-      "kind": "carry",
-      "minute": 34,
-      "player": "Roberto Fernández",
-      "s": 13,
-      "x": 82.1,
-      "xt": 0.026,
-      "y": 20.5
-    },
-    {
-      "completed": true,
-      "end_x": 97.7,
-      "end_y": 8.8,
-      "kind": "pass",
-      "minute": 7,
-      "player": "Roberto Fernández",
-      "s": 17,
-      "x": 77.3,
-      "xt": 0.025,
-      "y": 8.2
-    },
-    {
-      "completed": true,
-      "end_x": 99.0,
-      "end_y": 11.6,
-      "kind": "pass",
-      "minute": 10,
-      "player": "T. Dolan",
-      "s": 9,
-      "x": 75.2,
-      "xt": 0.025,
-      "y": 2.6
-    },
-    {
-      "completed": true,
-      "end_x": 98.1,
-      "end_y": 15.3,
-      "kind": "pass",
-      "minute": 85,
-      "player": "Rubén Sánchez",
-      "s": 10,
-      "x": 77.2,
-      "xt": 0.025,
-      "y": 2.5
-    },
-    {
-      "completed": true,
-      "end_x": 96.4,
-      "end_y": 57.2,
-      "kind": "pass",
-      "minute": 51,
-      "player": "Edu Expósito",
-      "s": 4,
-      "x": 76.1,
-      "xt": 0.022,
-      "y": 58.1
-    },
-    {
-      "completed": true,
-      "end_x": 101.5,
-      "end_y": 10.8,
-      "kind": "pass",
-      "minute": 78,
-      "player": "L. Koleosho",
-      "s": 1,
-      "x": 74.7,
-      "xt": 0.022,
-      "y": 14.6
-    },
-    {
-      "completed": true,
-      "end_x": 88.9,
-      "end_y": 8.2,
-      "kind": "carry",
-      "minute": 72,
-      "player": "L. Koleosho",
-      "s": 21,
-      "x": 46.7,
-      "xt": 0.022,
-      "y": 2.6
-    },
-    {
-      "completed": true,
-      "end_x": 96.2,
-      "end_y": 63.4,
-      "kind": "pass",
-      "minute": 77,
-      "player": "Javi Puado",
-      "s": 18,
-      "x": 54.6,
-      "xt": 0.02,
-      "y": 64.7
-    },
-    {
-      "completed": true,
-      "end_x": 95.1,
-      "end_y": 42.6,
-      "kind": "pass",
-      "minute": 70,
-      "player": "O. El Hilali",
-      "s": 7,
-      "x": 93.3,
-      "xt": 0.02,
-      "y": 4.6
-    },
-    {
-      "completed": true,
-      "end_x": 100.7,
-      "end_y": 15.7,
-      "kind": "pass",
-      "minute": 46,
-      "player": "Javi Puado",
-      "s": 11,
-      "x": 81.5,
-      "xt": 0.019,
-      "y": 6.8
-    },
-    {
-      "completed": true,
-      "end_x": 85.6,
-      "end_y": 52.6,
-      "kind": "pass",
-      "minute": 26,
-      "player": "M. Dmitrović",
-      "s": 5,
-      "x": 13.2,
-      "xt": 0.019,
-      "y": 28.6
-    },
-    {
-      "completed": true,
-      "end_x": 79.2,
-      "end_y": 11.4,
-      "kind": "carry",
-      "minute": 31,
-      "player": "T. Dolan",
-      "s": 25,
-      "x": 28.7,
-      "xt": 0.018,
-      "y": 28.1
-    },
-    {
-      "completed": true,
-      "end_x": 100.6,
-      "end_y": 49.8,
-      "kind": "carry",
-      "minute": 13,
-      "player": "Carlos Romero",
-      "s": 8,
-      "x": 97.0,
-      "xt": 0.018,
-      "y": 54.3
-    },
-    {
-      "completed": true,
-      "end_x": 101.3,
-      "end_y": 3.7,
-      "kind": "carry",
-      "minute": 60,
-      "player": "T. Dolan",
-      "s": 22,
-      "x": 71.1,
-      "xt": 0.017,
-      "y": 2.6
-    },
-    {
-      "completed": true,
-      "end_x": 91.6,
-      "end_y": 15.4,
-      "kind": "carry",
-      "minute": 87,
-      "player": "L. Koleosho",
-      "s": 14,
-      "x": 77.4,
-      "xt": 0.017,
-      "y": 12.0
-    },
-    {
-      "completed": true,
-      "end_x": 81.5,
-      "end_y": 28.2,
-      "kind": "carry",
-      "minute": 95,
-      "player": "L. Koleosho",
-      "s": 24,
-      "x": 64.0,
-      "xt": 0.016,
-      "y": 11.2
-    },
-    {
-      "completed": true,
-      "end_x": 80.0,
-      "end_y": 2.9,
-      "kind": "pass",
-      "minute": 87,
-      "player": "L. Koleosho",
-      "s": 14,
-      "x": 41.2,
-      "xt": 0.016,
-      "y": 1.8
-    },
-    {
-      "completed": true,
-      "end_x": 83.4,
-      "end_y": 47.9,
-      "kind": "pass",
-      "minute": 45,
-      "player": "Edu Expósito",
-      "s": 42,
-      "x": 41.4,
-      "xt": 0.016,
-      "y": 37.3
-    },
-    {
-      "completed": true,
-      "end_x": 75.0,
-      "end_y": 24.1,
-      "kind": "pass",
-      "minute": 27,
-      "player": "C. Riedel",
-      "s": 39,
-      "x": 10.4,
-      "xt": 0.014,
-      "y": 17.8
-    },
-    {
+      "chipped": false,
       "completed": true,
       "end_x": 82.1,
       "end_y": 20.5,
@@ -3306,23 +3051,321 @@
       "minute": 34,
       "player": "Javi Puado",
       "s": 13,
+      "vaep": 0.064,
       "x": 46.1,
       "xt": 0.014,
       "y": 18.6
     },
     {
+      "chipped": false,
       "completed": true,
-      "end_x": 94.9,
-      "end_y": 8.4,
+      "end_x": 89.0,
+      "end_y": 35.5,
       "kind": "pass",
-      "minute": 1,
-      "player": "O. El Hilali",
-      "s": 45,
-      "x": 73.7,
-      "xt": 0.014,
-      "y": 6.5
+      "minute": 14,
+      "player": "C. Riedel",
+      "s": 43,
+      "vaep": 0.052,
+      "x": 78.2,
+      "xt": 0.084,
+      "y": 31.3
     },
     {
+      "chipped": false,
+      "completed": true,
+      "end_x": 98.1,
+      "end_y": 15.3,
+      "kind": "pass",
+      "minute": 85,
+      "player": "Rubén Sánchez",
+      "s": 10,
+      "vaep": 0.041,
+      "x": 77.2,
+      "xt": 0.025,
+      "y": 2.5
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 100.7,
+      "end_y": 15.7,
+      "kind": "pass",
+      "minute": 46,
+      "player": "Javi Puado",
+      "s": 11,
+      "vaep": 0.039,
+      "x": 81.5,
+      "xt": 0.019,
+      "y": 6.8
+    },
+    {
+      "chipped": true,
+      "completed": true,
+      "end_x": 95.1,
+      "end_y": 42.6,
+      "kind": "pass",
+      "minute": 70,
+      "player": "O. El Hilali",
+      "s": 7,
+      "vaep": 0.038,
+      "x": 93.3,
+      "xt": 0.02,
+      "y": 4.6
+    },
+    {
+      "chipped": true,
+      "completed": true,
+      "end_x": 82.8,
+      "end_y": 18.8,
+      "kind": "pass",
+      "minute": 74,
+      "player": "Edu Expósito",
+      "s": 23,
+      "vaep": 0.038,
+      "x": 62.4,
+      "xt": 0.011,
+      "y": 2.1
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 85.2,
+      "end_y": 19.7,
+      "kind": "pass",
+      "minute": 85,
+      "player": "C. Riedel",
+      "s": 31,
+      "vaep": 0.031,
+      "x": 64.2,
+      "xt": 0.009,
+      "y": 25.8
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 99.0,
+      "end_y": 11.6,
+      "kind": "pass",
+      "minute": 10,
+      "player": "T. Dolan",
+      "s": 9,
+      "vaep": 0.031,
+      "x": 75.2,
+      "xt": 0.025,
+      "y": 2.6
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 81.8,
+      "end_y": 27.7,
+      "kind": "pass",
+      "minute": 74,
+      "player": "Urko González de Zárate",
+      "s": 37,
+      "vaep": 0.03,
+      "x": 71.6,
+      "xt": 0.011,
+      "y": 22.1
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 81.5,
+      "end_y": 28.2,
+      "kind": "carry",
+      "minute": 95,
+      "player": "L. Koleosho",
+      "s": 24,
+      "vaep": 0.029,
+      "x": 64.0,
+      "xt": 0.016,
+      "y": 11.2
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 79.2,
+      "end_y": 11.4,
+      "kind": "carry",
+      "minute": 31,
+      "player": "T. Dolan",
+      "s": 25,
+      "vaep": 0.028,
+      "x": 28.7,
+      "xt": 0.018,
+      "y": 28.1
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 71.2,
+      "end_y": 56.4,
+      "kind": "carry",
+      "minute": 24,
+      "player": "Carlos Romero",
+      "s": 26,
+      "vaep": 0.025,
+      "x": 47.1,
+      "xt": 0.012,
+      "y": 64.0
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 91.6,
+      "end_y": 15.4,
+      "kind": "carry",
+      "minute": 87,
+      "player": "L. Koleosho",
+      "s": 14,
+      "vaep": 0.025,
+      "x": 77.4,
+      "xt": 0.017,
+      "y": 12.0
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 71.7,
+      "end_y": 31.1,
+      "kind": "carry",
+      "minute": 66,
+      "player": "Javi Puado",
+      "s": 0,
+      "vaep": 0.025,
+      "x": 49.2,
+      "xt": 0.01,
+      "y": 44.9
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 83.2,
+      "end_y": 40.2,
+      "kind": "pass",
+      "minute": 61,
+      "player": "Pol Lozano",
+      "s": 30,
+      "vaep": 0.025,
+      "x": 72.7,
+      "xt": 0.011,
+      "y": 36.7
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 100.6,
+      "end_y": 49.8,
+      "kind": "carry",
+      "minute": 13,
+      "player": "Carlos Romero",
+      "s": 8,
+      "vaep": 0.024,
+      "x": 97.0,
+      "xt": 0.018,
+      "y": 54.3
+    },
+    {
+      "chipped": true,
+      "completed": true,
+      "end_x": 83.4,
+      "end_y": 47.9,
+      "kind": "pass",
+      "minute": 45,
+      "player": "Edu Expósito",
+      "s": 42,
+      "vaep": 0.023,
+      "x": 41.4,
+      "xt": 0.016,
+      "y": 37.3
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 97.7,
+      "end_y": 8.8,
+      "kind": "pass",
+      "minute": 7,
+      "player": "Roberto Fernández",
+      "s": 17,
+      "vaep": 0.023,
+      "x": 77.3,
+      "xt": 0.025,
+      "y": 8.2
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 96.2,
+      "end_y": 63.4,
+      "kind": "pass",
+      "minute": 77,
+      "player": "Javi Puado",
+      "s": 18,
+      "vaep": 0.023,
+      "x": 54.6,
+      "xt": 0.02,
+      "y": 64.7
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 69.7,
+      "end_y": 47.3,
+      "kind": "pass",
+      "minute": 55,
+      "player": "Edu Expósito",
+      "s": 76,
+      "vaep": 0.022,
+      "x": 44.6,
+      "xt": 0.005,
+      "y": 48.1
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 101.5,
+      "end_y": 10.8,
+      "kind": "pass",
+      "minute": 78,
+      "player": "L. Koleosho",
+      "s": 1,
+      "vaep": 0.022,
+      "x": 74.7,
+      "xt": 0.022,
+      "y": 14.6
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 69.7,
+      "end_y": 36.5,
+      "kind": "carry",
+      "minute": 17,
+      "player": "T. Dolan",
+      "s": 61,
+      "vaep": 0.021,
+      "x": 54.4,
+      "xt": 0.003,
+      "y": 17.4
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 76.2,
+      "end_y": 57.7,
+      "kind": "pass",
+      "minute": 51,
+      "player": "Pol Lozano",
+      "s": 4,
+      "vaep": 0.021,
+      "x": 56.6,
+      "xt": 0.007,
+      "y": 46.8
+    },
+    {
+      "chipped": false,
       "completed": true,
       "end_x": 94.1,
       "end_y": 59.0,
@@ -3330,23 +3373,824 @@
       "minute": 35,
       "player": "Javi Puado",
       "s": 16,
+      "vaep": 0.021,
       "x": 79.0,
       "xt": 0.013,
       "y": 66.9
     },
     {
+      "chipped": false,
       "completed": true,
-      "end_x": 79.0,
-      "end_y": 65.2,
+      "end_x": 80.0,
+      "end_y": 2.9,
       "kind": "pass",
-      "minute": 57,
-      "player": "Edu Expósito",
-      "s": 15,
-      "x": 58.1,
-      "xt": 0.013,
-      "y": 61.5
+      "minute": 87,
+      "player": "L. Koleosho",
+      "s": 14,
+      "vaep": 0.02,
+      "x": 41.2,
+      "xt": 0.016,
+      "y": 1.8
+    },
+    {
+      "chipped": false,
+      "completed": true,
+      "end_x": 73.6,
+      "end_y": 51.2,
+      "kind": "carry",
+      "minute": 19,
+      "player": "Carlos Romero",
+      "s": 48,
+      "vaep": 0.02,
+      "x": 46.8,
+      "xt": 0.012,
+      "y": 65.2
     }
   ],
+  "rival": {
+    "flows": {
+      "edges": [
+        {
+          "from": 42,
+          "n": 7,
+          "to": 41
+        },
+        {
+          "from": 51,
+          "n": 7,
+          "to": 52
+        },
+        {
+          "from": 25,
+          "n": 5,
+          "to": 35
+        },
+        {
+          "from": 41,
+          "n": 5,
+          "to": 32
+        },
+        {
+          "from": 22,
+          "n": 4,
+          "to": 13
+        },
+        {
+          "from": 22,
+          "n": 4,
+          "to": 21
+        },
+        {
+          "from": 31,
+          "n": 4,
+          "to": 32
+        },
+        {
+          "from": 31,
+          "n": 4,
+          "to": 41
+        },
+        {
+          "from": 34,
+          "n": 4,
+          "to": 45
+        },
+        {
+          "from": 35,
+          "n": 4,
+          "to": 34
+        },
+        {
+          "from": 35,
+          "n": 4,
+          "to": 45
+        },
+        {
+          "from": 41,
+          "n": 4,
+          "to": 42
+        },
+        {
+          "from": 42,
+          "n": 4,
+          "to": 52
+        },
+        {
+          "from": 45,
+          "n": 4,
+          "to": 35
+        },
+        {
+          "from": 45,
+          "n": 4,
+          "to": 44
+        }
+      ],
+      "min_passes": 4,
+      "open_play_passes": 371,
+      "origins": [
+        {
+          "n": 3,
+          "zone_id": 12
+        },
+        {
+          "n": 13,
+          "zone_id": 13
+        },
+        {
+          "n": 5,
+          "zone_id": 14
+        },
+        {
+          "n": 5,
+          "zone_id": 15
+        },
+        {
+          "n": 11,
+          "zone_id": 21
+        },
+        {
+          "n": 17,
+          "zone_id": 22
+        },
+        {
+          "n": 14,
+          "zone_id": 23
+        },
+        {
+          "n": 14,
+          "zone_id": 24
+        },
+        {
+          "n": 17,
+          "zone_id": 25
+        },
+        {
+          "n": 15,
+          "zone_id": 31
+        },
+        {
+          "n": 13,
+          "zone_id": 32
+        },
+        {
+          "n": 15,
+          "zone_id": 33
+        },
+        {
+          "n": 20,
+          "zone_id": 34
+        },
+        {
+          "n": 24,
+          "zone_id": 35
+        },
+        {
+          "n": 28,
+          "zone_id": 41
+        },
+        {
+          "n": 22,
+          "zone_id": 42
+        },
+        {
+          "n": 13,
+          "zone_id": 43
+        },
+        {
+          "n": 11,
+          "zone_id": 44
+        },
+        {
+          "n": 31,
+          "zone_id": 45
+        },
+        {
+          "n": 22,
+          "zone_id": 51
+        },
+        {
+          "n": 18,
+          "zone_id": 52
+        },
+        {
+          "n": 6,
+          "zone_id": 53
+        },
+        {
+          "n": 10,
+          "zone_id": 54
+        },
+        {
+          "n": 16,
+          "zone_id": 55
+        },
+        {
+          "n": 6,
+          "zone_id": 61
+        },
+        {
+          "n": 1,
+          "zone_id": 63
+        },
+        {
+          "n": 1,
+          "zone_id": 65
+        }
+      ],
+      "same_zone": 98
+    },
+    "network": {
+      "edges": [
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2263,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 19,
+          "passes_ab": 11,
+          "passes_ba": 8,
+          "to": 2268
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2268,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 18,
+          "passes_ab": 10,
+          "passes_ba": 8,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 15,
+          "passes_ab": 7,
+          "passes_ba": 8,
+          "to": 2283
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 15,
+          "passes_ab": 7,
+          "passes_ba": 8,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2297,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 15,
+          "passes_ab": 7,
+          "passes_ba": 8,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2277,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 14,
+          "passes_ab": 8,
+          "passes_ba": 6,
+          "to": 2283
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2262,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 11,
+          "passes_ab": 6,
+          "passes_ba": 5,
+          "to": 2277
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2268,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 11,
+          "passes_ab": 5,
+          "passes_ba": 6,
+          "to": 2274
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 10,
+          "passes_ab": 5,
+          "passes_ba": 5,
+          "to": 2297
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 1,
+          "key_passes_ba": 0,
+          "passes": 9,
+          "passes_ab": 6,
+          "passes_ba": 3,
+          "to": 2280
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 9,
+          "passes_ab": 4,
+          "passes_ba": 5,
+          "to": 2282
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 9,
+          "passes_ab": 6,
+          "passes_ba": 3,
+          "to": 2280
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2283,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 9,
+          "passes_ab": 4,
+          "passes_ba": 5,
+          "to": 2297
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2263,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 8,
+          "passes_ab": 4,
+          "passes_ba": 4,
+          "to": 2274
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2268,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 8,
+          "passes_ab": 4,
+          "passes_ba": 4,
+          "to": 2297
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 8,
+          "passes_ab": 6,
+          "passes_ba": 2,
+          "to": 2277
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 8,
+          "passes_ab": 5,
+          "passes_ba": 3,
+          "to": 2297
+        },
+        {
+          "assists_ab": 1,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 8,
+          "passes_ab": 4,
+          "passes_ba": 4,
+          "to": 2282
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2262,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 7,
+          "passes_ab": 5,
+          "passes_ba": 2,
+          "to": 2263
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2263,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 7,
+          "passes_ab": 5,
+          "passes_ba": 2,
+          "to": 2271
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2263,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 7,
+          "passes_ab": 4,
+          "passes_ba": 3,
+          "to": 2277
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 1,
+          "from": 2280,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 7,
+          "passes_ab": 1,
+          "passes_ba": 6,
+          "to": 2283
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2268,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 6,
+          "passes_ab": 5,
+          "passes_ba": 1,
+          "to": 2280
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 6,
+          "passes_ab": 5,
+          "passes_ba": 1,
+          "to": 2274
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2271,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 5,
+          "passes_ab": 3,
+          "passes_ba": 2,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 1,
+          "key_passes_ba": 0,
+          "passes": 5,
+          "passes_ab": 2,
+          "passes_ba": 3,
+          "to": 2277
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2274,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 5,
+          "passes_ab": 4,
+          "passes_ba": 1,
+          "to": 2283
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2280,
+          "key_passes_ab": 1,
+          "key_passes_ba": 0,
+          "passes": 5,
+          "passes_ab": 4,
+          "passes_ba": 1,
+          "to": 2297
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2282,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 5,
+          "passes_ab": 1,
+          "passes_ba": 4,
+          "to": 2283
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2262,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 4,
+          "passes_ab": 2,
+          "passes_ba": 2,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2263,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 4,
+          "passes_ab": 2,
+          "passes_ba": 2,
+          "to": 2297
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2277,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 4,
+          "passes_ab": 4,
+          "passes_ba": 0,
+          "to": 2282
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2280,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 4,
+          "passes_ab": 2,
+          "passes_ba": 2,
+          "to": 2282
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2280,
+          "key_passes_ab": 0,
+          "key_passes_ba": 1,
+          "passes": 4,
+          "passes_ab": 3,
+          "passes_ba": 1,
+          "to": 2301
+        },
+        {
+          "assists_ab": 0,
+          "assists_ba": 0,
+          "from": 2282,
+          "key_passes_ab": 0,
+          "key_passes_ba": 0,
+          "passes": 4,
+          "passes_ab": 2,
+          "passes_ba": 2,
+          "to": 2297
+        }
+      ],
+      "min_combinations": 4,
+      "nodes": [
+        {
+          "player_id": 2262,
+          "shirt_number": 25,
+          "surname": "López",
+          "touches": 59,
+          "x": 10.6,
+          "y": 35.8
+        },
+        {
+          "player_id": 2268,
+          "shirt_number": 2,
+          "surname": "Bellerín",
+          "touches": 95,
+          "x": 46.4,
+          "y": 13.2
+        },
+        {
+          "player_id": 2283,
+          "shirt_number": 12,
+          "surname": "Rodríguez",
+          "touches": 84,
+          "x": 40.3,
+          "y": 58.2
+        },
+        {
+          "player_id": 2271,
+          "shirt_number": 21,
+          "surname": "Roca",
+          "touches": 88,
+          "x": 49.5,
+          "y": 41.7
+        },
+        {
+          "player_id": 2263,
+          "shirt_number": 4,
+          "surname": "Natan",
+          "touches": 86,
+          "x": 32.2,
+          "y": 24.5
+        },
+        {
+          "player_id": 2277,
+          "shirt_number": 16,
+          "surname": "Gómez",
+          "touches": 88,
+          "x": 30.4,
+          "y": 46.4
+        },
+        {
+          "player_id": 2301,
+          "shirt_number": 7,
+          "surname": "Antony",
+          "touches": 78,
+          "x": 59.9,
+          "y": 9.1
+        },
+        {
+          "player_id": 2274,
+          "shirt_number": 8,
+          "surname": "Fornals",
+          "touches": 81,
+          "x": 52.1,
+          "y": 31.1
+        },
+        {
+          "player_id": 2280,
+          "shirt_number": 19,
+          "surname": "Hernández",
+          "touches": 64,
+          "x": 65.4,
+          "y": 39.4
+        },
+        {
+          "player_id": 2297,
+          "shirt_number": 20,
+          "surname": "Lo Celso",
+          "touches": 74,
+          "x": 61.4,
+          "y": 31.8
+        },
+        {
+          "player_id": 2282,
+          "shirt_number": 10,
+          "surname": "Ezzalzouli",
+          "touches": 61,
+          "x": 56.7,
+          "y": 55.8
+        }
+      ],
+      "side": "away"
+    },
+    "xt_zones": {
+      "cells": [
+        {
+          "value": 0.001,
+          "zone_id": 12
+        },
+        {
+          "value": -0.005,
+          "zone_id": 13
+        },
+        {
+          "value": 0.011,
+          "zone_id": 14
+        },
+        {
+          "value": 0.015,
+          "zone_id": 15
+        },
+        {
+          "value": 0.025,
+          "zone_id": 21
+        },
+        {
+          "value": 0.039,
+          "zone_id": 22
+        },
+        {
+          "value": 0.015,
+          "zone_id": 23
+        },
+        {
+          "value": 0.008,
+          "zone_id": 24
+        },
+        {
+          "value": 0.046,
+          "zone_id": 25
+        },
+        {
+          "value": 0.027,
+          "zone_id": 31
+        },
+        {
+          "value": 0.063,
+          "zone_id": 32
+        },
+        {
+          "value": 0.039,
+          "zone_id": 33
+        },
+        {
+          "value": 0.039,
+          "zone_id": 34
+        },
+        {
+          "value": 0.036,
+          "zone_id": 35
+        },
+        {
+          "value": 0.043,
+          "zone_id": 41
+        },
+        {
+          "value": 0.034,
+          "zone_id": 42
+        },
+        {
+          "value": 0.026,
+          "zone_id": 43
+        },
+        {
+          "value": 0.007,
+          "zone_id": 44
+        },
+        {
+          "value": 0.029,
+          "zone_id": 45
+        },
+        {
+          "value": 0.098,
+          "zone_id": 51
+        },
+        {
+          "value": 0.273,
+          "zone_id": 52
+        },
+        {
+          "value": -0.019,
+          "zone_id": 53
+        },
+        {
+          "value": 0.076,
+          "zone_id": 54
+        },
+        {
+          "value": 0.17,
+          "zone_id": 55
+        },
+        {
+          "value": 0.072,
+          "zone_id": 61
+        },
+        {
+          "value": -0.003,
+          "zone_id": 65
+        }
+      ],
+      "side": "away"
+    }
+  },
   "schema_version": 3,
   "sequences": [
     {
@@ -23903,14 +24747,26 @@
       "key": "final_third_entries"
     },
     {
-      "away": 6,
-      "home": 7,
-      "key": "crosses_completed"
+      "away": 21,
+      "home": 24,
+      "key": "touches_in_box"
     },
     {
-      "away": 1.294,
-      "home": 2.034,
+      "away": 5,
+      "away_of": 8,
+      "home": 4,
+      "home_of": 18,
+      "key": "crosses_into_box"
+    },
+    {
+      "away": 1.29,
+      "home": 2.03,
       "key": "xt_created"
+    },
+    {
+      "away": 1.11,
+      "home": 1.79,
+      "key": "vaep_open_play"
     },
     {
       "away": 6,
@@ -23973,7 +24829,7 @@
       {
         "cx": 0,
         "cy": 4,
-        "xt": 0.021
+        "xt": 0.014
       },
       {
         "cx": 0,
@@ -24008,7 +24864,7 @@
       {
         "cx": 1,
         "cy": 4,
-        "xt": -0.002
+        "xt": -0.001
       },
       {
         "cx": 1,
@@ -24028,7 +24884,7 @@
       {
         "cx": 2,
         "cy": 0,
-        "xt": 0.019
+        "xt": 0.01
       },
       {
         "cx": 2,
@@ -24068,7 +24924,7 @@
       {
         "cx": 3,
         "cy": 0,
-        "xt": 0.013
+        "xt": 0.011
       },
       {
         "cx": 3,
@@ -24103,7 +24959,7 @@
       {
         "cx": 3,
         "cy": 7,
-        "xt": 0.015
+        "xt": 0.012
       },
       {
         "cx": 4,
@@ -24128,7 +24984,7 @@
       {
         "cx": 4,
         "cy": 4,
-        "xt": 0.02
+        "xt": 0.021
       },
       {
         "cx": 4,
@@ -24148,7 +25004,7 @@
       {
         "cx": 5,
         "cy": 0,
-        "xt": 0.029
+        "xt": 0.032
       },
       {
         "cx": 5,
@@ -24183,7 +25039,7 @@
       {
         "cx": 5,
         "cy": 7,
-        "xt": 0.022
+        "xt": 0.024
       },
       {
         "cx": 6,
@@ -24203,12 +25059,12 @@
       {
         "cx": 6,
         "cy": 3,
-        "xt": 0.011
+        "xt": 0.017
       },
       {
         "cx": 6,
         "cy": 4,
-        "xt": -0.016
+        "xt": -0.007
       },
       {
         "cx": 6,
@@ -24228,7 +25084,7 @@
       {
         "cx": 7,
         "cy": 0,
-        "xt": 0.056
+        "xt": 0.052
       },
       {
         "cx": 7,
@@ -24268,7 +25124,7 @@
       {
         "cx": 8,
         "cy": 0,
-        "xt": 0.128
+        "xt": 0.135
       },
       {
         "cx": 8,
@@ -24308,7 +25164,7 @@
       {
         "cx": 9,
         "cy": 0,
-        "xt": 0.015
+        "xt": 0.035
       },
       {
         "cx": 9,
@@ -24343,7 +25199,7 @@
       {
         "cx": 10,
         "cy": 0,
-        "xt": 0.011
+        "xt": 0.013
       },
       {
         "cx": 10,
@@ -24368,12 +25224,12 @@
       {
         "cx": 10,
         "cy": 7,
-        "xt": -0.025
+        "xt": -0.007
       },
       {
         "cx": 11,
         "cy": 0,
-        "xt": 0.433
+        "xt": -0.003
       },
       {
         "cx": 11,
@@ -24393,7 +25249,7 @@
       {
         "cx": 11,
         "cy": 7,
-        "xt": 0.005
+        "xt": 0.003
       }
     ],
     "cols": 12,
@@ -24411,7 +25267,7 @@
         "zone_id": 12
       },
       {
-        "value": 0.044,
+        "value": 0.038,
         "zone_id": 13
       },
       {
@@ -24423,7 +25279,7 @@
         "zone_id": 15
       },
       {
-        "value": 0.039,
+        "value": 0.028,
         "zone_id": 21
       },
       {
@@ -24439,11 +25295,11 @@
         "zone_id": 24
       },
       {
-        "value": 0.021,
+        "value": 0.018,
         "zone_id": 25
       },
       {
-        "value": 0.05,
+        "value": 0.053,
         "zone_id": 31
       },
       {
@@ -24451,7 +25307,7 @@
         "zone_id": 32
       },
       {
-        "value": 0.045,
+        "value": 0.046,
         "zone_id": 33
       },
       {
@@ -24459,11 +25315,11 @@
         "zone_id": 34
       },
       {
-        "value": 0.058,
+        "value": 0.06,
         "zone_id": 35
       },
       {
-        "value": 0.111,
+        "value": 0.108,
         "zone_id": 41
       },
       {
@@ -24471,7 +25327,7 @@
         "zone_id": 42
       },
       {
-        "value": 0.032,
+        "value": 0.047,
         "zone_id": 43
       },
       {
@@ -24483,7 +25339,7 @@
         "zone_id": 45
       },
       {
-        "value": 0.137,
+        "value": 0.163,
         "zone_id": 51
       },
       {
@@ -24503,7 +25359,7 @@
         "zone_id": 55
       },
       {
-        "value": 0.645,
+        "value": 0.211,
         "zone_id": 61
       },
       {
@@ -24519,7 +25375,7 @@
         "zone_id": 64
       },
       {
-        "value": -0.001,
+        "value": 0.014,
         "zone_id": 65
       }
     ],

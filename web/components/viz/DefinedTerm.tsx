@@ -7,7 +7,9 @@
  * focus, a white card with the definition. Escape hides it again (WCAG
  * 1.4.13). `display: none` when closed, so a card near the edge never widens
  * the page.
- * Props: `label`; `children`, the definition; `className` for the name.
+ * Props: `label`; `children`, the definition; `className` for the name;
+ *        `centred`, for a name in the middle of its row, whose card would
+ *        otherwise run off a phone.
  * Data:  none; the caller brings the text.
  *
  * Built in the lab (`LabParts.MetricName`, 13 Nov 2026) and lifted here when
@@ -16,7 +18,12 @@
 
 import { useId, type ReactNode } from "react";
 
-export function DefinedTerm({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+export function DefinedTerm({ label, children, className = "", centred = false }: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  centred?: boolean;
+}) {
   const id = useId();
   return (
     <span className={`group/def relative inline-block ${className}`}>
@@ -31,7 +38,7 @@ export function DefinedTerm({ label, children, className = "" }: { label: string
       <span
         role="tooltip"
         id={id}
-        className="pointer-events-none absolute top-full left-0 z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex"
+        className={`pointer-events-none absolute top-full ${centred ? "left-1/2 -translate-x-1/2" : "left-0"} z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex`}
       >
         {children}
       </span>

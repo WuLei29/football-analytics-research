@@ -1,6 +1,7 @@
 """Pure-function tests for src/export/match.py (no database)."""
 
-from src.export.match import _defence, _progression, _shots, chain_index, tie_rivals
+from src.export.match import _defence, _progression, _shots, _totals, chain_index, tie_rivals
+from src.export.config import MATCH_TOTALS
 
 SEQUENCES = [{"sequence_id": "70_away_015"}, {"sequence_id": "70_away_002"}]
 
@@ -33,16 +34,28 @@ def test_progression_and_defence_rows_carry_s():
     s = chain_index(SEQUENCES)
     prog = _progression([{
         "event_type": "Carry", "x": 40.0, "y": 30.0, "end_x": 60.0, "end_y": 30.0,
-        "xt": 0.02, "outcome": "success", "minute": 12, "player_name": "B",
+        "xt": 0.02, "vaep_value": 0.0312, "chipped": False, "outcome": "success", "minute": 12, "player_name": "B",
         "sequence_id": "70_away_002",
     }], s)
     assert prog[0]["s"] == 1 and prog[0]["minute"] == 12 and prog[0]["player"] == "B"
+    assert prog[0]["vaep"] == 0.031 and prog[0]["chipped"] is False
 
     defence = _defence([{
         "event_type": "Ball recovery", "x": 30.0, "y": 20.0, "outcome": "success",
         "minute": 3, "player_name": "C", "sequence_id": "70_home_001",
     }], 35.0, s)
     assert defence["actions"][0]["s"] is None
+
+
+def test_totals_ship_attempts_only_where_a_row_has_them():
+    row = {c: 0.5 for t in MATCH_TOTALS for c in (t.column, t.attempts) if c}
+    home = {**row, "crosses_into_box_completed": 3, "crosses_into_box": 12, "xt_for": 1.2345}
+    away = {**row, "crosses_into_box_completed": 0, "crosses_into_box": 7}
+    totals = {t["key"]: t for t in _totals({1: home, 2: away}, 1, 2)}
+    assert totals["crosses_into_box"] == {
+        "key": "crosses_into_box", "home": 3, "away": 0, "home_of": 12, "away_of": 7}
+    assert totals["xt_created"]["home"] == 1.23
+    assert "home_of" not in totals["possession_pct"]
 
 
 # ── tie_rivals: which action an opponent's event explains ─────────────────────

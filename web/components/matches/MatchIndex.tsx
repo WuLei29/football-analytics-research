@@ -5,7 +5,7 @@
  * is supplied, 2 Nov 2026), the matchday, date and venue (slate), the
  * opponent as the row title, a result disc with the table's letter (G good, E fair-fill
  * with an ink letter, P bad) and the score, a pair of round-capped xG strokes
- * (for in team blue over against in rival red, one scale for the whole list,
+ * (for in green over against in red, one scale for the whole list,
  * never under 2.0) with the two values and the net in good / bad, then a
  * small pitch of Espanyol's shots and the drawn arrow. Hover and keyboard
  * focus step the row to panel-deep, turn the title blue and slide the arrow
@@ -16,7 +16,8 @@
  *        file's `shots[]` (§7.1), joined by the page at build time.
  *
  * The handoff's row was a mono line of chips; this keeps its fields and the
- * form strip's encodings (result colours, the xG pair) and redraws it as a
+ * form strip's encodings (result colours, the xG pair: green and red, never
+ * blue beside red, Barça's colours) and redraws it as a
  * Pizarra index row. The xG pair lies flat here because a row is wide and
  * short; in the form strip it stands up because a cell is narrow and tall.
  * On a phone the shot pitch is dropped and the xG line moves under the title.
@@ -56,7 +57,7 @@ function XgPair({ m, scale }: { m: OverviewMatch; scale: number }) {
   return (
     <span className="flex items-center gap-3" aria-hidden="true">
       <svg viewBox={`0 0 ${W} 14`} width={W} height="14" className="shrink-0">
-        <line x1="2" y1="4" x2={x(m.xg_for)} y2="4" stroke="var(--color-team)" strokeWidth="4" strokeLinecap="round" />
+        <line x1="2" y1="4" x2={x(m.xg_for)} y2="4" stroke="var(--color-good)" strokeWidth="4" strokeLinecap="round" />
         <line x1="2" y1="10" x2={x(m.xg_against)} y2="10" stroke="var(--color-rival)" strokeWidth="4" strokeLinecap="round" />
       </svg>
       <span className="text-[14px] whitespace-nowrap text-slate tabular-nums">

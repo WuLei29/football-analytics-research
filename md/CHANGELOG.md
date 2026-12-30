@@ -10,6 +10,43 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 29 Dec 2026 — Partidos: two new totals, the rival's view, progression by VAEP
+
+The author's review of the match list and screen 02 (WEB_REVIEW_VF P2 to P5).
+Export and site only; gold and the season totals are unchanged. Match, squad,
+player and plays files re-exported in one run, both seasons (55 matches).
+
+- **Totals**: "% Posesión", "%" on both shares, xT to 2 decimals. Two rows gold
+  has no column for (`db.MATCH_OPEN_PLAY_SQL`, WEB_DATA §7.2), each with its
+  definition on the page: **VAEP en juego abierto** (passes, crosses, carries and
+  take-ons that are not a restart; no shots; mean 1.30 per team-match, 0.26 to
+  2.89) and **Centros al área** (open-play crosses that enter the box from
+  outside, completed / attempted; mean 2.3 of 10.0). The second replaces
+  "Centros completados", which counted corners and free kicks.
+- **Why that VAEP**, over 1,198 team-matches: every non-shot action is negative
+  in 9% of them and mixes in fouls Opta logs twice; the set used never is.
+  Also dropping whole set-piece plays gives almost the same order (r = 0.98).
+- **Touches in the rival's box** ("Toques en área rival", gold's
+  `touches_in_box`, mean 24.7), which makes the rows 20 and fills both columns.
+- **xT surface, open play only** (30 Dec): it counted corners, so the corner
+  zones came out darkest. Mean per team-match 1.44 → 1.17. The "xT generado"
+  total and momentum still count everything.
+- **Rival view**: a switch on the pass network, the passing flows and the xT surface
+  (`match/SideSwitch`, `rival` in the match file), same queries, own attacking
+  frame, the rival's colour, one scale for both sides.
+- **Network names**: the known name when Opta has one, as in the chains (Gavi,
+  Pedri, Urko González de Zárate), not the legal surnames.
+- **Progression map**: open play only, top 30 by VAEP. Chipped passes (Q155)
+  curved: 386 of the 1,650 arrows. Straight ones are "Resto de pases", not
+  "rasos": of our 5,705 open-play progressive passes without Q155, 1,489 are
+  launches (Q157) and 657 headers, which never carry it.
+- **Colours**: xG for in green and against in red in the match-list strokes and
+  the landing's xG stroke (whose line now changes colour at zero).
+- **Checked**: totals, networks, flows, xT and the 30 arrows of the 55 files recomputed from
+  raw qualifiers outside the export: 0 differences.
+
+---
+
 ## 29 Dec 2026 — Temporada: a match filter, places instead of percentiles, a new trend chart
 
 The author's review of screen 01 (WEB_REVIEW_VF T2 to T6). Overview files and

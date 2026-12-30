@@ -484,20 +484,23 @@ SEQUENCE_MIN_EVENTS = 3     # sequences.json filter (GOLD_LAYER.md §4.1.9)
 
 
 # ---------------------------------------------------------------------------
-# Match file: the 14 stat rows of screen 02 block 3 (§7.2)
+# Match file: the 20 stat rows of screen 02 block 3 (§7.2)
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class MatchTotal:
     key: str                # what the site translates and renders
-    column: str             # column on gold.team_match_stats
+    column: str             # column on gold.team_match_stats, or of
+                            # db.MATCH_OPEN_PLAY_SQL (the two gold lacks)
     scale: str = "raw"      # "pct" for the 0-1 shares gold stores
     decimals: int = 1
+    attempts: str | None = None  # ships `home_of` / `away_of`: "3/12"
 
 
 # Order is the design's, top to bottom, plus four rows added on 14 Sep 2026
-# (pass completion, crosses completed, duels won, recoveries), each slotted
-# next to the row it qualifies. Keys differ from their column where the row is
+# (pass completion, crosses, duels won, recoveries), each slotted next to the
+# row it qualifies, and the open-play VAEP and the touches in the box on
+# 29 Dec 2026, when the crosses became those into the box. Keys differ from their column where the row is
 # labelled from the reader's side of the match, not the table's: `xg` is
 # xg_for, `xt_created` is xt_for, `corners` is corners_for, `recoveries` is
 # ball_recoveries, and `pass_completion_pct` is the 0-1 pass_completion_rate.
@@ -510,8 +513,11 @@ MATCH_TOTALS: list[MatchTotal] = [
     MatchTotal("passes_completed",    "passes_completed",      decimals=0),
     MatchTotal("pass_completion_pct", "pass_completion_rate", scale="pct"),
     MatchTotal("final_third_entries", "final_third_entries",   decimals=0),
-    MatchTotal("crosses_completed",   "crosses_completed",     decimals=0),
-    MatchTotal("xt_created",          "xt_for",                decimals=3),
+    MatchTotal("touches_in_box",      "touches_in_box",        decimals=0),
+    MatchTotal("crosses_into_box",    "crosses_into_box_completed", decimals=0,
+               attempts="crosses_into_box"),
+    MatchTotal("xt_created",          "xt_for",                decimals=2),
+    MatchTotal("vaep_open_play",      "vaep_open_play",        decimals=2),
     MatchTotal("yellow_cards",        "yellow_cards",          decimals=0),
     MatchTotal("red_cards",           "red_cards",             decimals=0),
     MatchTotal("fouls_committed",     "fouls_committed",       decimals=0),
