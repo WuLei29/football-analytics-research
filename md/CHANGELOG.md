@@ -22,6 +22,7 @@ The author's review (WEB_REVIEW_VF TR1, B1, B2; DATA_LAB §9.9). Export of `lab`
   one note for the rest. Goals stay as totals. xG per 100 and penalties never have a zone.
 - **4.3**: corner habits against La Liga. Labels for own corners only: short, in-swing, out-swing,
   to the six-yard box. Espanyol 2026/27: 20.6% / 27.9% / 42.6% / 19.1% of 68.
+- **Tipo de jugada icons** in 1.13 and 2.5 (`lab/PlayTypeIcon`), beside the name, from 360 px.
 - **No block numbers** beside the titles, no A to E before the sections of Posesión.
 - **Phones**: every table of the lab folds into blocks (`lab/StatTable`), 1.7 becomes a list, and
   the chapter bar keeps the open chapter in sight. No sideways scroll at 390 or 320 px.

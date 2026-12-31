@@ -44,6 +44,7 @@ import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
 import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Pitch } from "@/components/viz/Pitch";
+import { PlayTypeIcon } from "./PlayTypeIcon";
 
 import { ClubStrip, DetailContext, DetailNote, ZoneBar, ZoneChip, ZoneMeter, ZoneText } from "./Zones";
 
@@ -1718,7 +1719,9 @@ const TYPE_GROUPS = [["En juego abierto", OPEN_TYPES], ["A balón parado", SET_P
  * Blocks 1.13 and 2.5: shots and xG by tipo de jugada, open play first
  * (31 Dec 2026), each group with its sum. `zones` puts each type's shots
  * against the league; `plays` adds how many plays of that type a match has;
- * `onPick` makes the type's name a link to its shots on the map.
+ * `onPick` makes the type's name a link to its shots on the map. Each type has
+ * its drawing beside the name (`PlayTypeIcon`), from 360px: narrower, two
+ * samples do not fit with it.
  */
 export function PlayTypeTable({ a, b, plays, zones = false, onPick }: {
   a: TypeSums;
@@ -1782,11 +1785,11 @@ export function PlayTypeTable({ a, b, plays, zones = false, onPick }: {
             {lines(types, group, null)}
             {types.map((type) => (
               <Fragment key={type}>
-                {lines([type], onPick ? (
+                {lines([type], <span className="flex items-start gap-2 sm:gap-2.5"><PlayTypeIcon type={type} className="hidden text-slate min-[360px]:block" />{onPick ? (
                   <button type="button" onClick={() => onPick(type)} aria-label={`${sequenceKind(type)}: ver sus tiros en el mapa`} className="text-left font-medium text-team hover:underline">
-                    {sequenceKind(type)} <span aria-hidden="true">↓</span>
+                    {sequenceKind(type)}<span aria-hidden="true" className="hidden min-[360px]:inline">{"\u00a0↓"}</span>
                   </button>
-                ) : sequenceKind(type), type)}
+                ) : sequenceKind(type)}</span>, type)}
               </Fragment>
             ))}
           </tbody>
