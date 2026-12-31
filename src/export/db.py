@@ -1790,6 +1790,19 @@ SELECT play_id, match_id, team_id, opponent_team_id, play_type, shot_count,
 FROM gold.plays WHERE competition_season_id = %(cs_id)s
 """
 
+# Every corner of the season, both clubs of each match: the pass that takes it
+# (Q6; the first one of its play) with Opta's swing tag, Q223 in / Q224 out.
+LAB_CORNERS_SQL = f"""
+SELECT DISTINCT ON (p.play_id)
+       p.play_id, p.match_id, p.team_id, p.shot_count, e.y, e.end_x, e.end_y,
+       COALESCE({_has(223)}, FALSE) AS swing_in, COALESCE({_has(224)}, FALSE) AS swing_out
+FROM gold.plays p
+JOIN gold.sequences s USING (play_id)
+JOIN silver.events e ON e.sequence_id = s.sequence_id
+WHERE p.competition_season_id = %(cs_id)s AND p.play_type = 'corner' AND {_has(6)}
+ORDER BY p.play_id, e.json_index, e.event_id
+"""
+
 # The play each shot belongs to, for its tipo de jugada.
 LAB_SEQUENCE_PLAY_SQL = """
 SELECT s.sequence_id, p.play_type
@@ -1825,6 +1838,7 @@ def fetch_lab_frames(conn, cs_id: int) -> dict[str, Any]:
         "sequences": _frame(conn, LAB_SEQUENCES_SQL, params),
         "segments": _frame(conn, LAB_SEGMENTS_SQL, params),
         "plays": _frame(conn, LAB_PLAYS_SQL, params),
+        "corners": _frame(conn, LAB_CORNERS_SQL, params),
         "sequence_play": _frame(conn, LAB_SEQUENCE_PLAY_SQL, params),
         "team_matches": _frame(conn, LAB_TEAM_MATCHES_SQL, params),
         "states": _frame(conn, LAB_GAME_STATES_SQL, params),

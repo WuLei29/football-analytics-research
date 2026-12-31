@@ -10,6 +10,24 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 31 Dec 2026 — Laboratorio, stage 3: Transición and Balón parado
+
+The author's review (WEB_REVIEW_VF TR1, B1, B2; DATA_LAB §9.9). Export of `lab`: one field added
+(`t.corners`), none changed. It closes the Laboratorio's `equipo` and `comparar`.
+
+- **3.5**: opens with a sentence with the sample's figures; the cost of every 100 losses is the main
+  one. Costs carry a style label in blue, only "Peligro abierto" a verdict: paying more goes with
+  winning more (r with points +0.89 in 2025/26, +0.71 without Barcelona and Real Madrid).
+- **4.2**: per match, for and against in two tables, zones only where the figure tells clubs apart,
+  one note for the rest. Goals stay as totals. xG per 100 and penalties never have a zone.
+- **4.3**: corner habits against La Liga. Labels for own corners only: short, in-swing, out-swing,
+  to the six-yard box. Espanyol 2026/27: 20.6% / 27.9% / 42.6% / 19.1% of 68.
+- **No block numbers** beside the titles, no A to E before the sections of Posesión.
+- **Phones**: every table of the lab folds into blocks (`lab/StatTable`), 1.7 becomes a list, and
+  the chapter bar keeps the open chapter in sight. No sideways scroll at 390 or 320 px.
+- Checked: corner habits, 4.2 and 3.5 for five samples with SQL written apart, and the 535 corners
+  of the Espanyol's matches against the blocks' own count: 0 different.
+
 ## 31 Dec 2026 — Laboratorio, stage 2: Resumen and Posesión
 
 The author's review (WEB_REVIEW_VF R1, R2, R5 to R7, L1 to L10; DATA_LAB §9.8). Export of

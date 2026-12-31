@@ -18,7 +18,7 @@
  * Every state is also named in text: never colour alone.
  */
 
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { Pitch } from "@/components/viz/Pitch";
 import { dec, pct, signed } from "@/lib/format";
@@ -31,6 +31,7 @@ import { projectRect, zoneRect, ZONE_IDS } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
 import { A_COLOR, B_COLOR, SampleDot, STATE_FILL, useLab } from "./LabParts";
+import { StatTable } from "./StatTable";
 
 /** Under this many minutes a state is not read at all; under the second it is flagged (DATA_LAB §2.2). */
 export const STATE_HIDE_MIN = 30;
@@ -360,56 +361,47 @@ export function ShotsByState({ a, b }: { a: Totals; b?: Totals | null }) {
   };
   const max = Math.max(...PLAY_TYPES.flatMap((_, i) => STATES.flatMap((s) => [share(league, s, i) ?? 0, ...samples.map(({ t }) => share(t, s, i) ?? 0)])));
   const w = (v: number) => `${(100 * v) / max}%`;
+  const heading = (s: StateKey) => (
+    <span className="block font-normal">
+      {samples.map(({ key, t }) => (
+        <span key={key} className="flex items-center gap-1.5">
+          {b && <SampleDot which={key} />}
+          <StateDot s={s} />
+          <span className="font-semibold text-ink">{STATE_LABEL[s]}</span>
+          <span className="text-slate">{dec(sum(t.st[s].playShots), 0)} tiros</span>
+        </span>
+      ))}
+    </span>
+  );
   return (
-    <div className="relative overflow-x-auto rounded-row bg-white p-4">
-      <table className="w-full min-w-[640px] table-fixed text-[14px]">
-        <thead>
-          <tr className="align-bottom text-[13px]">
-            <th className="w-[11.5rem] pb-3 text-left font-medium text-slate">% de los tiros de cada marcador</th>
-            {ORDER.map((s) => (
-              <th key={s} className="pb-3 pl-5 text-left font-normal">
-                {samples.map(({ key, t }) => (
-                  <span key={key} className="flex items-center gap-1.5">
-                    {b && <SampleDot which={key} />}
-                    <StateDot s={s} />
-                    <span className="font-semibold text-ink">{STATE_LABEL[s]}</span>
-                    <span className="text-slate">{dec(sum(t.st[s].playShots), 0)} tiros</span>
-                  </span>
-                ))}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {PLAY_TYPES.map((p, i) => (
-            <tr key={p} className="border-t border-chalk">
-              <th className="py-1.5 text-left font-normal text-ink">{sequenceKind(p)}</th>
-              {ORDER.map((s) => {
-                const lg = share(league, s, i) ?? 0;
-                return (
-                  <td key={s} className="py-1.5 pl-5">
-                    <div className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2">
-                      <span className="relative flex flex-col gap-[3px] py-[3px]" aria-hidden="true">
-                        {samples.map(({ key, t, color }) => (
-                          <span key={key} className={`block rounded-pill ${b ? "h-1.5" : "h-2.5"}`} style={{ width: w(share(t, s, i) ?? 0), background: color }} />
-                        ))}
-                        <span className="absolute inset-y-0 w-[2px] bg-ink" style={{ left: w(lg) }} />
-                      </span>
-                      <span className="flex flex-col text-right text-[13px] leading-tight">
-                        {samples.map(({ key, t, color }) => {
-                          const v = share(t, s, i);
-                          return <span key={key} style={{ color: b ? color : "var(--color-ink)" }}>{b && <span className="sr-only">Muestra {key} </span>}{v === null ? "—" : pct(v, 0)}</span>;
-                        })}
-                        <span className="sr-only">, liga {pct(lg, 0)}</span>
-                      </span>
-                    </div>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="rounded-row bg-white p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] md:hidden">{ORDER.map((s) => <Fragment key={s}>{heading(s)}</Fragment>)}</div>
+      <StatTable label="Porcentaje de los tiros de cada marcador, por tipo de jugada" first="% de los tiros de cada marcador"
+        grid="md:grid-cols-[11.5rem_repeat(3,minmax(0,1fr))]"
+        columns={ORDER.map((s) => ({ key: s, label: heading(s), short: STATE_LABEL[s] }))}
+        rows={PLAY_TYPES.map((p, i) => ({
+          key: p, name: sequenceKind(p),
+          lines: [{ key: "all", cells: ORDER.map((s) => {
+            const lg = share(league, s, i) ?? 0;
+            return (
+              <span key={s} className="grid items-center gap-x-2 md:grid-cols-[minmax(0,1fr)_2.75rem]">
+                <span className="relative flex flex-col gap-[3px] py-[3px]" aria-hidden="true">
+                  {samples.map(({ key, t, color }) => (
+                    <span key={key} className={`block rounded-pill ${b ? "h-1.5" : "h-2.5"}`} style={{ width: w(share(t, s, i) ?? 0), background: color }} />
+                  ))}
+                  <span className="absolute inset-y-0 w-[2px] bg-ink" style={{ left: w(lg) }} />
+                </span>
+                <span className="flex gap-1.5 text-[12px] leading-tight whitespace-nowrap md:flex-col md:text-[13px] md:gap-0 md:text-right">
+                  {samples.map(({ key, t, color }) => {
+                    const v = share(t, s, i);
+                    return <span key={key} style={{ color: b ? color : "var(--color-ink)" }}>{b && <span className="sr-only">Muestra {key} </span>}{v === null ? "—" : pct(v, 0)}</span>;
+                  })}
+                  <span className="sr-only">, liga {pct(lg, 0)}</span>
+                </span>
+              </span>
+            );
+          }) }],
+        }))} />
       <p className="mt-3 text-[12px] text-slate">Raya negra: La Liga con ese mismo marcador.</p>
     </div>
   );
@@ -491,31 +483,22 @@ export function DefenceByState({ a, b }: { a: Totals; b?: Totals | null }) {
         </div>
       ))}
       <p className="text-[12px] text-slate">Color: % de esas acciones en cada zona, con la misma escala en todos los campos. Recuadro: su propia área. Ataca hacia la derecha; la banda derecha queda abajo.</p>
-      <div className="relative overflow-x-auto rounded-row bg-white p-4">
-        <table className="w-full min-w-[520px] text-[14px]">
-          <thead className="text-slate">
-            <tr>
-              <th className="pb-2 text-left font-medium">Acción</th>
-              {ORDER.map((s) => <th key={s} className="pb-2 text-right font-medium"><span className="inline-flex items-center gap-1.5"><StateDot s={s} />{STATE_LABEL[s]}</span></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {DEFENCE_ROWS.map((r) => (
-              <tr key={r.label} className="border-t border-chalk">
-                <th className="py-2 text-left font-normal text-ink">{r.label}</th>
-                {ORDER.map((s) => (
-                  <td key={s} className="py-2 text-right whitespace-nowrap">
-                    {samples.map(({ key, t, color }) => {
-                      const x = r.get(t.st[s]);
-                      return <span key={key} className="ml-2 font-medium" style={{ color: b ? color : t.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : "var(--color-ink)" }}>{b && <span className="sr-only">Muestra {key} </span>}{x === null ? "—" : dec(x, 1)}</span>;
-                    })}
-                    <span className="ml-2 text-[12px] text-slate">liga {dec(r.get(league.st[s]) ?? 0, 1)}</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="rounded-row bg-white p-4 sm:p-5">
+        <StatTable label="Acciones defensivas según el marcador" first="Acción" align="right"
+          grid="md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
+          columns={ORDER.map((s) => ({ key: s, label: <span className="inline-flex items-center gap-1.5"><StateDot s={s} />{STATE_LABEL[s]}</span>, short: STATE_LABEL[s] }))}
+          rows={DEFENCE_ROWS.map((r) => ({
+            key: r.label, name: r.label,
+            lines: [{ key: "all", cells: ORDER.map((s) => (
+              <span key={s} className="flex flex-wrap items-baseline gap-x-2 md:justify-end">
+                {samples.map(({ key, t, color }) => {
+                  const x = r.get(t.st[s]);
+                  return <span key={key} className="font-medium" style={{ color: b ? color : t.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : "var(--color-ink)" }}>{b && <span className="sr-only">Muestra {key} </span>}{x === null ? "—" : dec(x, 1)}</span>;
+                })}
+                <span className="text-[12px] text-slate">liga {dec(r.get(league.st[s]) ?? 0, 1)}</span>
+              </span>
+            )) }],
+          }))} />
       </div>
     </div>
   );

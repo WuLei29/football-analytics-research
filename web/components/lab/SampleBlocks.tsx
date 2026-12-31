@@ -41,6 +41,7 @@ import { PitchLines } from "@/components/viz/Pitch";
 
 import { A_COLOR, B_COLOR, SampleDot, useLab } from "./LabParts";
 import { Pills, PlayCard, PlayList, useChain, type PlayRef } from "./PlayParts";
+import { StatTable } from "./StatTable";
 
 type Which = "A" | "B";
 const inkOf = (w: Which) => (w === "A" ? A_COLOR : B_COLOR);
@@ -386,10 +387,18 @@ function finishers(matches: LabMatch[]): Finisher[] {
   return [...out.values()].sort((x, y) => y.xg - x.xg || y.shots - x.shots || y.duels - x.duels || x.id - y.id);
 }
 
+const FINISHER_COLUMNS = [
+  { key: "shots", label: "Tiros" }, { key: "head", label: "De cabeza", short: "Cabeza" }, { key: "xg", label: "xG" },
+  { key: "goals", label: "Goles" }, { key: "air", label: "Aéreos" },
+];
+
 export function Finishers({ a, b }: { a: LabMatch[]; b?: LabMatch[] }) {
   const samples = useMemo(() => [finishers(a), ...(b ? [finishers(b)] : [])], [a, b]);
   const max = Math.max(...samples.flat().map((p) => p.xg), 0.01);
-  const row = (cells: ReactNode[]) => cells.map((c, i) => <td key={i} className="py-2 pl-3 text-right whitespace-nowrap">{c}</td>);
+  const cells = (p: Omit<Finisher, "id" | "name">): ReactNode[] => [
+    num(p.shots), num(p.headers), <span key="x" className="font-semibold">{dec(p.xg, 2)}</span>, num(p.goals),
+    p.duels ? <span key="d" className="whitespace-nowrap">{num(p.won)} <span className="text-slate">de {num(p.duels)}</span></span> : "—",
+  ];
   return (
     <div className="flex flex-col gap-3">
       <div className={b ? "grid gap-5 lg:grid-cols-2" : ""}>
@@ -398,37 +407,30 @@ export function Finishers({ a, b }: { a: LabMatch[]; b?: LabMatch[] }) {
           const rest = all.length - FINISHER_ROWS;
           const total = (get: (p: Finisher) => number) => all.reduce((s, p) => s + get(p), 0);
           return (
-            <div key={w} className="overflow-x-auto rounded-row bg-white p-4">
+            <div key={w} className="min-w-0 rounded-row bg-white p-4">
               {b && <div className="mb-2"><SampleTitle which={w} /></div>}
               {all.length === 0 ? <p className="text-[14px] text-slate">Nadie ha rematado una jugada a balón parado en estos partidos.</p> : (
-                <table className="w-full min-w-[430px] text-[14px]">
-                  <thead className="text-[13px] text-slate">
-                    <tr>
-                      <th scope="col" className="pb-2 text-left font-medium">Rematador</th>
-                      {["Tiros", "De cabeza", "xG", "Goles", "Aéreos"].map((h) => <th key={h} scope="col" className="pb-2 pl-3 text-right font-medium">{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {all.slice(0, FINISHER_ROWS).map((p) => (
-                      <tr key={p.id} className="border-t border-chalk">
-                        <th scope="row" className="py-2 text-left font-medium text-ink">
+                <StatTable label={`Quién remata${b ? `, muestra ${w}` : ""}`} first="Rematador" align="right"
+                  grid="md:grid-cols-[minmax(0,1.6fr)_2.4rem_4.4rem_2.6rem_2.8rem_4.2rem]"
+                  columns={FINISHER_COLUMNS}
+                  rows={[
+                    ...all.slice(0, FINISHER_ROWS).map((p) => ({
+                      key: String(p.id),
+                      name: (
+                        <>
                           {p.name}
                           <span className="mt-1 block h-1.5 w-full rounded-pill bg-chalk" aria-hidden="true">
                             <span className="block h-full rounded-pill" style={{ width: `${(100 * p.xg) / max}%`, background: inkOf(w) }} />
                           </span>
-                        </th>
-                        {row([num(p.shots), num(p.headers), <span key="x" className="font-semibold">{dec(p.xg, 2)}</span>, num(p.goals),
-                          p.duels ? <>{num(p.won)} <span className="text-slate">de {num(p.duels)}</span></> : "—"])}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t border-chalk text-slate">
-                      <th scope="row" className="py-2 text-left font-normal">Todo el equipo{rest > 0 ? ` (${rest} más)` : ""}</th>
-                      {row([num(total((p) => p.shots)), num(total((p) => p.headers)), dec(total((p) => p.xg), 2), num(total((p) => p.goals)), `${num(total((p) => p.won))} de ${num(total((p) => p.duels))}`])}
-                    </tr>
-                  </tfoot>
-                </table>
+                        </>
+                      ),
+                      lines: [{ key: w, cells: cells(p) }],
+                    })),
+                    {
+                      key: "team", muted: true, name: `Todo el equipo${rest > 0 ? ` (${rest} más)` : ""}`,
+                      lines: [{ key: w, cells: cells({ shots: total((p) => p.shots), headers: total((p) => p.headers), xg: total((p) => p.xg), goals: total((p) => p.goals), won: total((p) => p.won), duels: total((p) => p.duels) }) }],
+                    },
+                  ]} />
               )}
             </div>
           );

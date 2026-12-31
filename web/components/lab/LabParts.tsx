@@ -96,7 +96,8 @@ export function useReading(m: LabMetric, which: "A" | "B" = "A"): Reading | null
 
 /**
  * A titled panel. `detail` adds "Ver detalle", which turns the bars inside
- * (`ZoneMeter`) into the league's clubs, one dot each.
+ * (`ZoneMeter`) into the league's clubs, one dot each. `id` is the block's
+ * number in DATA_LAB: the anchor of the section, never printed.
  */
 export function Block({ id, title, dek, children, className = "", spot = false, detail = false }: { id: string; title: string; dek?: string; children: ReactNode; className?: string; spot?: boolean; detail?: boolean }) {
   const [wanted, setOpen] = useState(false);
@@ -110,9 +111,6 @@ export function Block({ id, title, dek, children, className = "", spot = false, 
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 id={`blk-${id}`} className="text-[18px] font-semibold text-ink">{title}</h3>
-            <span className="rounded-pill bg-panel-deep px-2 py-0.5 text-[12px] text-slate">
-              {id}
-            </span>
           </div>
           {offered && (
             <button type="button" aria-expanded={open} aria-label={`${open ? "Ocultar" : "Ver"} detalle: ${title}`} onClick={() => setOpen(!open)}
@@ -418,7 +416,7 @@ export function Stacked({ title, partsA, partsB, ratesA, ratesB, rateLabel = "",
         </>
       ) : (
         <>
-          <div className="flex items-center gap-2"><SampleDot which="A" /><Bar parts={partsA} color={A_COLOR} /></div>
+          <div className="flex items-center gap-2">{!single && <SampleDot which="A" />}<Bar parts={partsA} color={A_COLOR} /></div>
           {partsB && <div className="flex items-center gap-2"><SampleDot which="B" /><Bar parts={partsB} color={B_COLOR} /></div>}
         </>
       )}
@@ -1317,7 +1315,7 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
     <div className="flex flex-col gap-3" onMouseLeave={() => {
       if (!(document.activeElement instanceof SVGPathElement && refs.current.includes(document.activeElement))) setFocus(null);
     }}>
-      <svg viewBox={`0 0 ${W} ${TOP + H + 4}`} className="h-auto w-full min-w-[600px]" role="group"
+      <svg viewBox={`0 0 ${W} ${TOP + H + 4}`} className="h-auto w-full" role="group"
         aria-label={`Fases del juego, de cada 100 posesiones. ${summary}. Recorre las conexiones con las flechas.`}>
         {FLOW_COLUMNS.map((name, c) => (
           <text key={name} x={colX(c)} y="13" fontSize="13" fontWeight="600" fill="var(--color-slate)">{name}</text>
@@ -1379,6 +1377,42 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
 }
 
 /**
+ * The same flow for a phone (31 Dec 2026), where four columns do not fit: per
+ * third, how many of every 100 possessions settle or go fast, and in words
+ * where they go next.
+ */
+function FlowSteps({ flow, color }: { flow: PhaseFlow; color: string }) {
+  const { nodes, links, n } = flowGraph(flow);
+  const per100 = (v: number) => Math.round((100 * v) / (n || 1));
+  const of = (id: string) => nodes.find((d) => d.id === id)!;
+  const next = (d: FlowNode) => links.filter((l) => l.from === d.id)
+    .map((l) => ({ name: d.col < 2 && of(l.to).kind === "end" ? "se acaba ahí" : of(l.to).label.toLowerCase(), v: per100(l.v) }))
+    .map((x) => `${x.name} ${x.v}`).join(" · ");
+  return (
+    <ol className="flex flex-col gap-4 md:hidden">
+      {FLOW_COLUMNS.map((name, c) => {
+        const here = nodes.filter((d) => (c < 3 ? d.col === c && (d.kind === "est" || d.kind === "fast") : d.kind === "shot"));
+        return (
+          <li key={name} className="flex flex-col gap-2.5">
+            {c < 3 && <h4 className="text-[13px] font-semibold text-slate">{name}</h4>}
+            {here.map((d) => (
+              <div key={d.id} className="flex flex-col gap-1 text-[14px]">
+                <p className="flex items-baseline justify-between gap-3"><span className="font-medium text-ink">{c < 3 ? d.label : "Acaban en tiro"}</span><span className="font-semibold text-ink">{per100(d.v)}</span></p>
+                <span aria-hidden="true" className="block h-1.5 rounded-pill bg-chalk">
+                  <span className="block h-full rounded-pill" style={{ width: `${per100(d.v)}%`, background: d.kind === "fast" ? `color-mix(in srgb, ${color} 42%, white)` : color }} />
+                </span>
+                {c < 2 && <p className="text-[13px] text-slate">Después: {next(d)}</p>}
+                {c === 2 && <p className="text-[13px] text-slate">Acaba en {next(d)}</p>}
+              </div>
+            ))}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
  * Block 1.7. The fases del juego as a flow: of every 100 open-play
  * possessions (3+ actions), how many settle or go fast in each third, where
  * they end, and how many end in a shot. In a comparison, A above B, each
@@ -1387,8 +1421,9 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
  */
 export function PhaseSankey({ a, b }: { a: PhaseFlow; b?: PhaseFlow }) {
   const chart = (flow: PhaseFlow, color: string) => (
-    <div className="overflow-x-auto rounded-row bg-white px-3 py-4 sm:px-5">
-      <FlowChart flow={flow} color={color} />
+    <div className="rounded-row bg-white p-4 sm:px-5">
+      <div className="hidden md:block"><FlowChart flow={flow} color={color} /></div>
+      <FlowSteps flow={flow} color={color} />
     </div>
   );
   return (

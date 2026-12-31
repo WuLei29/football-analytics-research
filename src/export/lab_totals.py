@@ -26,6 +26,9 @@ PLAY_TYPES = ["penalty", "direct_free_kick", "corner", "free_kick", "throw_in", 
 PHASE_GRID = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attacking", "fast_attacking"]
 # Set-piece rows, in the order the lab's table prints them.
 SET_PIECES = ["corner", "free_kick", "direct_free_kick", "throw_in", "penalty"]
+# Block 4.3: what is counted of the corners, in the order of `corners[0]` (taken) and
+# `corners[1]` (faced). Mirrored by CORNER_COUNTS in web/lib/lab/data.ts.
+CORNER_COUNTS = ["n", "short", "in", "out", "six", "near", "left", "shot"]
 STATES = ["w", "d", "l"]
 
 SHOTS = ["Goal", "Attempt Saved", "Miss", "Post"]
@@ -58,7 +61,7 @@ RANK_KEYS = [
     "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
     "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
     "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
-    "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "spSecondXg",
+    "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "corners", "spSecondXg",
     "zDef", "st.w.min", "st.d.min", "st.l.min", "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
     "ptsGainedLosing", "leadMinutes", "leadSpells",
 ]
@@ -249,6 +252,7 @@ def season_bag(f: dict[str, pd.DataFrame]) -> Bag:
     _phases(bag, seq, f["segments"], own, flip)
     _entries(bag, own, flip)
     _shots(bag, ev, f["sequence_play"], f["plays"], flip)
+    _corners(bag, f["corners"], flip)
     _defence(bag, tm, ev, f["centre_backs"])
     _transitions(bag, seq, own, ev, opponent)
     _by_state(bag, ev, seq, own, f["states"], f["sequence_play"], flip)
@@ -490,6 +494,33 @@ def _shots(bag: Bag, ev: pd.DataFrame, sequence_play: pd.DataFrame, plays: pd.Da
     bag.put("sp", out)
     second = p[p["play_type"] != "penalty"]
     bag.count("spSecondXg", second, weight=second["second_play_xg"].fillna(0))
+
+
+def corner_marks(c: pd.DataFrame) -> pd.DataFrame:
+    """One true / false per corner and CORNER_COUNTS. The zones are those of
+    `cornerZoneOf` in web/lib/lab/data.ts, on the end point as published (one
+    decimal), so the sums and the page's own corner list never disagree."""
+    left = c["y"] > 34          # the taker's view: low y is the right flank
+    end_x, end_y = c["end_x"].astype(float).round(1), c["end_y"].astype(float).round(1)
+    across = end_y.where(~left, 68 - end_y)     # metres from the corner's own touchline
+    out = 105 - end_x                           # metres from the goal line
+    short = across < 13.84
+    goal_area = (across >= 24.84) & (across <= 43.16)
+    return pd.DataFrame({
+        "n": True, "short": short,
+        "in": c["swing_in"] & ~short, "out": c["swing_out"] & ~c["swing_in"] & ~short,
+        "six": goal_area & (out <= 5.5),
+        "near": goal_area & (across < 34) & (out <= 11),
+        "left": left, "shot": c["shot_count"] > 0,
+    }, index=c.index)[CORNER_COUNTS]
+
+
+def _corners(bag: Bag, corners: pd.DataFrame, flip) -> None:
+    out = np.zeros((len(bag.index), 2, len(CORNER_COUNTS)), dtype=int)
+    marks = corner_marks(corners).to_numpy(dtype=int)
+    for side, frame in enumerate([corners, flip(corners)]):
+        np.add.at(out, (bag.rows(frame), side), marks)
+    bag.put("corners", out)
 
 
 def _recovered(ev: pd.DataFrame) -> pd.DataFrame:

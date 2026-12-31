@@ -134,6 +134,16 @@ export function fromNearFrame(side: CornerSide, u: number, d: number): { x: numb
   return { x: 105 - d, y: side === "left" ? 68 - u : u };
 }
 
+/**
+ * What `Totals.corners` counts, for every club: all, short, in-swing, out-swing,
+ * ended in the six-yard box, ended in the near half of the goal area out to the
+ * penalty spot (`six_near` + `spot_near`), taken from the left, ended in a shot.
+ * Mirrors CORNER_COUNTS in src/export/lab_totals.py, whose `corner_marks` reads
+ * the zones as `cornerZoneOf` does.
+ */
+export const CORNER_COUNTS = ["n", "short", "in", "out", "six", "near", "left", "shot"] as const;
+export type CornerCount = (typeof CORNER_COUNTS)[number];
+
 /** Seconds bins shared by the regain-to-shot and to-the-box histograms. */
 export const SEC_EDGES = [0, 5, 10, 15, 20, 30, 45];
 /** Pass-length bins, 5 m each; the last is 35 m and over (capped at 50). */

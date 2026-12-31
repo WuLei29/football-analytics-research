@@ -224,6 +224,8 @@ def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.Dat
         "possession by scoreline": (sum(d[f"st.{s}.possSec"].sum() for s in "wdl"),
                                     tm["possession_duration_sec"].sum()),
         "xG for = xG against": (d["xg"].sum(), d["xga"].sum()),
+        "corners with a delivery = corner plays": (d["corners"][:, 0, 0].sum(),
+                                                   (frames["plays"]["play_type"] == "corner").sum()),
     }
     for name, (got, want) in pairs.items():
         gap = abs(float(got) - float(want))
@@ -231,6 +233,19 @@ def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.Dat
             raise ValueError(f"lab {season.slug}: {name}: {float(got):.2f} against {float(want):.2f}")
         if gap > 0.5:
             log.warning("lab %s: %s: %.2f against %.2f", season.slug, name, got, want)
+
+
+def _check_corners(match_id: int, pieces: list[dict[str, Any]], sums: Any) -> None:
+    """The corners listed one by one are the ones block 4.3's shares count."""
+    for side, own in enumerate([True, False]):
+        rows = [p for p in pieces if p["type"] == "corner" and p["f"] == own]
+        listed = {
+            "n": len(rows), "left": sum(p["side"] == "left" for p in rows),
+            "shot": sum(p["shots"] > 0 for p in rows),
+        }
+        counted = dict(zip(lab_totals.CORNER_COUNTS, sums[side]))
+        if any(counted[k] != v for k, v in listed.items()):
+            raise ValueError(f"lab: match {match_id} lists the corners {listed}, sums {counted}")
 
 
 def league_rows(tm: pd.DataFrame, clubs: list[dict[str, Any]]) -> dict[str, list[int]]:
@@ -303,6 +318,7 @@ def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetim
                 taken, counted = shots.get(m["match_id"], []), bag.data["playTypeShots"][row_of[key]].sum()
                 if len(taken) != counted:
                     raise ValueError(f"lab: match {m['match_id']} lists {len(taken)} shots, sums {counted}")
+                _check_corners(m["match_id"], pieces.get(m["match_id"], []), bag.data["corners"][row_of[key]])
                 matches.append({
                     "match_id": m["match_id"], "matchday": int(m["matchday"]),
                     "date": m["match_date"].isoformat(), "is_home": m["is_home"],

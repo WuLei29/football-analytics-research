@@ -231,7 +231,11 @@ sweeper actions, `gk_long_ball_pct`.
   of the corner plays / corners: the whole play until the opponent has the
   ball, its segunda jugada included. Shots and goals the same way. The
   delivery curves on the site are drawn from start, end and swing, not
-  tracked.
+  tracked. **Habits** (block 4.3, DATA_LAB §9.9): shares of all the club's
+  corners, short included: *en corto*, *cerrados*, *abiertos*, *al área
+  pequeña* (labelled against La Liga, own corners only); *al primer palo*
+  (near half of the goal area, out to the penalty spot), *desde la
+  izquierda*, *acaban en tiro* (no label). Habits, never good or bad.
 - **xG of a play**: totals use Σ xG (`gold.plays.xg`, reconciles with team
   xG); the value of ONE play is 1 − Π(1 − xG) (`gold.plays.xg_play`), since a
   rebound exists only because the first shot missed. "Plays ending in a shot"
@@ -263,7 +267,7 @@ sweeper actions, `gk_long_ball_pct`.
 | **VAEP by tipo de jugada** | VAEP per 100 plays of a type, shots left out, against the league mean of that same type. Per play, not per pass. | Lab block 0.8, DATA_LAB §8.6 |
 | **VAEP in open play** (match totals) | *VAEP en juego abierto*: Σ `vaep_value` of passes, crosses, carries and take-ons (SPADL 0, 1, 7, 21, the lab's "play" set) that are not a restart. No shots, no defending. What follows a corner counts. Mean 1.30 per team-match, never negative in our 55. `src/export/db.py` `MATCH_OPEN_PLAY_SQL` | WEB_DATA §7.2 |
 | **Danger against La Liga** (player page) | *Más peligro que el X %*: percent rank of `peak_p_score` among every La Liga possession of 3+ actions of that season. *Muy peligrosa* = in the top 10% (6.8% peak danger or more in 2026/27). Forwards nearly always beat centre-backs: compare within a position. `src/export/db.py` `DANGER_RANK_SQL` | WEB_DATA §9.y |
-| **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). | `src/export/vaep.py`, WEB_DATA §10b |
+| **Cost of a loss** | Minus the VAEP of a failed open-play pass, cross, take-on or touch: chance given up (offensive part) + danger opened (defensive part). Excludes `Dispossessed` (no SPADL type). Shown per 100 losses. **A higher cost is not worse**: it goes with winning (+0.89 with points in 2025/26), because losses near the rival's box cut more. Only danger opened reads as good or bad (DATA_LAB §9.9). | `src/export/vaep.py`, WEB_DATA §10b |
 
 ## 7. Normalisation and percentiles
 

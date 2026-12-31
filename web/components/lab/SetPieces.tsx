@@ -5,6 +5,12 @@
  * parado chapter (md/DATA_LAB.md §4.4, §8.4; author's request of 16 Dec 2026).
  *
  * Renders:
+ *   `SetPieceTypes` (4.2) — taken, shots and xG a match of each type, for and
+ *     against, each with its zone where it tells clubs apart (DATA_LAB §9.9);
+ *     goals as a total, and xG per 100.
+ *   `CornerHabits` (4.3, on top) — how the corners are taken against La Liga:
+ *     four style traits with their label, then three plain shares beside the
+ *     league's mean; the rivals' corners are all plain.
  *   `CornerDeliveries` (4.3) — the sample's corners, one column per side
  *     (from the left on the left, from the right on the right). Each column:
  *     the short corners in one line, then an in-swing and an out-swing
@@ -47,12 +53,15 @@ import {
   CORNER_ZONE_RECT, CORNER_ZONES, cornerSummary, fromNearFrame, matchContext, SP_TYPES,
   type CornerSide, type CornerSideSummary, type CornerZone, type LabMatch, type SpCell, type SpPlay, type SpType, type Swing,
 } from "@/lib/lab/data";
-import { CORNER_SIDE_LABEL, CORNER_ZONE_LABEL, SP_LABEL, SWING_LABEL } from "@/lib/lab/metrics";
+import { CORNER_HABITS, CORNER_SIDE_LABEL, CORNER_ZONE_LABEL, isNoisy, METRIC, SP_LABEL, SWING_LABEL } from "@/lib/lab/metrics";
 import { project, projectRect } from "@/lib/viz/pitch";
 
 import { Pitch, PitchLines } from "@/components/viz/Pitch";
 
+import { fmt, Rows, SampleDot, useLab, useReading } from "./LabParts";
 import { Pills, PlayCard, PlayList, useChain, type PlayRef } from "./PlayParts";
+import { StatTable } from "./StatTable";
+import { ZoneText } from "./Zones";
 
 /** The box and a little beyond it, in the vertical pitch's units (goal at the top): the zone maps reach 30 m, the deliveries 25. */
 const BOX_VIEWBOX = "-1.5 -3 71 33.5";
@@ -109,7 +118,108 @@ const perCorner = (c: SpCell) => (c.n ? c.xg / c.n : null);
 const shotsWord = (n: number) => `${num(n)} ${n === 1 ? "tiro" : "tiros"}`;
 const goalsWord = (n: number) => `${num(n)} ${n === 1 ? "gol" : "goles"}`;
 
+// ─── 4.2: by type of set piece ──────────────────────────────────────────────
+
+/** A figure with its zone under it; bare when what separates the clubs is mostly luck, or with too few matches. */
+function CellFigure({ metric, which }: { metric: string; which: "A" | "B" }) {
+  const { compare, A, B, smallA, smallB } = useLab();
+  const small = which === "A" ? smallA : smallB;
+  const m = METRIC[metric];
+  const r = useReading(m, which);
+  return (
+    <>
+      <span className="flex items-center gap-1.5 font-medium">{compare && <SampleDot which={which} />}{fmt(m.unit, m.get(which === "A" ? A : B!))}</span>
+      {!isNoisy(m) && !small && <span className="block leading-tight"><ZoneText r={r} which={which} className="max-md:text-[12px]" /></span>}
+    </>
+  );
+}
+
+const SP_COLUMNS = [
+  { key: "taken", label: "Lanzamientos", short: "Lanza" }, { key: "shots", label: "Tiros" }, { key: "xg", label: "xG" },
+  { key: "goals", label: "Goles (total)", short: "Goles (total)" }, { key: "per", label: "xG cada 100", short: "xG cada 100" },
+];
+
+export function SetPieceTypes() {
+  const { A, B, smallA, smallB } = useLab();
+  const few = B ? [smallA && "A", smallB && "B"].filter(Boolean).join(" y ") : smallA ? "Espanyol" : "";
+  const samples = B ? ([["A", A], ["B", B]] as const) : ([["A", A]] as const);
+  return (
+    <div className="flex flex-col gap-4">
+      {([["A favor", false], ["En contra", true]] as const).map(([title, against]) => (
+        <section key={title} className="rounded-row bg-white p-4 sm:p-5">
+          <h4 className={`mb-3 text-[16px] font-semibold ${against ? "text-rival-ink" : "text-team"}`}>{title}</h4>
+          <StatTable label={`Jugadas a balón parado, ${title.toLowerCase()}`} first="Tipo" columns={SP_COLUMNS}
+            grid="md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))_minmax(0,0.8fr)_minmax(0,0.8fr)]"
+            rows={SP_TYPES.map((type, i) => {
+              const keys = against
+                ? [`sp_ag_taken_${type}`, `sp_ag_shots_${type}`, `sp_ag_xg_${type}`]
+                : [type === "corner" ? "corners_pm" : `sp_taken_${type}`, `shots_${type}`, `sp_xg_${type}`];
+              return {
+                key: type, name: SP_LABEL[type],
+                lines: samples.map(([which, t]) => {
+                  const [taken, , xg, goals] = t.sp[i].slice(against ? 4 : 0);
+                  return {
+                    key: which, label: B ? `muestra ${which}` : undefined,
+                    cells: [
+                      ...keys.map((k) => <CellFigure key={k} metric={k} which={which} />),
+                      num(goals), <span key="per" className="text-slate">{taken ? dec((100 * xg) / taken, 1) : "—"}</span>,
+                    ],
+                  };
+                }),
+              };
+            })} />
+        </section>
+      ))}
+      <p className="max-w-[110ch] text-[12px] text-slate">
+        {few && <><span className="font-semibold text-ink">{B ? `Muestra ${few}: pocos partidos` : "Pocos partidos"}</span> para comparar con La Liga. </>}
+        {(B ? !(smallA && smallB) : !smallA) && "Las cifras sin etiqueta cambian tanto por azar que no sirven para comparar clubes: pasa con casi todo lo que concede y con el xG de los córners. "}
+        xG, tiros y goles: los de toda la jugada, hasta que el rival se hace con el balón.
+      </p>
+    </div>
+  );
+}
+
 // ─── 4.3: how the corners are taken ─────────────────────────────────────────
+
+/** A share of the corners and, in slate, what La Liga does. */
+function PlainShare({ metric, which }: { metric: string; which: "A" | "B" }) {
+  const { compare, A, B } = useLab();
+  const m = METRIC[metric];
+  const r = useReading(m, which);
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5">
+      {compare && <SampleDot which={which} />}
+      <span className="font-medium text-ink">{fmt(m.unit, m.get(which === "A" ? A : B!))}</span>
+      {r && <span className="text-[13px] text-slate">La Liga, {fmt(m.unit, r.mean)}</span>}
+    </span>
+  );
+}
+
+const LABELLED = 4;
+
+export function CornerHabits({ own }: { own: boolean }) {
+  const { compare } = useLab();
+  const plain = own ? CORNER_HABITS.slice(LABELLED) : CORNER_HABITS;
+  return (
+    <div className="mb-6 flex flex-col gap-4 rounded-row bg-white p-4 sm:p-5">
+      <h4 className="text-[16px] font-semibold text-ink">{own ? "Sus costumbres, frente a La Liga" : "Lo que hacen los rivales"} <span className="font-normal text-slate">(% de los córners)</span></h4>
+      {own && <Rows keys={CORNER_HABITS.slice(0, LABELLED).map(({ key }) => `corner_${key}`)} columns={2} />}
+      <dl className={`grid gap-x-8 gap-y-3 text-[14px] sm:grid-cols-2 lg:grid-cols-3 ${own ? "border-t border-chalk pt-4" : ""}`}>
+        {plain.map(({ key, label }) => (
+          <div key={key} className="flex flex-col gap-0.5">
+            <dt className="text-slate">{label}</dt>
+            <dd className="flex flex-col gap-1">
+              {(compare ? (["A", "B"] as const) : (["A"] as const)).map((w) => <PlainShare key={w} metric={`corner_${own ? "" : "ag_"}${key}`} which={w} />)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="max-w-[110ch] text-[12px] text-slate">
+        Son maneras de lanzar, ni buenas ni malas. Al primer palo: a la mitad de la portería más cercana al banderín, hasta el punto de penalti.{own ? "" : " Cada rival lanza a su manera, así que aquí no hay etiquetas."}
+      </p>
+    </div>
+  );
+}
 
 function Disc({ value, label, filled, color }: { value: string; label: string; filled?: boolean; color: string }) {
   return (

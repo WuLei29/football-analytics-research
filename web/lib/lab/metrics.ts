@@ -16,7 +16,9 @@ import type { LabRankTotals } from "@/lib/data/types";
 import { dec, num, pct } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
 
-import { binMedian, flowNodes, LEN_EDGES, PHASE_GRID, PLAY_TYPES, REGAIN_EDGES, SEC_EDGES, type League, type PlayType, type StateKey } from "./data";
+import {
+  binMedian, CORNER_COUNTS, flowNodes, LEN_EDGES, PHASE_GRID, PLAY_TYPES, REGAIN_EDGES, SEC_EDGES, SP_TYPES, type CornerCount, type League, type PlayType, type StateKey,
+} from "./data";
 import { readAgainst, type Reading } from "./zones";
 
 export type Chapter = "resumen" | "posesion" | "defensa" | "transicion" | "balon" | "marcador";
@@ -40,6 +42,8 @@ export interface LabMetric {
   tally?: (t: LabRankTotals) => { value: string; note: string; short: string } | null;
   /** The matches the figure is over, when not all of the sample's. */
   over?: (t: LabRankTotals) => number;
+  /** One cell of a table or list: never in the summaries (block 0.4, "Lo que mejor hace"). */
+  part?: true;
 }
 
 /**
@@ -70,7 +74,19 @@ const NOISY: Record<string, string> = {
   shots_counter_attack: "son unos 14 tiros por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
   lead_minutes: "un club tiene unas 25 ventajas por temporada, y el minuto de un solo gol cambia mucho la media.",
 };
-export const isNoisy = (m: LabMetric) => m.key in NOISY;
+/**
+ * The cells of blocks 4.2 and 4.3 with no zone, for the same reason: split-half
+ * under 0.3, both seasons together (DATA_LAB §9.9). They print the bare figure;
+ * the block says why once. `corner_near` (0.59) is here by the author's choice.
+ */
+const BARE = new Set([
+  "sp_xg_corner", "sp_xg_direct_free_kick", "sp_taken_penalty", "sp_xg_penalty",
+  "sp_ag_taken_direct_free_kick", "sp_ag_taken_penalty",
+  ...["free_kick", "direct_free_kick", "throw_in", "penalty"].flatMap((t) => [`sp_ag_shots_${t}`, `sp_ag_xg_${t}`]),
+  "corner_left", "corner_near", "corner_shot",
+  ...["short", "in", "out", "six", "left", "near", "shot"].map((k) => `corner_ag_${k}`),
+]);
+export const isNoisy = (m: LabMetric) => m.key in NOISY || BARE.has(m.key);
 /** Why a metric has no zone, to follow "Muy variable: "; null when it has one. */
 export const noisyReason = (m: LabMetric): string | null => NOISY[m.key] ?? null;
 
@@ -91,6 +107,25 @@ const pointsIn = (pts: number, n: number, what: string) => {
   const matches = `${num(n)} ${n === 1 ? "partido" : "partidos"}`;
   return { value: points, note: `en ${matches} ${what}`, short: `${points} en ${matches}` };
 };
+
+export const SP_LABEL: Record<string, string> = {
+  corner: "Córners",
+  free_kick: "Faltas indirectas",
+  direct_free_kick: "Faltas directas",
+  throw_in: "Saques de banda al área",
+  penalty: "Penaltis",
+};
+
+/** Block 4.3. The first four tell clubs apart in their own corners, and only there (DATA_LAB §9.9). */
+export const CORNER_HABITS: readonly { key: CornerCount; label: string; def: string }[] = [
+  { key: "short", label: "En corto", def: "Córners jugados cerca del banderín, sobre todos los córners." },
+  { key: "in", label: "Cerrados", def: "Centros con rosca hacia la portería, sobre todos los córners." },
+  { key: "out", label: "Abiertos", def: "Centros con rosca hacia fuera, sobre todos los córners." },
+  { key: "six", label: "Al área pequeña", def: "Centros que acaban en el área pequeña, sobre todos los córners." },
+  { key: "left", label: "Desde la izquierda", def: "Córners desde la izquierda de quien ataca, sobre todos los córners." },
+  { key: "near", label: "Al primer palo", def: "Centros que acaban en la mitad de la portería más cercana al banderín, hasta el punto de penalti, sobre todos los córners." },
+  { key: "shot", label: "Acaban en tiro", def: "Córners con algún tiro antes de que el rival se haga con el balón, sobre todos los córners." },
+];
 
 export const METRICS: LabMetric[] = [
   // ── Resumen ────────────────────────────────────────────────────────────────
@@ -340,6 +375,27 @@ export const METRICS: LabMetric[] = [
     def: "xG de la segunda jugada de córners, faltas y saques de banda al área: lo que sale después de que el rival toque el balón sin llegar a controlarlo, por partido.",
     get: (t) => per(t.spSecondXg, t) },
 
+  // ── Block 4.2: every type, for and against, per match ──────────────────────
+  // The shots for are `shots_*` above, the corners taken `corners_pm`.
+  ...SP_TYPES.flatMap((type, i): LabMetric[] => {
+    const name = SP_LABEL[type];
+    const row = (key: string, label: string, def: string, unit: Unit, better: "up" | "down", col: number): LabMetric =>
+      ({ key, chapter: "balon", label, def, unit, better, part: true, get: (t) => per(t.sp[i][col], t) });
+    return [
+      ...(type === "corner" ? [] : [row(`sp_taken_${type}`, `${name}: lanzamientos`, "Lanzamientos por partido.", "dec1", "up", 0)]),
+      row(`sp_xg_${type}`, `${name}: xG`, "xG por partido de toda la jugada, hasta que el rival se hace con el balón.", "dec2", "up", 2),
+      row(`sp_ag_taken_${type}`, `${name} en contra: lanzamientos`, "Lanzamientos del rival por partido.", "dec1", "down", 4),
+      row(`sp_ag_shots_${type}`, `${name} en contra: tiros`, "Tiros del rival por partido.", "dec1", "down", 5),
+      row(`sp_ag_xg_${type}`, `${name} en contra: xG`, "xG del rival por partido.", "dec2", "down", 6),
+    ];
+  }),
+
+  // ── Block 4.3: how the corners are taken, over all of them, short ones in ──
+  ...([0, 1] as const).flatMap((side) => CORNER_HABITS.map(({ key, label, def }): LabMetric => ({
+    key: `corner_${side ? "ag_" : ""}${key}`, chapter: "balon", label: side ? `${label}, los del rival` : label, def, unit: "pct", better: null, part: true,
+    get: (t) => share(t.corners[side][CORNER_COUNTS.indexOf(key)], t.corners[side][0]),
+  }))),
+
   // ── Marcador ──────────────────────────────────────────────────────────────
   { key: "time_winning", chapter: "marcador", label: "Minutos ganando", unit: "pct", better: "up",
     def: "Parte del tiempo de juego (por reloj) con el marcador a favor.",
@@ -390,14 +446,6 @@ export const CHAPTERS: { key: Chapter; label: string; question: string }[] = [
 ];
 
 export const STATE_LABEL: Record<StateKey, string> = { w: "Ganando", d: "Empatando", l: "Perdiendo" };
-
-export const SP_LABEL: Record<string, string> = {
-  corner: "Córners",
-  free_kick: "Faltas indirectas",
-  direct_free_kick: "Faltas directas",
-  throw_in: "Saques de banda al área",
-  penalty: "Penaltis",
-};
 
 /** The ten delivery zones of a corner (`CORNER_ZONES`, DATA_LAB §4.4); near / far relative to the taker. */
 export const CORNER_ZONE_LABEL: Record<string, string> = {

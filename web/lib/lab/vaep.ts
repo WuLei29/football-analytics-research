@@ -125,6 +125,13 @@ export const LOSS_FIGURES: Record<LossFigure, (loss: number[], matches: number) 
   risk: ([, , risk], matches) => risk / matches,
 };
 
+/**
+ * Only the danger opened has a better side. The other three grow with how close to
+ * the rival's goal a team loses the ball: over a season the best clubs pay the
+ * most (r = 0.89 between cost per 100 losses and points, DATA_LAB §9.9).
+ */
+const LOSS_BETTER: Record<LossFigure, Direction> = { rate: null, total: null, chance: null, risk: "down" };
+
 export interface PlayRow {
   key: string;
   types: readonly string[];
@@ -162,7 +169,7 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
   const lost = [0, 1, 2].map((i) => picked.reduce((s, { m }) => s + m.loss[i], 0));
   const lossFigure = (key: LossFigure): Valued => {
     const value = LOSS_FIGURES[key](lost, n);
-    return { value, reading: read(`3.5 ${key}`, "down", false, value, (c) => LOSS_FIGURES[key](c.loss, c.matches)) };
+    return { value, reading: read(`3.5 ${key}`, LOSS_BETTER[key], false, value, (c) => LOSS_FIGURES[key](c.loss, c.matches)) };
   };
 
   const own: VaepPlayTypes = {

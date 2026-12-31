@@ -15,7 +15,7 @@
  * draws of the league is always the whole season.
  * Then a sticky strip (the sample in one line + the six chapter tabs), and
  * each chapter as the three bands of md/DATA_LAB.md §2.1: Cuánto (figures),
- * Dónde (pitches), Cómo (breakdowns). Every block carries its DATA_LAB number.
+ * Dónde (pitches), Cómo (breakdowns). A block's `id` is its DATA_LAB number, never printed.
  * Props: `mode`, `team` (slug, for the chain files), `initialChapter`
  *        (optional; the render check of every chapter).
  * Data:  teams/{team}/lab.json (WEB_DATA §10c), fetched after the page
@@ -39,16 +39,16 @@
  */
 
 import Link from "next/link";
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
 import {
   CLUB, COMPARISON_PARAM, comparisonPresets, describeSample, leagueOf, openLab, presetOptions, presetSeasons, REGAIN_EDGES,
-  resolveSample, sampleOf, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
+  resolveSample, sampleOf, seasonLabel, selectionMatches, STATES, sumTotals, withSeasons,
   type Lab, type LabMatch, type League, type PlayType, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/data";
 import {
-  CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, readMetric, SP_LABEL, spread, STATE_LABEL, type Chapter, type LabMetric,
+  CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, readMetric, spread, STATE_LABEL, type Chapter, type LabMetric,
 } from "@/lib/lab/metrics";
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
 import { hasOwnMatchdays, type Against, type Reference } from "@/lib/lab/reference";
@@ -63,7 +63,8 @@ import {
 import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, STATE_HIDE_MIN, StateShift } from "./GameStates";
 import { FinalThirdValue, Takers, ValueByAction, ValueByPlayType, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
 import { CounterCatalogue, Finishers, SampleFlows, SampleShots } from "./SampleBlocks";
-import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
+import { CornerDeliveries, CornerHabits, CornerZones, SetPieceExplorer, SetPieceTypes } from "./SetPieces";
+import { StatTable } from "./StatTable";
 import { StretchTable } from "./StretchTable";
 import { useLabFiles } from "./useLabFiles";
 import { useReference } from "./useReference";
@@ -125,6 +126,12 @@ function Workbench({ mode, team, file, vaep, initialChapter }: { mode: LabMode; 
   const [against, setAgainst] = useState<Against>("season");
   const [chapter, setChapter] = useState<Chapter>(initialChapter);
   const panel = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLElement>(null);
+  // On a phone the six chapters do not fit: keep the open one in sight.
+  useEffect(() => {
+    const [nav, open] = [tabs.current, tabs.current?.querySelector<HTMLElement>("[aria-current]")];
+    if (nav && open) nav.scrollTo({ left: open.offsetLeft - (nav.clientWidth - open.clientWidth) / 2 });
+  }, [chapter]);
 
   const msA = useMemo(() => resolveSample(lab, a), [lab, a]);
   const msB = useMemo(() => (compare ? resolveSample(lab, b) : []), [lab, b, compare]);
@@ -221,9 +228,10 @@ function Workbench({ mode, team, file, vaep, initialChapter }: { mode: LabMode; 
                 Cambiar muestra
               </button>
             </div>
-            <nav aria-label="Capítulos" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+            <nav ref={tabs} aria-label="Capítulos" className="relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
               {CHAPTERS.map((c) => (
-                <button key={c.key} type="button" aria-current={chapter === c.key ? "page" : undefined} onClick={() => setChapter(c.key)}
+                <button key={c.key} type="button" aria-current={chapter === c.key ? "page" : undefined}
+                  onClick={() => setChapter(c.key)}
                   className={`shrink-0 rounded-pill px-3.5 py-1.5 text-[14px] font-semibold whitespace-nowrap transition-colors ${chapter === c.key ? "bg-team text-white" : "bg-panel text-ink hover:bg-panel-deep"}`}>
                   {c.label}
                 </button>
@@ -384,7 +392,7 @@ const lower = (x: string) => x[0].toLowerCase() + x.slice(1);
  */
 function standouts(t: Totals, ref: Reference, chapter: Chapter | null, most: number) {
   const read = METRICS
-    .filter((m) => m.better !== null && !isNoisy(m) && (chapter ? m.chapter === chapter : m.chapter !== "resumen" && m.chapter !== "marcador" && !MINOR.test(m.key)))
+    .filter((m) => m.better !== null && !m.part && !isNoisy(m) && (chapter ? m.chapter === chapter : m.chapter !== "resumen" && m.chapter !== "marcador" && !MINOR.test(m.key)))
     .flatMap((m) => { const r = readMetric(m, t, ref.clubs); return r && r.band !== 0 ? [{ m, r }] : []; });
   const pick = (side: 1 | -1) => {
     const seen = new Set<string>();
@@ -586,7 +594,7 @@ function Resumen({ lab, a, b, msA, msB, onJump }: { lab: Lab; a: SampleSpec; b: 
 function Differences({ onJump }: { onJump: (c: Chapter) => void }) {
   const { A, B, league } = useLab();
   if (!B) return null;
-  const rows = METRICS.filter((m) => m.chapter !== "resumen" && !isNoisy(m))
+  const rows = METRICS.filter((m) => m.chapter !== "resumen" && !m.part && !isNoisy(m))
     .map((m) => {
       const a = m.get(A);
       const b = m.get(B);
@@ -776,7 +784,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         </Block>
       </Band>
 
-      <SubHead title="A · Circulación" dek="Qué tipo de pases da." />
+      <SubHead title="Circulación" dek="Qué tipo de pases da." />
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
         <Block id="1.2" title="Mezcla de pases" dek={B
           ? "Por longitud y por dirección, sobre todos los pases; debajo, el acierto de cada tipo en A y en B."
@@ -791,7 +799,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         </Block>
       </div>
 
-      <SubHead title="B · Dónde" dek="En qué zonas juega el balón." />
+      <SubHead title="Dónde" dek="En qué zonas juega el balón." />
       <Block id="1.4" title="Origen de los pases en juego abierto" dek="Parte de los pases de la muestra que salen de cada una de las 30 zonas, con los totales por tercio y por carril. Filtra por tipo de pase para ver de dónde sale cada uno.">
         <ZoneCompare title="Origen de los pases" a={A.zPass} b={B?.zPass} layers={passLayers} allNoun="los pases" />
       </Block>
@@ -805,7 +813,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         </Block>
       </div>
 
-      <SubHead title="C · Fases del juego y progresión" dek="Cómo pasa por cada tercio (asentada o rápida), dónde se le acaba, y por dónde cruza cada línea." />
+      <SubHead title="Fases del juego y progresión" dek="Cómo pasa por cada tercio (asentada o rápida), dónde se le acaba, y por dónde cruza cada línea." />
       <Block detail id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro.">
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
@@ -865,7 +873,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         <FinalThirdValue />
       </Block>
 
-      <SubHead title="D · Directo o elaborado" dek="Cuánto tarda en llegar y con cuántos pases." />
+      <SubHead title="Directo o elaborado" dek="Cuánto tarda en llegar y con cuántos pases." />
       <div className="grid gap-5 lg:grid-cols-2">
         <Block detail id="1.11" title="Verticalidad">
           <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share"]} />
@@ -877,7 +885,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         </Block>
       </div>
 
-      <SubHead title="E · Cómo llega al tiro" dek="El tipo de jugada: una sola etiqueta por jugada, según cómo empieza y qué hace." />
+      <SubHead title="Cómo llega al tiro" dek="El tipo de jugada: una sola etiqueta por jugada, según cómo empieza y qué hace." />
       <Block id="1.13" title="Tiros y xG por tipo de jugada" dek="Cada tiro cuenta en el tipo de la jugada en la que sale; un rechace o una segunda jugada cuenta con la jugada que continúa. Elige un tipo para ver sus tiros en el mapa.">
         <PlayTypeTable a={{ shots: A.playTypeShots, xg: A.playTypeXg, n: A.matches }} b={B ? { shots: B.playTypeShots, xg: B.playTypeXg, n: B.matches } : null}
           plays={playsPerMatch} zones onPick={showShots} />
@@ -1010,56 +1018,14 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
   const cornerMatches = useB ? msB : msA;
   const cornerInk = cornerWho === "a" ? "var(--color-rival)" : useB ? B_COLOR : A_COLOR;
   const pill = (on: boolean) => `rounded-pill px-3 py-1.5 text-[13px] font-semibold ${on ? "bg-team text-white" : "bg-panel text-team hover:bg-panel-deep"}`;
-  const table = (t: Totals, label: ReactNode) => (
-    <div className="overflow-x-auto">
-      <p className="mb-2 flex items-center gap-2 text-[14px] font-medium">{label}</p>
-      <table className="w-full min-w-[620px] text-[14px]">
-        <thead className="text-slate">
-          <tr>
-            <th className="pb-1 text-left font-medium" />
-            <th colSpan={5} className="pb-1 text-right font-medium" style={{ color: A_COLOR }}>A favor</th>
-            <th colSpan={5} className="pb-1 text-right font-medium text-rival-ink">En contra</th>
-          </tr>
-          <tr className="text-[12px]">
-            <th className="pb-2 text-left font-medium">Tipo</th>
-            {["Lanz.", "Tiros", "xG", "Goles", "xG/100"].map((h) => <th key={`f${h}`} className="pb-2 text-right font-medium">{h}</th>)}
-            {["Lanz.", "Tiros", "xG", "Goles", "xG/100"].map((h) => <th key={`a${h}`} className="pb-2 text-right font-medium">{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {SP_TYPES.map((type, i) => {
-            const r = t.sp[i];
-            return (
-              <tr key={type} className="border-t border-chalk">
-                <td className="py-2 text-ink">{SP_LABEL[type]}</td>
-                <td className="py-2 text-right">{r[0]}</td>
-                <td className="py-2 text-right">{r[1]}</td>
-                <td className="py-2 text-right">{dec(r[2], 2)}</td>
-                <td className="py-2 text-right font-semibold">{r[3]}</td>
-                <td className="py-2 text-right text-slate">{r[0] ? dec((100 * r[2]) / r[0], 1) : "—"}</td>
-                <td className="py-2 text-right">{r[4]}</td>
-                <td className="py-2 text-right">{r[5]}</td>
-                <td className="py-2 text-right">{dec(r[6], 2)}</td>
-                <td className="py-2 text-right font-semibold">{r[7]}</td>
-                <td className="py-2 text-right text-slate">{r[4] ? dec((100 * r[6]) / r[4], 1) : "—"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
         <Block detail id="4.1" title="El balance" dek="A favor y en contra; penaltis aparte del xG de estrategia.">
           <Figures keys={["sp_xg_pm", "sp_xg_ag_pm", "sp_share", "corners_pm", "xg_per_100_corners", "xg_per_100_corners_ag"]} />
         </Block>
-        <Block id="4.2" title="Por tipo de jugada" dek="El bloque de números: totales de la muestra. xG/100 es el xG por cada 100 lanzamientos.">
-          <div className="flex flex-col gap-6">
-            {table(A, B ? <><SampleDot which="A" /> Muestra A</> : null)}
-            {B && table(B, <><SampleDot which="B" /> Muestra B</>)}
-          </div>
+        <Block id="4.2" title="Por tipo de jugada" dek="Cuántas lanza y qué saca de cada una, a favor y en contra. Los goles son el total de la muestra.">
+          <SetPieceTypes />
         </Block>
       </Band>
       <Band title="Dónde">
@@ -1077,7 +1043,8 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
             </div>
           )}
         </div>
-        <Block id="4.3" title={cornerWho === "f" ? "Córners: cómo se lanzan" : "Córners en contra: cómo nos los lanzan"} dek="Por lado y por rosca: cuántos, adónde va el envío medio y cuánto peligro sale de cada manera de lanzarlos.">
+        <Block detail={cornerWho === "f"} id="4.3" title={cornerWho === "f" ? "Córners: cómo se lanzan" : "Córners en contra: cómo nos los lanzan"} dek="Por lado y por rosca: cuántos, adónde va el envío medio y cuánto peligro sale de cada manera de lanzarlos.">
+          <CornerHabits own={cornerWho === "f"} />
           <CornerDeliveries matches={cornerMatches} f={cornerWho === "f"} color={cornerInk} />
         </Block>
         <Block id="4.6" title={cornerWho === "f" ? "Córners: adónde llegan y cuánto peligro" : "Córners en contra: adónde llegan y cuánto peligro"} dek="Primero dónde acaba el envío; después, cuánto xG genera cada zona por córner enviado allí.">
@@ -1085,12 +1052,10 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
         </Block>
       </Band>
       <Band title="Cómo">
-        <div className={`grid items-start gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
-          <Block detail id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
-          <Block id="4.8" className="min-w-0" title="Quién remata" dek="Los que terminan las jugadas a balón parado, por xG.">
-            <Finishers a={msA} b={B ? msB : undefined} />
-          </Block>
-        </div>
+        <Block detail id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
+        <Block id="4.8" title="Quién remata" dek="Los que terminan las jugadas a balón parado, por xG.">
+          <Finishers a={msA} b={B ? msB : undefined} />
+        </Block>
         <Takers />
         <Block id="4.7" title="Explorador de jugadas a balón parado" dek="Cada córner, falta y saque de banda al área de la muestra, filtrable, con la jugada dibujada.">
           <SetPieceExplorer team={team} matchesA={msA} matchesB={B ? msB : undefined} />
@@ -1157,28 +1122,21 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
           <ShotsByState a={A} b={B} />
         </Block>
         <Block id="5.2" title="Todas las cifras por marcador" dek={`Cada cifra, solo con los minutos jugados en ese marcador. Con menos de ${STATE_HIDE_MIN} minutos la celda queda vacía; con menos de ${STATE_FLOOR_MIN}, en gris: muestra pequeña.`}>
-          <div className="overflow-x-auto rounded-row bg-white p-4">
-            <table className="w-full min-w-[520px] text-[14px]">
-              <thead className="text-slate">
-                <tr>
-                  <th className="pb-2 text-left font-medium" />
-                  {STATES.map((s) => <th key={s} className="pb-2 text-right font-medium">{STATE_LABEL[s]}<span className="block text-[12px] font-normal">{dec(A.st[s].min, 0)} min{B ? ` · ${dec(B.st[s].min, 0)}` : ""}</span></th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {stateRows.map((r) => (
-                  <tr key={r.label} className="border-t border-chalk">
-                    <td className="py-2 text-slate">{r.label}</td>
-                    {STATES.map((s) => (
-                      <td key={s} className="py-2 text-right">
-                        <span style={{ color: A.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : A_COLOR }}>{cell(A, s, r)}</span>
-                        {B && <span className="ml-2 text-slate">{cell(B, s, r)}</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="rounded-row bg-white p-4 sm:p-5">
+            <StatTable label="Todas las cifras por marcador" first="" align="right" grid="md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
+              columns={STATES.map((s) => ({
+                key: s, short: STATE_LABEL[s],
+                label: <>{STATE_LABEL[s]}<span className="block text-[12px] font-normal">{dec(A.st[s].min, 0)} min{B ? ` · ${dec(B.st[s].min, 0)}` : ""}</span></>,
+              }))}
+              rows={stateRows.map((r) => ({
+                key: r.label, name: r.label,
+                lines: [{ key: "A", cells: STATES.map((s) => (
+                  <Fragment key={s}>
+                    <span style={{ color: A.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : A_COLOR }}>{cell(A, s, r)}</span>
+                    {B && <span className="block md:ml-2 md:inline" style={{ color: B.st[s].min < STATE_FLOOR_MIN ? "var(--color-slate)" : B_COLOR }}>{cell(B, s, r)}</span>}
+                  </Fragment>
+                )) }],
+              }))} />
           </div>
         </Block>
         <div className="grid gap-5 lg:grid-cols-2">

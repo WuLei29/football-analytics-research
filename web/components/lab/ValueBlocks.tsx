@@ -34,7 +34,8 @@ import { routes } from "@/lib/routes";
 import { ZONE_IDS, zoneRect } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
-import { A_COLOR, B_COLOR, Block, SampleDot } from "./LabParts";
+import { A_COLOR, B_COLOR, Block, SampleDot, useLab } from "./LabParts";
+import { StatTable } from "./StatTable";
 import { DetailContext, zoneInk, ZoneMeter, ZoneText } from "./Zones";
 
 export const ValueContext = createContext<{ compare: boolean; A: ValueSample | null; B: ValueSample | null } | null>(null);
@@ -48,8 +49,10 @@ function useValue() {
 // ─── shared pieces ──────────────────────────────────────────────────────────
 
 /** A block with its link to the method; hands its body two non-empty samples. */
-function ValueBlock({ id, title, dek, detail = false, children }: {
-  id: string; title: string; dek: string; detail?: boolean;
+function ValueBlock({ id, title, dek, detail = false, lead, children }: {
+  id: string; title: string; dek?: string; detail?: boolean;
+  /** Said before anything else, with the sample's own figures. */
+  lead?: (A: ValueSample, B: ValueSample | null) => ReactNode;
   children: (A: ValueSample, B: ValueSample | null) => ReactNode;
 }) {
   const { compare, A, B } = useValue();
@@ -59,6 +62,7 @@ function ValueBlock({ id, title, dek, detail = false, children }: {
         <p className="text-[14px] text-slate">La muestra no tiene ningún partido con esos filtros.</p>
       ) : (
         <div className="flex flex-col gap-5">
+          {lead?.(A, B)}
           <p className="text-[13px]">
             <Link href={`${routes.methodology()}#vaep`} className="font-semibold text-team hover:underline">Qué es el VAEP</Link>
           </p>
@@ -437,59 +441,95 @@ export function ValueOfDefending() {
   );
 }
 
-function FragmentCells({ cells }: { cells: ReactNode[] }) {
-  return <>{cells.map((c, i) => <td key={i} className="py-2.5 pl-3 text-right">{c}</td>)}</>;
-}
-
 // ─── 3.5: what a loss costs ─────────────────────────────────────────────────
 
 const LOSS_VIEWS = [["all", "Coste total"], ["chance", "Ocasión perdida"], ["risk", "Peligro abierto"]] as const;
 
+/** "Pierde 105 balones por partido. Cada 100 le cuestan 0.82 goles: …" */
+function LossSentence({ s, which }: { s: ValueSample; which: "A" | "B" | null }) {
+  const per100 = (x: number) => dec((100 * x) / (s.loss.count || 1), 2);
+  const strong = (x: string) => <strong className="font-semibold">{x}</strong>;
+  return (
+    <p className="flex items-baseline gap-2 text-[17px] leading-relaxed text-ink">
+      {which && <span className="shrink-0"><SampleDot which={which} /></span>}
+      <span>
+        Pierde {strong(dec(s.loss.count, 0))} balones por partido. Cada 100 le cuestan {strong(`${dec(s.loss.rate.value, 2)} goles`)}: {strong(per100(s.loss.chance.value))} por la ocasión que se corta y {strong(per100(s.loss.risk.value))} por el peligro que abre.
+      </span>
+    </p>
+  );
+}
+
+/** A cost with its bar and its zone, once per sample. */
+function LossFigures({ get, shown, large = false }: {
+  get: (s: ValueSample) => ValueSample["loss"]["rate"];
+  shown: readonly (readonly ["A" | "B" | "", ValueSample])[];
+  large?: boolean;
+}) {
+  return shown.map(([w, s]) => (
+    <span key={w} className="flex flex-col gap-2">
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {w && <SampleDot which={w} />}
+        <span className={`${large ? "text-[44px]" : "text-[26px]"} leading-none font-light text-ink`}>{dec(get(s).value, 2)}</span>
+        <ZoneText r={get(s).reading} which={w || "A"} />
+      </span>
+      <ZoneMeter r={get(s).reading} which={w || "A"} format={(v) => dec(v, 2)} />
+    </span>
+  ));
+}
+
 export function ValueOfLosses() {
   const [view, setView] = useState<(typeof LOSS_VIEWS)[number][0]>("all");
+  const { league } = useLab();
+  /** The two clubs that pay the most: never the two worst teams, which is why the cost has no verdict. */
+  const top = (s: ValueSample) => [...(s.loss.rate.reading?.clubs ?? [])].sort((x, y) => y.v - x.v).slice(0, 2)
+    .map((c) => league.clubs.find((x) => x.abbr === c.abbr)?.name ?? c.abbr);
   return (
     <ValueBlock id="3.5" title="Lo que cuesta cada pérdida" detail
-      dek="No todas las pérdidas son iguales. Perderla arriba cuesta la ocasión que se estaba creando; perderla atrás, el peligro que se abre en contra.">
+      lead={(A, B) => (
+        <div className="flex flex-col gap-2 rounded-row bg-white px-5 py-4">
+          <LossSentence s={A} which={B ? "A" : null} />
+          {B && <LossSentence s={B} which="B" />}
+        </div>
+      )}>
       {(A, B) => {
         const zones = (s: ValueSample) => per10(s, s.zones.loss_chance.map((c, i) =>
           (view === "risk" ? 0 : c) + (view === "chance" ? 0 : s.zones.loss_risk[i])));
-        const rows = [
-          ["Coste de cada 100 pérdidas", (s: ValueSample) => s.loss.rate],
-          ["Coste total", (s: ValueSample) => s.loss.total],
-          ["Ocasión perdida", (s: ValueSample) => s.loss.chance],
-          ["Peligro abierto", (s: ValueSample) => s.loss.risk],
-        ] as const;
         const shown = B ? [["A", A], ["B", B]] as const : [["", A]] as const;
+        const most = top(A);
+        const card = "flex flex-col gap-3 rounded-row bg-white p-4 sm:p-5";
+        const text = "text-[13px] text-slate";
         return (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="flex flex-col gap-1.5 rounded-row bg-white p-4">
-                <span className="text-[13px] text-slate">Pérdidas por partido</span>
-                {shown.map(([w, s]) => (
-                  <span key={w} className="flex items-baseline gap-2">{w && <SampleDot which={w} />}<span className="text-[26px] leading-none font-light text-ink">{dec(s.loss.count, 1)}</span></span>
-                ))}
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <div className={card}>
+                <h4 className="text-[15px] font-semibold text-ink">Coste de cada 100 pérdidas</h4>
+                <LossFigures get={(s) => s.loss.rate} shown={shown} large />
+                <p className={text}>
+                  Depende mucho de dónde la pierde: cerca del área rival, cada pérdida corta más. Por eso pagar poco no es jugar mejor
+                  {most.length === 2 ? <>, y quienes más pagan son {most[0]} y {most[1]}.</> : "."}
+                </p>
               </div>
-              {rows.map(([label, get]) => (
-                <div key={label} className="flex flex-col gap-1.5 rounded-row bg-white p-4">
-                  <span className="text-[13px] text-slate">{label}</span>
-                  {shown.map(([w, s]) => (
-                    <span key={w} className="flex flex-col gap-2">
-                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        {w && <SampleDot which={w} />}
-                        <span className="text-[26px] leading-none font-light text-ink">{dec(get(s).value, 2)}</span>
-                        <ZoneText r={get(s).reading} which={w || "A"} />
-                      </span>
-                      <ZoneMeter r={get(s).reading} which={w || "A"} format={(v) => dec(v, 2)} />
-                    </span>
+              <div className={card}>
+                <h4 className="text-[15px] font-semibold text-ink">Lo que suma en cada partido</h4>
+                <div className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+                  {([
+                    ["Ocasión perdida", "chance", "Lo que estaba creando y se queda a medias."],
+                    ["Peligro abierto", "risk", "Lo que le regala al rival para atacar. Aquí sí: cuanto menos, mejor."],
+                    ["Coste total", "total", "Las dos cosas juntas. Sube si el equipo llega mucho arriba: no quiere decir que la pierda peor."],
+                  ] as const).map(([label, key, what]) => (
+                    <div key={key} className="flex flex-col gap-2">
+                      <h5 className="text-[14px] font-medium text-ink">{label}</h5>
+                      <LossFigures get={(s) => s.loss[key]} shown={shown} />
+                      <p className={text}>{what}</p>
+                    </div>
                   ))}
                 </div>
-              ))}
+              </div>
             </div>
             <Pills label="Qué coste muestra el mapa" value={view} onChange={setView} options={LOSS_VIEWS} />
             <PitchPair a={zones(A)} b={B && zones(B)} places={1} plain title={`${LOSS_VIEWS.find(([k]) => k === view)![1]} por zona cada 10 partidos`} />
-            <p className="text-[12px] text-slate">
-              Pérdida: un pase, centro, regate o control fallado en juego abierto. Los robos en plena conducción no entran, porque el modelo los apunta como mérito del rival.
-              Coste: el VAEP que resta, por partido en las cifras (salvo el de cada 100 pérdidas, que no depende de cuántas haga) y por cada 10 partidos en el mapa, desde donde sale la acción. Cuanto menos, mejor; pero quien más llega arriba suele pagar más. {ZONE_NOTE}
+            <p className="max-w-[110ch] text-[12px] text-slate">
+              El mapa: goles que cuestan las pérdidas de cada zona, cada 10 partidos. {ZONE_NOTE} Pérdida: un pase, centro, regate o control fallado en juego abierto; los robos en plena conducción no entran. El coste se mide con el VAEP, en la escala de los goles.
             </p>
           </>
         );
@@ -504,6 +544,11 @@ const TAKER_FLOOR = 20;
 /** Under this distance from the mean (VAEP per 100 deliveries) there is no verdict. */
 const AVERAGE_BAND = 0.25;
 
+const TAKER_COLUMNS = [
+  { key: "corner", label: "Córners" }, { key: "short", label: "En corto" }, { key: "fk", label: "Faltas al área", short: "Faltas" },
+  { key: "all", label: "Total" }, { key: "over", label: "Sobre la media, cada 100", short: "Sobre la media" },
+];
+
 export function Takers() {
   return (
     <ValueBlock id="4.4" title="Quién lanza mejor"
@@ -512,34 +557,19 @@ export function Takers() {
         <>
           <div className={`grid gap-5 ${B ? "lg:grid-cols-2" : ""}`}>
             {(B ? [["A", A], ["B", B]] as const : [["", A]] as const).map(([w, s]) => (
-              <div key={w} className="overflow-x-auto rounded-row bg-white p-4">
+              <div key={w} className="min-w-0 rounded-row bg-white p-4 sm:p-5">
                 {w && <p className="mb-2 flex items-center gap-2 text-[14px] font-medium"><SampleDot which={w} /> Muestra {w}</p>}
-                <table className="w-full min-w-[460px] text-[14px]">
-                  <thead className="text-[13px] text-slate">
-                    <tr>
-                      <th scope="col" className="pb-2 text-left font-medium">Lanzador</th>
-                      {["Córners", "En corto", "Faltas al área", "Total", "Sobre la media / 100"].map((h) => (
-                        <th key={h} scope="col" className="pb-2 pl-3 text-right font-medium">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.takers.slice(0, 8).map((t) => {
-                      const enough = t.total >= TAKER_FLOOR;
-                      return (
-                        <tr key={t.id} className="border-t border-chalk">
-                          <th scope="row" className="py-2 text-left font-medium text-ink">{t.name}</th>
-                          <FragmentCells cells={[num(t.n.corner), num(t.n.corner_short), num(t.n.free_kick), num(t.total),
-                            enough && Math.abs(t.over) < AVERAGE_BAND
-                              ? <span key="o" className="text-slate">en la media</span>
-                              : enough
-                              ? <span key="o" className="font-semibold" style={{ color: t.over >= 0 ? "var(--color-good)" : "var(--color-bad)" }}>{signed(t.over, 2)}</span>
-                              : <span key="o" className="text-slate">pocos envíos</span>]} />
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <StatTable label={`Quién lanza${w ? `, muestra ${w}` : ""}`} first="Lanzador" align="right" columns={TAKER_COLUMNS}
+                  grid="md:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,0.8fr))_minmax(0,1.2fr)]"
+                  rows={s.takers.slice(0, 8).map((t) => ({
+                    key: String(t.id), name: t.name,
+                    lines: [{ key: w, cells: [
+                      num(t.n.corner), num(t.n.corner_short), num(t.n.free_kick), num(t.total),
+                      t.total < TAKER_FLOOR ? <span key="o" className="text-slate">pocos envíos</span>
+                        : Math.abs(t.over) < AVERAGE_BAND ? <span key="o" className="text-slate">en la media</span>
+                          : <span key="o" className="font-semibold" style={{ color: t.over >= 0 ? "var(--color-good)" : "var(--color-bad)" }}>{signed(t.over, 2)}</span>,
+                    ] }],
+                  }))} />
               </div>
             ))}
           </div>

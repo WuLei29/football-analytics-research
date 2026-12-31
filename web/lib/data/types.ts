@@ -1309,6 +1309,8 @@ export interface LabTotals {
   regainOutcome: { shot: number; entry: number; kept: number; lost: number };
   /** Per `SP_TYPES` (lib/lab/data.ts): [taken, shots, xg, goals, conceded, shots against, xg against, goals against]. */
   sp: number[][];
+  /** The corners taken, then the corners faced: the counts of `CORNER_COUNTS` (lib/lab/data.ts). */
+  corners: number[][];
   spSecondXg: number;
   zPass: number[];
   /** zPass split by length (short, medium, long) and direction (forward, sideways, backward); each set sums to zPass zone by zone. */
@@ -1516,7 +1518,7 @@ export const RANK_KEYS = [
   "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
   "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
   "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
-  "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "spSecondXg",
+  "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "corners", "spSecondXg",
   "zDef", "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
   "ptsGainedLosing", "leadMinutes", "leadSpells",
 ] as const satisfies readonly (keyof LabTotals)[];
