@@ -244,8 +244,10 @@ sweeper actions, `gk_long_ball_pct`.
   the same half. *Direct speed* = metres gained per second in open-play
   possessions (3+ actions) that gain 20 m or more. *xP* = exact scoreline from
   each shot's xG. *Salida rival cortada* = rival build-up that never leaves its
-  own third. Before ranking clubs on a lab metric, check its reliability band
-  in DATA_LAB §9.2: 18 of the 87 are mostly luck over half a season.
+  own third. *Zona* ("Nivel Europa", "Media tabla"…) = distance to the league's mean,
+  adjusted for matches and reliability, **not** a place in the table; "Muy
+  variable" = mostly luck, no zone (`web/lib/lab/zones.ts`, DATA_LAB §9.7). A
+  new lab metric needs `npm run lab:reliability -- 1000 --write`.
 
 ## 6. Model values
 

@@ -1,17 +1,17 @@
 /**
- * reference.ts — who a lab sample is ranked against (md/DATA_LAB.md §9.5).
+ * reference.ts — who a lab sample is compared with (md/DATA_LAB.md §9.7).
  *
- * Two yardsticks, one rule each:
- *   a PLACE ("7.º") compares over the sample's own stretch: the same
- *     matchdays, or the same venue, for every club. Six matches against
- *     another club's season land first or last far too often (measured over
- *     2025/26: a top-3 or bottom-3 place 47% of the time, where 30% is fair);
- *   a CHART draws the clubs, their mean and their range over the whole
- *     season (`leagueOf`), the steadier picture of what each club is.
+ * The mean is that of every club, the Espanyol included. The reader chooses
+ * over which matches (`Against`): the whole season, the default, or the same
+ * matchdays as the sample. The venue is not a choice: a
+ * sample at home is always read against home matches, because playing at home
+ * alone moves half the metrics by a zone (measured, §9.7).
  *
- * Hand-picked matches have no stretch the other clubs can share, so they are
- * ranked against the whole season, as is the whole season itself. Only a
- * shorter stretch or one venue needs the match-by-match files
+ * Hand-picked matches have no matchdays the other clubs can share, so they
+ * are always read against the whole season. The clubs a CHART draws (`leagueOf`)
+ * are always over the whole season.
+ *
+ * Only one venue or the same matchdays need the match-by-match files
  * (`league/{season}/lab-matches.json`, `vaep-matches.json`; WEB_DATA §10c).
  */
 
@@ -23,15 +23,16 @@ import { leagueOf, resolveSample, seasonLabel, selectionMatches, type Lab, type 
 import type { PeerClub } from "./metrics";
 import type { VaepPeer } from "./vaep";
 
+/** The whole season, or the sample's own matchdays. */
+export type Against = "season" | "same";
+
 export interface Stretch {
   /** The seasons to read, oldest first. */
   seasons: string[];
   /** Season -> its matchdays; null = all of them. */
   matchdays: Map<string, Set<number>> | null;
   venue: Venue;
-  /** Beside a place, where space is short: "J12-J17", "en casa"; "" for whole seasons. */
-  label: string;
-  /** Inside a sentence: "en J12-J17", "en casa", "con toda la temporada". */
+  /** After "la media de los clubes en": "toda la temporada". */
   phrase: string;
 }
 
@@ -40,9 +41,6 @@ export interface Reference {
   /** Every club over the stretch, the lab's own included; empty until ready. */
   clubs: PeerClub[];
   vaep: VaepPeer[];
-  /** Clubs in the ranking, the sample in its club's place. */
-  of: number;
-  label: string;
   phrase: string;
 }
 
@@ -62,25 +60,33 @@ function ranges(matchdays: Iterable<number>): string {
   return out.map(([a, b]) => (a === b ? `J${a}` : `J${a}-J${b}`)).join(", ");
 }
 
-const VENUE: Record<Venue, string> = { all: "", home: "en casa", away: "fuera" };
+/** The seasons a sample has matches in and, when it is a run of matchdays, which. */
+function matchdaysOf(lab: Lab, spec: SampleSpec): Map<string, Set<number>> {
+  const out = new Map<string, Set<number>>();
+  for (const m of resolveSample(lab, { ...spec, venue: "all" })) out.set(m.season, (out.get(m.season) ?? new Set()).add(m.md));
+  return out;
+}
 
-/** The stretch of the season a sample covers, before its venue is applied. */
-export function stretchOf(lab: Lab, spec: SampleSpec): Stretch {
-  const everywhere = resolveSample(lab, { ...spec, venue: "all" });
-  const whole = spec.preset === "all" || spec.preset === "custom"
-    || everywhere.length === selectionMatches(lab, spec.seasons).length;
-  if (whole) {
-    const all = spec.seasons.length === 1 ? "con toda la temporada" : "con todas esas temporadas";
-    return { seasons: spec.seasons, matchdays: null, venue: spec.venue, label: VENUE[spec.venue], phrase: VENUE[spec.venue] || all };
+/** Whether "the same matchdays" is another comparison than the whole season. */
+export function hasOwnMatchdays(lab: Lab, spec: SampleSpec): boolean {
+  return spec.preset !== "all" && spec.preset !== "custom"
+    && resolveSample(lab, { ...spec, venue: "all" }).length < selectionMatches(lab, spec.seasons).length;
+}
+
+/** The matches of every club a sample is compared with. */
+export function stretchOf(lab: Lab, spec: SampleSpec, against: Against): Stretch {
+  const played = matchdaysOf(lab, spec);
+  const seasons = played.size ? [...played.keys()] : spec.seasons;
+  const at = spec.venue === "all" ? "" : spec.venue === "home" ? "en casa" : "fuera";
+  if (against === "season" || !hasOwnMatchdays(lab, spec)) {
+    const whole = seasons.length > 1 ? "las dos temporadas completas" : "toda la temporada";
+    const phrase = at ? `los partidos ${at} de ${whole}` : whole;
+    return { seasons, matchdays: null, venue: spec.venue, phrase };
   }
-  const matchdays = new Map<string, Set<number>>();
-  for (const m of everywhere) matchdays.set(m.season, (matchdays.get(m.season) ?? new Set()).add(m.md));
-  const several = matchdays.size > 1;
-  const parts = [...matchdays].map(([slug, mds]) => (several ? `${ranges(mds)} de ${seasonLabel(slug)}` : ranges(mds)));
-  const at = (what: string) => [what, VENUE[spec.venue]].filter(Boolean).join(" ");
+  const days = [...played].map(([slug, mds]) => (seasons.length > 1 ? `${ranges(mds)} de ${seasonLabel(slug)}` : ranges(mds))).join(" y ");
   return {
-    seasons: [...matchdays.keys()], matchdays, venue: spec.venue,
-    label: at(several ? "su tramo" : parts[0] ?? ""), phrase: `en ${at(parts.join(" y "))}`,
+    seasons, matchdays: played, venue: spec.venue,
+    phrase: at ? `los partidos ${at} de las mismas jornadas (${days})` : `las mismas jornadas (${days})`,
   };
 }
 
@@ -129,7 +135,7 @@ export function wholeReference(lab: Lab, vaep: TeamVaep, s: Stretch): Reference 
   const clubs = leagueOf(lab, s.seasons).clubs;
   const value = gather(s, (season) => new Map(vaep.seasons[season].league.map(({ abbr, matches, f, a, loss, types }) => [abbr, { matches, f, a, loss, types }])));
   return {
-    status: "ready", clubs, vaep: value.map(([abbr, t]) => ({ abbr, ...t })), of: clubs.length, label: s.label, phrase: s.phrase,
+    status: "ready", clubs, vaep: value.map(([abbr, t]) => ({ abbr, ...t })), phrase: s.phrase,
   };
 }
 
@@ -147,11 +153,11 @@ export function stretchReference(s: Stretch, files: Record<string, LeagueFiles>)
       types: sumRows(v.types, r) as VaepPlayTypes,
     }));
   }).map(([abbr, t]) => ({ abbr, ...t }));
-  return { status: "ready", clubs, vaep, of: clubs.length, label: s.label, phrase: s.phrase };
+  return { status: "ready", clubs, vaep, phrase: s.phrase };
 }
 
 export const pendingReference = (s: Stretch, status: "loading" | "failed"): Reference =>
-  ({ status, clubs: [], vaep: [], of: 0, label: s.label, phrase: s.phrase });
+  ({ status, clubs: [], vaep: [], phrase: s.phrase });
 
 // ─── the files ──────────────────────────────────────────────────────────────
 

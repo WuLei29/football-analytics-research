@@ -414,7 +414,9 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   **The lab runs on real data (23 Dec 2026)**, at `/{team}/laboratorio` and in
   the nav since 29 Dec 2026 (`equipo`, `comparar`, `secuencias` under it):
   `teams/{team}/lab.json` (WEB_DATA §10c, `--only lab`), definitions and which
-  metrics are reliable enough to rank: `md/DATA_LAB.md` §9.
+  metrics are reliable enough to compare: `md/DATA_LAB.md` §9. Since 30 Dec 2026
+  it shows **table zones, not places** (§9.7): `lib/lab/zones.ts`, and
+  `npm run lab:reliability -- 1000 --write` after adding a metric.
   Brief `web/design_handoff_espanyol_analytics/README-PLAYER.md`. Its percentile
   spine is **settled (15 Oct 2026)**: per-role cards (README-PLAYER §4), roles
   `GK CB RB LB MID AM W ST` (`role_group`, AM = midfielder with ≥ 30% of

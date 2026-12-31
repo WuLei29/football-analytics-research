@@ -10,6 +10,24 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 30 Dec 2026 — Laboratorio, stage 1: table zones, who a sample is compared with
+
+Site only, no export (DATA_LAB §9.7, WEB_REVIEW_VF I1, R3). Not the sequence lab.
+
+- **Zones replace places** in every lab block: label and bar always, the 20 clubs behind
+  "Ver detalle". `lib/lab/zones.ts`, `components/lab/Zones.tsx`. Each metric's reliability and
+  spread are in `lib/lab/reliability.ts`, written by `npm run lab:reliability -- 1000 --write`.
+- **The reader chooses the comparison**: the whole season (default) or the same matchdays.
+  Home is always read against home, away against away.
+- **0.7**: the rival's side says "cuanto menos, mejor". Best and worst are chosen by goals from
+  the mean (0.05 at least, outside "Media tabla"), or "Nada destaca". Sarabia, J12-J17: best,
+  the rival's passes and crosses (0.27 better); worst, failed touches (0.07 worse).
+- **"Muy variable"**, new: carries against (0.26 pooled) and the value of tackles in 2.7 (0.14).
+- **Stricter reliability** for the 15 metrics that only pass thanks to Barcelona and Real Madrid.
+- **`lab.json` and `vaep.json` are fetched apart**: `equipo` and `comparar` go from 1.2 MB of
+  HTML each to 23 KB, and share one download (222 + 37 KB gzipped).
+- Checked: 36 zones (6 metrics, 6 samples) re-derived from silver with separate SQL, 0 different.
+
 ## 30 Dec 2026 — Plantilla: the goal view, per-90 KPIs, carries by length, danger in context
 
 The author's review of screen 03 (WEB_REVIEW_VF J1, J2, J4 to J8). `schema_version` 4

@@ -408,9 +408,9 @@ export function SetPieceExplorer({ team, matchesA, matchesB }: { team: string; m
       <>
         <Pills label="Lado" value={side} onChange={setSide} options={[["all", "Los dos"], ["left", "Izquierda"], ["right", "Derecha"]]} />
         <Pills label="Rosca" value={swing} onChange={setSwing} options={[["all", "Todas"], ["in", SWING_LABEL.in], ["out", SWING_LABEL.out], ["short", "En corto"]]} />
-        <label className="flex items-center gap-2 text-[13px] text-slate">
+        <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-slate">
           Zona
-          <select className={selectCls} value={zone} onChange={(e) => setZone(e.target.value as "all" | CornerZone)}>
+          <select className={`${selectCls} min-w-0`} value={zone} onChange={(e) => setZone(e.target.value as "all" | CornerZone)}>
             <option value="all">Todas</option>
             {CORNER_ZONES.map((z) => <option key={z} value={z}>{CORNER_ZONE_LABEL[z]}</option>)}
           </select>

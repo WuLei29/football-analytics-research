@@ -3,9 +3,9 @@
  *
  * One entry per metric the lab prints: Spanish label, one-line definition, how
  * it is formed from the sums of a sample (`Totals`), and which direction is
- * better. `rank` puts it against the clubs over the sample's own stretch
- * (lib/lab/reference.ts) and `spread` on the scale of the whole season; both
- * through the same `get`.
+ * better. `readMetric` turns a sample's figure into a zone against the clubs it
+ * is compared with (lib/lab/reference.ts, zones.ts); `spread` gives the scale
+ * of the whole season. Both go through the same `get`.
  *
  * DEVIATION: the web rules put every Spanish string in `lib/labels.ts`. The
  * lab's copy lives here, beside the definitions it describes, until the page
@@ -14,9 +14,9 @@
 
 import type { LabRankTotals } from "@/lib/data/types";
 import { dec, num, pct } from "@/lib/format";
-import { rankTier } from "@/lib/rank";
 
-import { binMedian, CLUB, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
+import { binMedian, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
+import { readAgainst, type Reading } from "./zones";
 
 export type Chapter = "resumen" | "posesion" | "defensa" | "transicion" | "balon" | "marcador";
 export type Unit = "dec1" | "dec2" | "sdec2" | "pct" | "sec" | "m" | "ms" | "int";
@@ -40,22 +40,22 @@ export interface LabMetric {
 }
 
 /**
- * Metrics whose place among the clubs is mostly luck, each with the reason the
+ * Metrics where what separates the clubs is mostly luck, each with the reason the
  * reader gets. The rule is a split-half correlation under 0.3, 2025/26 and
  * 2026/27 together; four just over it (leads_kept, pts_dropped_lead,
  * pts_gained_deficit, phase_xg_attacking) stay here by hand, because without
  * Barcelona and Real Madrid they fall well under (md/DATA_LAB.md §9.6;
  * `npm run lab:reliability` measures it again). The figure is printed, but it
- * gets no rank, no verdict colour, and no row in block 0.4.
+ * gets no zone, no verdict colour, and no row in block 0.4.
  */
 const NOISY: Record<string, string> = {
   pts_minus_xp: "mide cuánto se apartan los puntos de las ocasiones, y eso rara vez dura. Explica lo que ha pasado, no lo que vendrá.",
   gd_minus_xgd: "mide cuánto se apartan los goles de las ocasiones, y eso rara vez dura. Explica lo que ha pasado, no lo que vendrá.",
-  phase_xg_attacking: "unas pocas ocasiones claras deciden la cifra. El porcentaje que acaba en tiro es más estable y sí lleva puesto.",
-  high_to_shots: "son unos 13 tiros por club en toda una temporada. Las recuperaciones altas sí llevan puesto.",
+  phase_xg_attacking: "unas pocas ocasiones claras deciden la cifra. El porcentaje que acaba en tiro es más estable y sí tiene zona.",
+  high_to_shots: "son unos 13 tiros por club en toda una temporada. Las recuperaciones altas sí tienen zona.",
   high_trans_pm: "son unas 20 por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
   opp_xg_after_loss: "son unos 5 xG por club en toda una temporada: un par de ocasiones claras cambian el orden.",
-  xg_per_100_corners: "son unos 80 tiros de córner por club y temporada, y pocos son ocasiones claras. Los córners lanzados sí llevan puesto.",
+  xg_per_100_corners: "son unos 80 tiros de córner por club y temporada, y pocos son ocasiones claras. Los córners lanzados sí tienen zona.",
   xg_per_100_corners_ag: "son unos 80 tiros de córner por club y temporada, y pocos son ocasiones claras.",
   sp_second_xg: "son unos 5 xG por club en toda una temporada: un par de ocasiones claras cambian el orden.",
   leads_kept: "un club se pone por delante en unos 21 partidos por temporada, muy pocos para comparar clubes.",
@@ -65,7 +65,7 @@ const NOISY: Record<string, string> = {
   lead_minutes: "un club tiene unas 25 ventajas por temporada, y el minuto de un solo gol cambia mucho la media.",
 };
 export const isNoisy = (m: LabMetric) => m.key in NOISY;
-/** Why a metric has no place, to follow "Sin puesto: "; null when it has one. */
+/** Why a metric has no zone, to follow "Muy variable: "; null when it has one. */
 export const noisyReason = (m: LabMetric): string | null => NOISY[m.key] ?? null;
 
 const per = (v: number, t: LabRankTotals) => (t.matches ? v / t.matches : null);
@@ -382,35 +382,15 @@ export const CHANNEL_LABEL = ["Banda derecha", "Intervalo derecho", "Centro", "I
 
 // ─── against the league ─────────────────────────────────────────────────────
 
-export interface Place {
-  rank: number;
-  /** How many clubs, the Espanyol included. */
-  of: number;
-}
-
-/** A club to be ranked against, over whatever matches were chosen for it. */
+/** A club to be compared with, over whatever matches were chosen for it. */
 export interface PeerClub {
   abbr: string;
   t: LabRankTotals;
 }
 
-/**
- * Where a sample stands among the clubs: 1 = the best, or the highest on a
- * style trait. `clubs` are over the same stretch as the sample
- * (`Reference.clubs`); the club's own row is replaced by the sample. Null for
- * a noisy metric (its place says nothing) and with nobody to rank against.
- */
-export function rank(m: LabMetric, v: number | null, clubs: PeerClub[]): Place | null {
-  if (v === null || isNoisy(m)) return null;
-  const others = clubs.filter((c) => c.abbr !== CLUB).map((c) => m.get(c.t)).filter((x): x is number => x !== null);
-  if (others.length === 0) return null;
-  const ahead = others.filter((x) => (m.better === "down" ? x < v : x > v)).length;
-  return { rank: ahead + 1, of: others.length + 1 };
-}
-
-/** Good, middling or bad: the top 30%, the middle, the bottom 30% (1-6, 7-14, 15-20 of 20). */
-export function tier({ rank: r, of }: Place): "good" | "fair" | "bad" {
-  return rankTier(r, of);
+/** A sample's figure against the clubs it is compared with; null with no figure or no clubs. */
+export function readMetric(m: LabMetric, t: LabRankTotals, clubs: PeerClub[]): Reading | null {
+  return readAgainst({ key: m.key, better: m.better, noisy: isNoisy(m) }, m.get(t), t.matches, clubs.map((c) => ({ abbr: c.abbr, v: m.get(c.t) })));
 }
 
 /** Mean and standard deviation of a metric across the clubs. */

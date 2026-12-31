@@ -51,6 +51,9 @@ export const routes = {
   methodology: () => "/metodologia",
 } as const;
 
+/** What the lab's two work pages fetch: the club's sums and its VAEP (WEB_DATA §10b, §10c). */
+export const labFiles = (team: string) => [`/data/teams/${team}/lab.json`, `/data/teams/${team}/vaep.json`] as const;
+
 /** One entry in the masthead nav. */
 export interface NavItem {
   key: string;

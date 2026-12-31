@@ -8,7 +8,8 @@
  * in total and per action;
  * 2.7 what its defending is worth; 3.5 what each loss costs, split into the
  * chance given up and the danger opened; 4.4 who delivers set pieces better
- * than the league. In a comparison every block puts A beside B.
+ * than the league. In a comparison every block puts A beside B. 0.7, 0.8 and
+ * 2.7 are the same list (`ValueRows`): a bar, the figure and its zone per side.
  * Props: none; the samples come from `ValueContext`.
  * Data:  `teams/{team}/vaep.json` (WEB_DATA §10b) through `lib/lab/vaep.ts`.
  *
@@ -27,12 +28,14 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { Pitch } from "@/components/viz/Pitch";
 import { dec, num, signed } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
-import { DEFEND_GROUPS, PLAY_ROWS, VALUE_GROUPS, type PlayTypeValue, type Ranked, type ValueSample } from "@/lib/lab/vaep";
+import { DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, VALUE_GROUPS, type PlayRow, type ValueSample } from "@/lib/lab/vaep";
+import { zoneLabel, type Reading } from "@/lib/lab/zones";
 import { routes } from "@/lib/routes";
 import { ZONE_IDS, zoneRect } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
-import { A_COLOR, B_COLOR, Block, SampleDot, useLab } from "./LabParts";
+import { A_COLOR, B_COLOR, Block, SampleDot } from "./LabParts";
+import { DetailContext, zoneInk, ZoneMeter, ZoneText } from "./Zones";
 
 export const ValueContext = createContext<{ compare: boolean; A: ValueSample | null; B: ValueSample | null } | null>(null);
 
@@ -45,13 +48,13 @@ function useValue() {
 // ─── shared pieces ──────────────────────────────────────────────────────────
 
 /** A block with its link to the method; hands its body two non-empty samples. */
-function ValueBlock({ id, title, dek, children }: {
-  id: string; title: string; dek: string;
+function ValueBlock({ id, title, dek, detail = false, children }: {
+  id: string; title: string; dek: string; detail?: boolean;
   children: (A: ValueSample, B: ValueSample | null) => ReactNode;
 }) {
   const { compare, A, B } = useValue();
   return (
-    <Block id={id} title={title} dek={dek}>
+    <Block id={id} title={title} dek={dek} detail={detail}>
       {!A || (compare && !B) ? (
         <p className="text-[14px] text-slate">La muestra no tiene ningún partido con esos filtros.</p>
       ) : (
@@ -81,87 +84,110 @@ function Pills<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-type Placed = Pick<Ranked, "rank" | "of">;
-
-function rankInk({ rank, of }: Placed): string {
-  if (rank === null) return "var(--color-slate)";
-  return rank <= 0.3 * of ? "var(--color-good)" : rank > 0.7 * of ? "var(--color-bad)" : "var(--color-fair)";
+interface Side {
+  value: string;
+  r: Reading | null;
+  noisy?: boolean;
+  /** Under the name: how often, or what the figure is made of. */
+  note?: string;
 }
 
-function RankText({ r }: { r: Placed }) {
+interface ValueRow {
+  key: string;
+  name: ReactNode;
+  sides: Side[];
+  strong?: boolean;
+  sub?: boolean;
+}
+
+/**
+ * A row per kind of action or play; per side, its bar, its figure and its
+ * zone. One line on a desktop; under `lg`, or `stacked`, the sides go one
+ * under the other, each with its caption and the bar below.
+ */
+function ValueRows({ label, heads, rows, format, which, stacked = false }: {
+  label: string;
+  /** Over each side on a desktop, beside it on a phone; none when there is only one. */
+  heads: { long: ReactNode; short: ReactNode }[];
+  rows: ValueRow[];
+  format: (v: number) => string;
+  /** The sample of each side, for a missing zone's wording. */
+  which: readonly ("A" | "B")[];
+  stacked?: boolean;
+}) {
+  const detail = useContext(DetailContext);
+  const wide = stacked ? "" : which.length > 1 ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,2fr)] lg:gap-x-8" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-8";
   return (
-    <span className="text-[13px] font-semibold whitespace-nowrap" style={{ color: rankInk(r) }}>
-      {r.rank === null ? "—" : <>{r.rank}.º <span className="font-normal text-slate">de {r.of}</span></>}
-    </span>
+    <div className="rounded-row bg-white p-4 sm:p-5">
+      {heads.length > 0 && !stacked && (
+        <div aria-hidden="true" className={`hidden pb-2 text-[13px] font-medium text-slate lg:grid ${wide}`}>
+          <span />
+          {heads.map((h, i) => <span key={i}>{h.long}</span>)}
+        </div>
+      )}
+      <ul aria-label={label}>
+        {rows.map((row, k) => (
+          <li key={row.key} className={`grid items-center gap-y-2 py-2.5 text-[14px] border-chalk ${k ? "border-t" : heads.length && !stacked ? "lg:border-t" : ""} ${wide}`}>
+            <span className={`min-w-0 text-ink ${row.strong ? "font-semibold" : "font-medium"} ${row.sub ? "pl-4" : ""}`}>
+              {row.name}
+              {which.length === 1 && row.sides[0].note && <span className="block text-[13px] font-normal text-slate">{row.sides[0].note}</span>}
+            </span>
+            {row.sides.map((s, i) => (
+              <span key={i} className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 ${stacked ? "" : "lg:grid-cols-[minmax(0,1fr)_auto_7.8rem]"}`}>
+                <span className={`text-[13px] text-slate ${stacked ? "" : detail ? "lg:invisible" : "lg:hidden"}`}>{heads[i]?.short}</span>
+                <span className={`order-last col-span-3 ${stacked || detail ? "" : "lg:order-none lg:col-span-1"}`}><ZoneMeter r={s.r} format={format} which={which[i]} /></span>
+                <span className="text-right font-medium text-ink">{s.value}</span>
+                <ZoneText r={s.r} noisy={s.noisy} which={which[i]} />
+                {which.length > 1 && s.note && <span className="order-last col-span-3 text-[13px] text-slate">{s.note}</span>}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-/** A signed bar from a shared zero, `max` on either side. */
-function ValueBar({ value, max, color }: { value: number; max: number; color: string }) {
-  const w = (46 * Math.abs(value)) / (max || 1);
-  return (
-    <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="h-2 w-full" aria-hidden="true">
-      <line x1="50" y1="0" x2="50" y2="8" stroke="var(--color-chalk)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      <rect x={value >= 0 ? 50 : 50 - w} y="1" width={w} height="6" fill={color} />
-    </svg>
-  );
-}
+const sampleHead = (which: "A" | "B") => ({
+  long: <span className="flex items-center gap-2"><SampleDot which={which} /> Muestra {which}</span>,
+  short: <SampleDot which={which} />,
+});
+const goals = (v: number) => signed(v, 2);
 
 // ─── 0.7: where the value comes from ────────────────────────────────────────
 
 export function ValueByAction() {
   const [side, setSide] = useState<"f" | "a">("f");
-  const { refA, refB } = useLab();
   return (
-    <ValueBlock id="0.7" title="Cómo genera valor el equipo"
+    <ValueBlock id="0.7" title="Cómo genera valor el equipo" detail
       dek="Cada acción con balón, en la misma unidad: cuánto acerca un gol a favor y cuánto aleja uno en contra. VAEP por partido, según el tipo de acción.">
       {(A, B) => {
         const cells = VALUE_GROUPS.map((g) => {
-          const placed = (s: ValueSample, which: "f" | "a"): Ranked =>
-            (g.noisy?.includes(which) ? { ...s.side(which, g.families), rank: null } : s.side(which, g.families));
-          return { ...g, left: placed(A, B ? side : "f"), right: B ? placed(B, side) : placed(A, "a") };
+          const read = (s: ValueSample, which: "f" | "a") => {
+            const noisy = g.noisy?.includes(which) ?? false;
+            return { ...s.side(which, { key: `0.7 ${g.key} ${which === "f" ? "for" : "against"}`, families: g.families, noisy }), noisy };
+          };
+          return { key: g.key, label: g.label, sides: B ? [read(A, side), read(B, side)] : [read(A, "f"), read(A, "a")] };
         });
-        const max = Math.max(...cells.flatMap((c) => [Math.abs(c.left.value), Math.abs(c.right.value)]));
-        const colors = B
-          ? [A_COLOR, B_COLOR]
-          : [A_COLOR, "var(--color-rival)"];
+        const less = <span className="font-semibold text-ink">cuanto menos, mejor</span>;
         return (
           <>
             {B ? (
-              <Pills label="A favor o en contra" value={side} onChange={setSide} options={[["f", "A favor"], ["a", "En contra"]]} />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Pills label="A favor o en contra" value={side} onChange={setSide} options={[["f", "A favor"], ["a", "En contra"]]} />
+                {side === "a" && <p className="text-[13px] text-slate">Lo que hace el rival: {less}</p>}
+              </div>
             ) : (
-              <Highlights cells={cells} />
+              <>
+                <Highlights cells={cells} />
+                <p className="text-[13px] text-slate lg:hidden">En contra, lo que hace el rival: {less}</p>
+              </>
             )}
-            <div className="overflow-x-auto rounded-row bg-white p-4 sm:p-5">
-              <table className="w-full min-w-[640px] text-[14px]">
-                <caption className="sr-only">VAEP por partido según el tipo de acción</caption>
-                <thead className="text-[13px] text-slate">
-                  <tr>
-                    <th scope="col" className="w-[26%] pb-2 text-left font-medium">Acción</th>
-                    {[0, 1].map((i) => (
-                      <th key={i} scope="col" colSpan={3} className="pb-2 pl-5 text-left font-medium">
-                        {B ? <span className="flex items-center gap-2"><SampleDot which={i ? "B" : "A"} /> Muestra {i ? "B" : "A"}</span>
-                          : i ? "El rival, contra el Espanyol" : "El Espanyol"}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {cells.map((c) => (
-                    <tr key={c.key} className="border-t border-chalk">
-                      <th scope="row" className="py-2.5 text-left font-medium text-ink">{c.label}</th>
-                      {[c.left, c.right].map((v, i) => (
-                        <Cell key={i} v={v} max={max} color={colors[i]} />
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-[12px] text-slate">
-              El VAEP se lee en la escala de los goles: 1 es pasar de no tener opciones a marcar seguro. {B ? `El puesto, entre los clubes de La Liga en el tramo de cada muestra (A, ${refA.phrase}; B, ${refB?.phrase})` : `A la derecha, el puesto entre los clubes de La Liga, ${refA.phrase}`}: 1.º es el que más crea o, en contra, el que menos concede.
-              No están las faltas ni los rebotes: Opta apunta las faltas a los dos equipos y su valor no se puede repartir bien. En los tiros, el xG es mejor medida.
-              Sin puesto, los regates, los tiros y los envíos de córners y faltas en contra: ahí la diferencia entre clubes es casi azar.
+            <ValueRows label="VAEP por partido según el tipo de acción" format={goals} which={B ? ["A", "B"] : ["A", "A"]}
+              heads={B ? [sampleHead("A"), sampleHead("B")] : [{ long: "El Espanyol", short: "A favor" }, { long: <>El rival, contra el Espanyol: {less}</>, short: "En contra" }]}
+              rows={cells.map((c) => ({ key: c.key, name: c.label, sides: c.sides.map((x) => ({ value: goals(x.value), r: x.reading, noisy: x.noisy })) }))} />
+            <p className="max-w-[110ch] text-[12px] text-slate">
+              El VAEP se lee en la escala de los goles: 1 es pasar de no tener opciones a marcar seguro. No están las faltas ni los rebotes: Opta apunta las faltas a los dos equipos y su valor no se puede repartir bien. En los tiros, el xG es mejor medida.
             </p>
           </>
         );
@@ -170,38 +196,38 @@ export function ValueByAction() {
   );
 }
 
-function Cell({ v, max, color }: { v: Ranked; max: number; color: string }) {
-  return (
-    <>
-      <td className="w-[18%] py-2.5 pl-5"><ValueBar value={v.value} max={max} color={color} /></td>
-      <td className="py-2.5 pl-3 text-right font-medium text-ink">{signed(v.value, 2)}</td>
-      <td className="py-2.5 pl-3 text-right"><RankText r={v} /></td>
-    </>
-  );
-}
+/** Goals a match from the league's mean that make a sentence. */
+const NOTABLE = 0.05;
 
-/** The sentence a reader would take away: the best and the worst rank. */
-function Highlights({ cells }: { cells: { key: string; label: string; left: Ranked; right: Ranked }[] }) {
+/**
+ * What a reader would take away: what gives, and what costs, the most goals
+ * against the league's mean. Only outside "Media tabla": inside, it is not news.
+ */
+function Highlights({ cells }: { cells: { key: string; label: string; sides: { reading: Reading | null }[] }[] }) {
   const all = cells
-    // Shots are xG's; "best at failed touches" is not a sentence.
-    .filter((c) => c.key !== "shot" && c.key !== "touch")
-    .flatMap((c) => [
-      { text: c.label, who: "del Espanyol", r: c.left },
-      { text: c.label, who: "del rival, en contra", r: c.right },
-    ])
-    .filter((x) => x.r.rank !== null)
-    .sort((x, y) => x.r.rank! - y.r.rank!);
+    // Shots are xG's.
+    .filter((c) => c.key !== "shot")
+    .flatMap((c) => c.sides.map(({ reading: r }, i) => ({ key: c.key, text: c.label, who: i ? "del rival" : "del Espanyol", r })))
+    .flatMap((x) => (x.r ? [{ ...x, r: x.r, gain: (x.r.better === "down" ? -1 : 1) * (x.r.value - x.r.mean) }] : []));
   if (all.length === 0) return null;
-  const items = [["Lo mejor", all[0]], ["Lo peor", all[all.length - 1]]] as const;
+  const notable = all.filter((x) => x.r.band !== 0 && Math.abs(x.gain) >= NOTABLE).sort((x, y) => y.gain - x.gain);
+  // "Best at failed touches" is not a sentence.
+  const best = notable.find((x) => x.gain > 0 && x.key !== "touch");
+  const last = notable.at(-1);
+  const worst = last && last.gain < 0 ? last : undefined;
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
-      {items.map(([title, x]) => (
-        <div key={title} className="flex items-baseline justify-between gap-3 rounded-row bg-white px-4 py-3">
-          <div>
-            <dt className="text-[13px] text-slate">{title}</dt>
-            <dd className="text-[16px] font-semibold text-ink">{x.text} <span className="font-normal text-slate">{x.who}</span></dd>
-          </div>
-          <RankText r={x.r} />
+      {([["Lo mejor", best], ["Lo peor", worst]] as const).map(([title, x]) => (
+        <div key={title} className="rounded-row bg-white px-4 py-3">
+          <dt className="text-[13px] text-slate">{title}</dt>
+          <dd className="text-[16px] font-semibold text-ink">
+            {x ? <>{x.text} <span className="font-normal text-slate">{x.who}</span></> : <span className="font-normal text-slate">Nada destaca</span>}
+          </dd>
+          {x && (
+            <dd className="mt-0.5 text-[13px] text-slate">
+              <span className="font-semibold" style={{ color: zoneInk(x.r) }}>{zoneLabel(x.r)}</span> · {dec(Math.abs(x.gain), 2)} goles por partido {x.gain > 0 ? "mejor" : "peor"} que la media
+            </dd>
+          )}
         </div>
       ))}
     </dl>
@@ -215,72 +241,43 @@ const PLAY_LABELS: Record<string, string> = { set_piece: "Balón parado al área
 export function ValueByPlayType() {
   const [open, setOpen] = useState(false);
   return (
-    <ValueBlock id="0.8" title="Qué jugadas aprovecha mejor"
-      dek="Cuánto vale de media cada jugada, según cómo ataca. Se compara con lo que La Liga saca de ese mismo tipo de jugada, no con los otros tipos.">
+    <ValueBlock id="0.8" title="Qué jugadas aprovecha mejor" detail
+      dek="Cuánto más, o menos, saca de cada tipo de jugada que un equipo medio de La Liga con ese mismo tipo.">
       {(A, B) => {
         const samples = B ? [A, B] : [A];
-        const row = (key: string, types: readonly string[], steady: boolean, sub = false) => (
-          <tr key={key} className="border-t border-chalk">
-            <th scope="row" className={`py-2.5 text-left font-medium text-ink ${sub ? "pl-5" : ""}`}>
-              {key === "set_piece" ? (
-                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-pill text-left font-semibold text-team hover:underline">
-                  {PLAY_LABELS[key]} <span aria-hidden="true">{open ? "−" : "+"}</span>
-                </button>
-              ) : PLAY_LABELS[key] ?? sequenceKind(key)}
-            </th>
-            {samples.map((s, i) => <FragmentCells key={i} cells={playCells(s.plays(types, steady))} />)}
-          </tr>
-        );
+        const row = (play: PlayRow, sub = false): ValueRow => ({
+          key: play.key,
+          sub,
+          name: play.key === "set_piece" ? (
+            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-pill text-left font-semibold text-team hover:underline">
+              {PLAY_LABELS[play.key]} <span aria-hidden="true">{open ? "−" : "+"}</span>
+            </button>
+          ) : PLAY_LABELS[play.key] ?? sequenceKind(play.key),
+          sides: samples.map((s) => {
+            const { count, value, over } = s.plays(play);
+            return {
+              value: over ? goals(over.value) : "—", r: over, noisy: !play.steady,
+              note: `${dec(count, 1)} por partido${value === null ? "" : ` · VAEP ${signed(value, 1)} cada 100`}`,
+            };
+          }),
+        });
         return (
           <>
-            <div className="overflow-x-auto rounded-row bg-white p-4 sm:p-5">
-              <table className={`w-full text-[14px] ${B ? "min-w-[900px]" : "min-w-[560px]"}`}>
-                <caption className="sr-only">VAEP por cada 100 jugadas según el tipo de jugada, y diferencia con la media de La Liga</caption>
-                <thead className="text-[13px] text-slate">
-                  {B && (
-                    <tr>
-                      <td />
-                      {(["A", "B"] as const).map((w) => (
-                        <th key={w} scope="colgroup" colSpan={4} className="pb-1 pl-3 font-medium">
-                          <span className="flex items-center justify-end gap-2"><SampleDot which={w} /> Muestra {w}</span>
-                        </th>
-                      ))}
-                    </tr>
-                  )}
-                  <tr>
-                    <th scope="col" className="pb-2 text-left font-medium">Tipo de jugada</th>
-                    {samples.flatMap((_, i) => ["Por partido", "VAEP / 100", "Sobre la media", "Puesto"].map((h) => (
-                      <th key={`${i}${h}`} scope="col" className="pb-2 pl-3 text-right font-medium">{h}</th>
-                    )))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {PLAY_ROWS.flatMap((g) => [
-                    row(g.key, g.types, g.steady),
-                    ...(g.key === "set_piece" && open ? g.types.map((t) => row(t, [t], false, true)) : []),
-                  ])}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-[12px] text-slate">
-              VAEP de las acciones del equipo por cada 100 jugadas de ese tipo, sin contar los tiros. En balón parado, la media es la de sus mismos córners, faltas y saques de banda.
-              Sin puesto, los tipos en los que la diferencia entre clubes es casi azar. No están los penaltis ni las faltas directas, que son solo un tiro, ni las jugadas que no llegan arriba.
+            <ValueRows label="VAEP por cada 100 jugadas, frente a la media de La Liga, según el tipo de jugada" format={goals}
+              which={B ? ["A", "B"] : ["A"]} heads={B ? [sampleHead("A"), sampleHead("B")] : []}
+              rows={PLAY_ROWS.flatMap((g) => [
+                row(g),
+                ...(g.key === "set_piece" && open ? g.types.map((t) => row({ key: t, types: [t], steady: false }, true)) : []),
+              ])} />
+            <p className="max-w-[110ch] text-[12px] text-slate">
+              La cifra es el VAEP de cada 100 jugadas de ese tipo, sin contar los tiros, menos lo que saca de ellas la media de La Liga. En balón parado, la media es la de sus mismos córners, faltas y saques de banda.
+              No están los penaltis ni las faltas directas, que son solo un tiro, ni las jugadas que no llegan arriba.
             </p>
           </>
         );
       }}
     </ValueBlock>
   );
-}
-
-/** Colour only where the place means something. */
-function playCells(p: PlayTypeValue): ReactNode[] {
-  return [
-    dec(p.count, 1),
-    p.value === null ? "—" : signed(p.value, 1),
-    p.over === null ? "—" : <span key="o" className="font-semibold" style={{ color: rankInk(p) }}>{signed(p.over, 2)}</span>,
-    <RankText key="r" r={p} />,
-  ];
 }
 
 // ─── the signed zone map ────────────────────────────────────────────────────
@@ -391,36 +388,22 @@ export function ValueZones() {
 
 export function ValueOfDefending() {
   return (
-    <ValueBlock id="2.7" title="Lo que vale defender"
+    <ValueBlock id="2.7" title="Lo que vale defender" detail
       dek="Ni el xG ni el xT dan valor a una entrada o a un despeje. El VAEP sí: cuánto peligro quita cada acción defensiva y qué deja preparado para atacar.">
       {(A, B) => (
         <div className={`grid items-center gap-6 ${B ? "" : "lg:grid-cols-[1fr_1.3fr]"}`}>
-          <div className="overflow-x-auto rounded-row bg-white p-4">
-            <table className="w-full min-w-[360px] text-[14px]">
-              <thead className="text-[13px] text-slate">
-                <tr>
-                  <th scope="col" className="pb-2 text-left font-medium">Acción</th>
-                  {(B ? ["A", "B"] : [""]).map((w) => (
-                    <th key={w} scope="col" colSpan={3} className="pb-2 text-right font-medium">{w && `${w} · `}por partido · VAEP · puesto</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[...DEFEND_GROUPS, { key: "all", label: "Total", families: ["tackle", "interception", "clearance"] as const }].map((g) => (
-                  <tr key={g.key} className={`border-t border-chalk ${g.key === "all" ? "font-semibold" : ""}`}>
-                    <th scope="row" className="py-2.5 text-left font-medium text-ink">{g.label}</th>
-                    {(B ? [A, B] : [A]).map((s, i) => {
-                      const v = s.side("f", g.families);
-                      return (
-                        <FragmentCells key={i} cells={[dec(v.count, 1), signed(v.value, 2), <RankText key="r" r={v} />]} />
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <ValueRows label="VAEP por partido de cada acción defensiva" format={goals} stacked={!B}
+              which={B ? ["A", "B"] : ["A"]} heads={B ? [sampleHead("A"), sampleHead("B")] : []}
+              rows={[...DEFEND_GROUPS, DEFEND_TOTAL].map((g) => ({
+                key: g.key, name: g.label, strong: g.key === "all",
+                sides: (B ? [A, B] : [A]).map((s) => {
+                  const { value, count, reading } = s.side("f", { ...g, key: `2.7 ${g.key}` });
+                  return { value: goals(value), r: reading, noisy: g.noisy, note: `${dec(count, 1)} por partido` };
+                }),
+              }))} />
             <p className="mt-3 text-[12px] text-slate">
-              Solo cuenta lo que se hace con el balón. Cerrar un pase o marcar sin tocarlo no queda en los datos.
+              La cifra es el VAEP por partido. Solo cuenta lo que se hace con el balón. Cerrar un pase o marcar sin tocarlo no queda en los datos.
             </p>
           </div>
           <div>
@@ -445,7 +428,7 @@ const LOSS_VIEWS = [["all", "Coste total"], ["chance", "Ocasión perdida"], ["ri
 export function ValueOfLosses() {
   const [view, setView] = useState<(typeof LOSS_VIEWS)[number][0]>("all");
   return (
-    <ValueBlock id="3.5" title="Lo que cuesta cada pérdida"
+    <ValueBlock id="3.5" title="Lo que cuesta cada pérdida" detail
       dek="No todas las pérdidas son iguales. Perderla arriba cuesta la ocasión que se estaba creando; perderla atrás, el peligro que se abre en contra.">
       {(A, B) => {
         const zones = (s: ValueSample) => per10(s, s.zones.loss_chance.map((c, i) =>
@@ -470,10 +453,13 @@ export function ValueOfLosses() {
                 <div key={label} className="flex flex-col gap-1.5 rounded-row bg-white p-4">
                   <span className="text-[13px] text-slate">{label}</span>
                   {shown.map(([w, s]) => (
-                    <span key={w} className="flex items-baseline gap-2">
-                      {w && <SampleDot which={w} />}
-                      <span className="text-[26px] leading-none font-light text-ink">{dec(get(s).value, 2)}</span>
-                      <RankText r={get(s)} />
+                    <span key={w} className="flex flex-col gap-2">
+                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        {w && <SampleDot which={w} />}
+                        <span className="text-[26px] leading-none font-light text-ink">{dec(get(s).value, 2)}</span>
+                        <ZoneText r={get(s).reading} which={w || "A"} />
+                      </span>
+                      <ZoneMeter r={get(s).reading} which={w || "A"} format={(v) => dec(v, 2)} />
                     </span>
                   ))}
                 </div>
@@ -483,7 +469,7 @@ export function ValueOfLosses() {
             <PitchPair a={zones(A)} b={B && zones(B)} places={1} plain title={`${LOSS_VIEWS.find(([k]) => k === view)![1]} por zona cada 10 partidos`} />
             <p className="text-[12px] text-slate">
               Pérdida: un pase, centro, regate o control fallado en juego abierto. Los robos en plena conducción no entran, porque el modelo los apunta como mérito del rival.
-              Coste: el VAEP que resta, por partido en las cifras (salvo el de cada 100 pérdidas, que no depende de cuántas haga) y por cada 10 partidos en el mapa, desde donde sale la acción. 1.º es el que menos paga; quien más llega arriba suele pagar más. {ZONE_NOTE}
+              Coste: el VAEP que resta, por partido en las cifras (salvo el de cada 100 pérdidas, que no depende de cuántas haga) y por cada 10 partidos en el mapa, desde donde sale la acción. Cuanto menos, mejor; pero quien más llega arriba suele pagar más. {ZONE_NOTE}
             </p>
           </>
         );

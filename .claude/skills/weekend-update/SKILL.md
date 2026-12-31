@@ -205,6 +205,10 @@ for a normal weekend.
 A new coach goes in `LAB_PERIODS` (`src/export/config.py`): the season page's
 filter and the lab read it.
 
+Every few matchdays, after the export: `npm run lab:reliability -- 1000 --write`
+in `web/` (9 s). It refreshes the reliability behind the lab's zones; commit
+`web/lib/lab/reliability.ts` with the data.
+
 Export player, match and plays files in the same run (they share `sequence_id`;
 the full run does it). `league/{season}/plays.bin` changes every time.
 If the `.tmp` rename fails with WinError 5, OneDrive holds the file: wait and

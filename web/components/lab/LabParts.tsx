@@ -4,7 +4,7 @@
  * LabParts — the drawing primitives of the laboratory (md/DATA_LAB.md).
  *
  * Renders: block panels, metric names with their definition on hover or
- * focus, figure cards, percentile / dumbbell rows (with the verdict key),
+ * focus, figure cards, zone / dumbbell rows (labels and bars from Zones.tsx),
  * stacked bars, the lane pitch (one third, its five lanes, a bar per lane),
  * the 30-zone heat pitch (single, pair, difference), scatters (club crests
  * in the team analysis, A/B dots in a comparison), the season path, the
@@ -36,12 +36,15 @@ import { createContext, Fragment, useContext, useEffect, useRef, useState, type 
 import { dec, pct, signed } from "@/lib/format";
 import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
 import { fmt, fmtDelta } from "@/lib/lab/units";
-import { gapSize, isNoisy, METRIC, noisyReason, rank, spread, tier, type LabMetric, type Place } from "@/lib/lab/metrics";
+import { gapSize, isNoisy, METRIC, noisyReason, readMetric, spread, type LabMetric } from "@/lib/lab/metrics";
 import type { Reference } from "@/lib/lab/reference";
+import type { Reading } from "@/lib/lab/zones";
 import { heatOpacity } from "@/lib/viz/scale";
 import { project, projectRect, zoneRect, ZONE_IDS, ZONE_Y_BOUNDARIES } from "@/lib/viz/pitch";
 import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Pitch } from "@/components/viz/Pitch";
+
+import { ClubStrip, DetailContext, DetailNote, ZoneBar, ZoneChip, ZoneMeter, ZoneText } from "./Zones";
 
 // ─── context ────────────────────────────────────────────────────────────────
 
@@ -49,7 +52,7 @@ export interface LabCtx {
   compare: boolean;
   /** The clubs of the seasons in play, whole seasons: every mean, range and mark drawn on a chart. */
   league: League;
-  /** The clubs over each sample's own stretch: every place. */
+  /** The clubs each sample is compared with: every zone. */
   refA: Reference;
   refB: Reference | null;
   A: Totals;
@@ -74,10 +77,6 @@ export const B_COLOR = "var(--color-sample-b)";
 
 export { fmt };
 
-/** Verdict by league position (`tier`): the fill of a bar, and the darker ink of a figure. */
-const tierColor = (p: Place) => ({ good: "var(--color-good)", fair: "var(--color-fair-fill)", bad: "var(--color-bad)" })[tier(p)];
-const tierText = (p: Place) => ({ good: "var(--color-good)", fair: "var(--color-fair)", bad: "var(--color-bad)" })[tier(p)];
-
 /** Colour of a difference A − B: good / bad by the metric's direction. */
 function deltaColor(m: LabMetric, d: number): string {
   if (m.better === null || isNoisy(m) || Math.abs(d) < 1e-9) return "var(--color-slate)";
@@ -85,21 +84,46 @@ function deltaColor(m: LabMetric, d: number): string {
   return better ? "var(--color-good)" : "var(--color-bad)";
 }
 
-const mix = (token: string, p: number) => `color-mix(in srgb, var(--color-${token}) ${p}%, transparent)`;
+/** A sample's figure against its clubs; null under the sample floor or while they load. */
+function useReading(m: LabMetric, which: "A" | "B" = "A"): Reading | null {
+  const { A, B, refA, refB, smallA, smallB } = useLab();
+  const [t, ref, small] = which === "A" ? [A, refA, smallA] : [B, refB, smallB];
+  return !t || !ref || small ? null : readMetric(m, t, ref.clubs);
+}
 
 // ─── block shell ────────────────────────────────────────────────────────────
 
-export function Block({ id, title, dek, children, className = "", spot = false }: { id: string; title: string; dek?: string; children: ReactNode; className?: string; spot?: boolean }) {
+/**
+ * A titled panel. `detail` adds "Ver detalle", which turns the bars inside
+ * (`ZoneMeter`) into the league's clubs, one dot each.
+ */
+export function Block({ id, title, dek, children, className = "", spot = false, detail = false }: { id: string; title: string; dek?: string; children: ReactNode; className?: string; spot?: boolean; detail?: boolean }) {
+  const [wanted, setOpen] = useState(false);
+  // Under the sample floor nothing is compared: there is no detail to open.
+  const { compare, smallA, smallB } = useLab();
+  const offered = detail && !(smallA && (!compare || smallB));
+  const open = offered && wanted;
   return (
-    <section className={`${spot ? "bg-spot" : "bg-panel"} rounded-panel p-5 sm:p-7 ${className}`} aria-labelledby={`blk-${id}`}>
-      <header className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 id={`blk-${id}`} className="text-[18px] font-semibold text-ink">{title}</h3>
-        <span className="rounded-pill bg-panel-deep px-2 py-0.5 text-[12px] text-slate" title="Bloque del documento DATA_LAB.md">
-          {id}
-        </span>
-        {dek && <p className={`w-full text-[14px] ${spot ? "text-spot-text" : "text-slate"}`}>{dek}</p>}
+    <section className={`${spot ? "bg-spot" : "bg-panel"} min-w-0 rounded-panel p-5 sm:p-7 ${className}`} aria-labelledby={`blk-${id}`}>
+      <header className="mb-4 flex flex-col gap-1">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 id={`blk-${id}`} className="text-[18px] font-semibold text-ink">{title}</h3>
+            <span className="rounded-pill bg-panel-deep px-2 py-0.5 text-[12px] text-slate" title="Bloque del documento DATA_LAB.md">
+              {id}
+            </span>
+          </div>
+          {offered && (
+            <button type="button" aria-expanded={open} aria-label={`${open ? "Ocultar" : "Ver"} detalle: ${title}`} onClick={() => setOpen(!open)}
+              className={`-mt-1 shrink-0 rounded-pill px-3.5 py-2 text-[13px] leading-none font-semibold whitespace-nowrap text-team ${spot ? "bg-white hover:bg-spot-deep" : "bg-panel-deep hover:bg-chalk"}`}>
+              {open ? "Ocultar detalle" : "Ver detalle"}
+            </button>
+          )}
+        </div>
+        {dek && <p className={`text-[14px] ${spot ? "text-spot-text" : "text-slate"}`}>{dek}</p>}
       </header>
-      {children}
+      <DetailContext.Provider value={open}>{children}</DetailContext.Provider>
+      {open && <DetailNote />}
     </section>
   );
 }
@@ -109,56 +133,13 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
   return (
     <DefinedTerm label={m.label} className={className}>
       <span>{m.def}</span>
-      {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Sin puesto: {noisyReason(m)}</span>
-        : m.better === null && <span className="text-[12px] font-medium text-ink">Rasgo de estilo: ni mejor ni peor, la barra solo dice dónde está.</span>}
+      {isNoisy(m) ? <span className="text-[12px] font-medium text-ink">Muy variable: {noisyReason(m)}</span>
+        : m.better !== "up" && <span className="text-[12px] font-medium text-ink">{m.better === null ? "Rasgo de estilo: ni mejor ni peor, la barra solo dice si es más o menos que la media." : "Menos es mejor."}</span>}
     </DefinedTerm>
   );
 }
 
 // ─── figure cards ───────────────────────────────────────────────────────────
-
-/**
- * A sample's place in the league over its own stretch, which it names unless
- * it is the whole season: "7.º de 20 · J12-J17". Nothing under the sample
- * floor. `brief` is the place alone, for a tile whose caption names the stretch.
- */
-function RankChip({ m, v, which = "A", brief = false }: { m: LabMetric; v: number | null; which?: "A" | "B"; brief?: boolean }) {
-  const { refA, refB, smallA, smallB } = useLab();
-  const ref = which === "A" ? refA : refB;
-  if (!ref || v === null || (which === "A" ? smallA : smallB)) return null;
-  const quiet = (text: string) => <span className="inline-block rounded-pill bg-panel px-2.5 py-0.5 text-[12px] font-semibold text-slate">{text}</span>;
-  if (isNoisy(m)) return quiet("sin puesto");
-  if (ref.status !== "ready") return quiet(ref.status === "loading" ? "…" : "puesto no disponible");
-  const r = rank(m, v, ref.clubs);
-  if (r === null) return null;
-  const top = m.better !== null && tier(r) === "good";
-  const bottom = m.better !== null && tier(r) === "bad";
-  const style = top
-    ? { background: mix("good", 12), color: "var(--color-good)" }
-    : bottom
-      ? { background: mix("bad", 10), color: "var(--color-bad)" }
-      : { background: "var(--color-panel)", color: "var(--color-slate)" };
-  return (
-    <span className="rounded-pill px-2.5 py-0.5 text-[12px] font-semibold" style={style}>
-      {r.rank}.º{!brief && ` de ${r.of}${ref.label && ` · ${ref.label}`}`}
-    </span>
-  );
-}
-
-/** The same beside a figure of a comparison, in plain ink: "7.º · J12-J17". */
-function RankLine({ m, v, which }: { m: LabMetric; v: number | null; which: "A" | "B" }) {
-  const { refA, refB, smallA, smallB } = useLab();
-  const ref = which === "A" ? refA : refB;
-  if (!ref || (which === "A" ? smallA : smallB)) return null;
-  const r = rank(m, v, ref.clubs);
-  if (r === null) return null;
-  return (
-    <span className="text-[13px] whitespace-nowrap text-slate" title={`${r.rank}.º de ${r.of}, ${ref.phrase}`}>
-      <span className="font-semibold" style={{ color: m.better === null ? "var(--color-ink)" : tierText(r) }}>{r.rank}.º</span>
-      {ref.label && ` · ${ref.label}`}
-    </span>
-  );
-}
 
 /** "pequeña" / "grande" beside a difference, against what separates two clubs (`gapSize`). */
 function GapWord({ size }: { size: ReturnType<typeof gapSize> }) {
@@ -166,44 +147,52 @@ function GapWord({ size }: { size: ReturnType<typeof gapSize> }) {
 }
 
 export function Figures({ keys }: { keys: string[] }) {
-  const { compare, A, B, league } = useLab();
   return (
     <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${keys.length === 6 ? "" : "xl:grid-cols-5"}`}>
-      {keys.map((k) => {
-        const m = METRIC[k];
-        const a = m.get(A);
-        const b = B ? m.get(B) : null;
-        const tally = compare ? null : m.tally?.(A);
-        const size = a === null || b === null ? null : gapSize(m, a - b, league);
-        return (
-          <div key={k} className="flex flex-col items-start gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
-            {!compare && <RankChip m={m} v={a} />}
-            <MetricName m={m} className="text-[14px] font-medium text-ink" />
-            {!compare ? (
-              <>
-                <span className="text-[30px] leading-none font-light text-ink">{tally?.value ?? fmt(m.unit, a)}</span>
-                {tally && <span className="text-[13px] text-slate">{tally.note}</span>}
-              </>
-            ) : (
-              <div className="flex flex-col gap-1">
-                {([["A", a, "text-[26px]", A_COLOR, A], ["B", b, "text-[20px]", "var(--color-slate)", B]] as const).map(([which, v, text, color, t]) => (
-                  <span key={which} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <SampleDot which={which} />
-                    <span className={`${text} leading-none font-light`} style={{ color }}>{fmt(m.unit, v)}</span>
-                    <RankLine m={m} v={v} which={which} />
-                    {t && m.tally && <span className="text-[13px] text-slate">{m.tally(t)?.short}</span>}
-                  </span>
-                ))}
-                {a !== null && b !== null && (
-                  <span className="text-[14px] font-semibold" style={{ color: size === "small" ? "var(--color-slate)" : deltaColor(m, a - b) }}>
-                    {fmtDelta(m.unit, a - b)}<GapWord size={size} />
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {keys.map((k) => <FigureCard key={k} m={METRIC[k]} />)}
+    </div>
+  );
+}
+
+function FigureCard({ m }: { m: LabMetric }) {
+  const { compare, A, B, league } = useLab();
+  const readings = { A: useReading(m, "A"), B: useReading(m, "B") };
+  const detail = useContext(DetailContext);
+  const a = m.get(A);
+  const b = B ? m.get(B) : null;
+  const tally = compare ? null : m.tally?.(A);
+  const size = a === null || b === null ? null : gapSize(m, a - b, league);
+  const format = (v: number) => fmt(m.unit, v);
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
+      {!compare && <ZoneChip r={readings.A} noisy={isNoisy(m)} />}
+      <MetricName m={m} className="text-[14px] font-medium text-ink" />
+      {!compare ? (
+        <>
+          <span className="text-[30px] leading-none font-light text-ink">{tally?.value ?? fmt(m.unit, a)}</span>
+          {tally && <span className="text-[13px] text-slate">{tally.note}</span>}
+          <span className="mt-auto w-full pt-2"><ZoneMeter r={readings.A} format={format} /></span>
+        </>
+      ) : (
+        <div className="flex w-full flex-col gap-1.5">
+          {([["A", a, "text-[26px]", A_COLOR, A], ["B", b, "text-[20px]", "var(--color-slate)", B]] as const).map(([which, v, text, color, t]) => (
+            <span key={which} className="flex flex-col gap-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <SampleDot which={which} />
+                <span className={`${text} leading-none font-light`} style={{ color }}>{fmt(m.unit, v)}</span>
+                <ZoneText r={readings[which]} which={which} noisy={isNoisy(m)} />
+                {t && m.tally && <span className="text-[13px] text-slate">{m.tally(t)?.short}</span>}
+              </span>
+              {detail && <ClubStrip r={readings[which]} format={format} which={which} />}
+            </span>
+          ))}
+          {a !== null && b !== null && (
+            <span className="text-[14px] font-semibold" style={{ color: size === "small" ? "var(--color-slate)" : deltaColor(m, a - b) }}>
+              {fmtDelta(m.unit, a - b)}<GapWord size={size} />
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -220,89 +209,43 @@ export function SampleDot({ which }: { which: "A" | "B" }) {
   );
 }
 
-// ─── rows: league position (league) or dumbbell (comparison) ─────────────────────
+// ─── rows: zone (team analysis) or dumbbell (comparison) ───────────────────
 
+/** `legend`: how to read the dumbbells, in a comparison. */
 export function Rows({ keys, columns = 1, legend = false }: { keys: string[]; columns?: 1 | 2 | 3; legend?: boolean }) {
   const { compare } = useLab();
   return (
     <>
       <dl className={`grid gap-x-8 gap-y-4 ${columns === 2 ? "md:grid-cols-2" : columns === 3 ? "md:grid-cols-3" : ""}`}>
-        {keys.map((k) => (compare ? <DumbbellRow key={k} m={METRIC[k]} /> : <PercentileLine key={k} m={METRIC[k]} />))}
+        {keys.map((k) => (compare ? <DumbbellRow key={k} m={METRIC[k]} /> : <ZoneRow key={k} m={METRIC[k]} />))}
       </dl>
-      {legend && (compare ? <CompareKey /> : <VerdictKey />)}
+      {legend && compare && <CompareKey />}
     </>
   );
 }
 
-function Swatch({ color }: { color: string }) {
-  return <span className="inline-block h-2 w-4 rounded-pill align-middle" style={{ background: color }} />;
-}
-
-/** What the bar colours of a league-position row mean. */
-export function VerdictKey() {
-  const { refA } = useLab();
-  const of = refA.of;
-  if (refA.status !== "ready") return null;
-  const good = Math.floor(0.3 * of);
-  const fair = Math.floor(0.7 * of);
-  return (
-    <div className="mt-5 flex flex-col gap-1.5 border-t border-chalk pt-3 text-[12px] text-slate">
-      <span>La cifra de la derecha es su puesto entre los {of} clubes, {refA.phrase} (1.º = el mejor); la barra, lo lejos que llega (llena = 1.º). El color dice si es bueno:</span>
-      <span className="flex flex-wrap gap-x-4 gap-y-1">
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-good)" /> del 1.º al {good}.º</span>
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-fair-fill)" /> del {good + 1}.º al {fair}.º</span>
-        <span className="flex items-center gap-1.5"><Swatch color="var(--color-bad)" /> del {fair + 1}.º al {of}.º</span>
-        <span className="flex items-center gap-1.5"><Swatch color={A_COLOR} /> rasgo de estilo: sin veredicto; 1.º = el que más (más posesión no es mejor ni peor)</span>
-        <span>—: sin puesto; el motivo, en la definición de la métrica</span>
-      </span>
-    </div>
-  );
-}
-
 function CompareKey() {
-  const { refA, refB } = useLab();
   return (
     <p className="mt-5 border-t border-chalk pt-3 text-[12px] text-slate">
-      Entre paréntesis, el puesto de cada muestra en la liga de su propio tramo (A, {refA.phrase}; B, {refB?.phrase}). La barra es el rango de los clubes en toda la temporada, y la raya, su media. La diferencia va en verde si A mejora, en rojo si empeora y en gris si es pequeña, un rasgo de estilo o una métrica demasiado azarosa; «pequeña» y «grande» la miden contra lo que separa a dos clubes de La Liga.
+      La barra es el rango de los clubes en toda la temporada, y la raya, su media. La diferencia va en verde si A mejora, en rojo si empeora y en gris si es pequeña, un rasgo de estilo o una métrica muy variable; «pequeña» y «grande» la miden contra lo que separa a dos clubes de La Liga.
     </p>
   );
 }
 
-/** A sample's place in brackets, for a row: "(7.º)". */
-function RankNote({ m, v, which }: { m: LabMetric; v: number | null; which: "A" | "B" }) {
-  const { refA, refB, smallA, smallB } = useLab();
-  const ref = which === "A" ? refA : refB;
-  const r = !ref || (which === "A" ? smallA : smallB) ? null : rank(m, v, ref.clubs);
-  if (r === null) return null;
-  return <span className="ml-1 text-[12px] font-normal text-slate" title={`${r.rank}.º de ${r.of}, ${ref!.phrase}`}>({r.rank}.º)</span>;
-}
-
-function PercentileLine({ m }: { m: LabMetric }) {
-  const { A, smallA, refA } = useLab();
-  const v = m.get(A);
-  // Review of 16 Nov 2026: the reader gets the league position, not a
-  // percentile ("17.º en posesión" reads at once); the bar keeps the
-  // percentile's job as a length, scaled so 1.º fills it and the last is a stub.
-  const r = smallA ? null : rank(m, v, refA.clubs);
-  const p = r === null ? null : Math.round((100 * (r.of + 1 - r.rank)) / r.of);
+function ZoneRow({ m }: { m: LabMetric }) {
+  const { A } = useLab();
+  const r = useReading(m);
+  const detail = useContext(DetailContext);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
         <dt className="text-slate"><MetricName m={m} /></dt>
-        <dd className="shrink-0 font-medium text-ink">{fmt(m.unit, v)}</dd>
+        <dd className="shrink-0 font-medium text-ink">{fmt(m.unit, m.get(A))}</dd>
       </div>
-      <div className="mt-1.5 flex items-center gap-3">
-        <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="h-1.5 flex-1" aria-hidden="true">
-          <line x1="3" y1="3" x2="97" y2="3" stroke="var(--color-chalk)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {p !== null && p > 0 && (
-            <line x1="3" y1="3" x2={3 + (94 * p) / 100} y2="3" stroke={m.better === null ? A_COLOR : tierColor(r!)} strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          )}
-        </svg>
-        <span className="w-[4ch] text-right text-[13px] font-medium" style={{ color: r === null || m.better === null ? "var(--color-slate)" : tierText(r) }}
-          aria-label={r === null ? undefined : `${r.rank}.º de ${r.of}`}>
-          {r === null ? "—" : `${r.rank}.º`}
-        </span>
-      </div>
+      <dd className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <span className={detail ? "col-span-2" : ""}><ZoneMeter r={r} format={(v) => fmt(m.unit, v)} /></span>
+        <ZoneText r={r} noisy={isNoisy(m)} className={detail ? "" : "min-w-[8.4rem] text-right"} />
+      </dd>
     </div>
   );
 }
@@ -312,6 +255,8 @@ function DumbbellRow({ m }: { m: LabMetric }) {
   const { A, B, league } = useLab();
   const a = m.get(A);
   const b = B ? m.get(B) : null;
+  const readings = { A: useReading(m, "A"), B: useReading(m, "B") };
+  const detail = useContext(DetailContext);
   const { mean, sd } = spread(m, league);
   const size = a === null || b === null ? null : gapSize(m, a - b, league);
   const lo = mean - 2.5 * sd;
@@ -319,11 +264,11 @@ function DumbbellRow({ m }: { m: LabMetric }) {
   const xs = (v: number) => 4 + (92 * (Math.min(hi, Math.max(lo, v)) - lo)) / (hi - lo || 1);
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3 text-[14px]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[14px]">
         <dt className="text-slate"><MetricName m={m} /></dt>
-        <dd className="flex shrink-0 items-baseline gap-2">
-          <span className="font-medium" style={{ color: A_COLOR }}>{fmt(m.unit, a)}<RankNote m={m} v={a} which="A" /></span>
-          <span style={{ color: B_COLOR }}>{fmt(m.unit, b)}<RankNote m={m} v={b} which="B" /></span>
+        <dd className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-medium" style={{ color: A_COLOR }}>{fmt(m.unit, a)}</span>
+          <span style={{ color: B_COLOR }}>{fmt(m.unit, b)}</span>
           {a !== null && b !== null && (
             <span className="text-[13px] font-semibold" style={{ color: size === "small" ? "var(--color-slate)" : deltaColor(m, a - b) }}>
               {fmtDelta(m.unit, a - b)}<GapWord size={size} />
@@ -341,6 +286,15 @@ function DumbbellRow({ m }: { m: LabMetric }) {
         {b !== null && <line x1={xs(b)} y1="5" x2={xs(b)} y2="5" stroke={B_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
         {a !== null && <line x1={xs(a)} y1="5" x2={xs(a)} y2="5" stroke={A_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
       </svg>
+      <dd className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+        {isNoisy(m) ? <ZoneText r={null} noisy /> : (["A", "B"] as const).map((which) => (
+          <span key={which} className="flex items-baseline gap-1.5 text-[13px]">
+            <span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{which}</span>
+            <ZoneText r={readings[which]} which={which} />
+          </span>
+        ))}
+      </dd>
+      {detail && (["A", "B"] as const).map((which) => <dd key={which} className="mt-1"><ClubStrip r={readings[which]} format={(v) => fmt(m.unit, v)} which={which} /></dd>)}
     </div>
   );
 }
@@ -1485,11 +1439,43 @@ function TileDelta({ d, vs, color }: { d: number | null; vs: "A" | "B"; color?: 
   return <span className="text-[12px] leading-tight" style={{ color }}><span className="font-semibold">{fmtDelta("pct", d)}</span> vs {vs}</span>;
 }
 
+/** A tile's zone: label over bar, on white so it reads on any shade. */
+function PhaseZone({ m, which }: { m: LabMetric; which: "A" | "B" }) {
+  const r = useReading(m, which);
+  return (
+    <span className="flex flex-col gap-1.5 rounded-[10px] bg-white px-2 pt-1 pb-2">
+      <ZoneText r={r} which={which} noisy={isNoisy(m)} className="text-[12px] leading-tight" />
+      <ZoneBar r={r} />
+    </span>
+  );
+}
+
+/** The same metrics with the league's clubs, under the tiles, when the detail is open. */
+function PhaseDetail({ metric }: { metric: "phase_time" | "phase_shot" }) {
+  const { compare } = useLab();
+  if (!useContext(DetailContext)) return null;
+  return (
+    <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      {PHASE_GRID.map((p) => <PhaseStrip key={p} m={METRIC[`${metric}_${p}`]} compare={compare} />)}
+    </ul>
+  );
+}
+
+function PhaseStrip({ m, compare }: { m: LabMetric; compare: boolean }) {
+  const readings = { A: useReading(m, "A"), B: useReading(m, "B") };
+  return (
+    <li className="flex flex-col gap-1">
+      <span className="text-[13px] text-slate">{m.label}</span>
+      {(compare ? ["A", "B"] as const : ["A"] as const).map((which) => <ClubStrip key={which} r={readings[which]} which={which} format={(v) => fmt(m.unit, v)} />)}
+    </li>
+  );
+}
+
 /**
  * Block 1.15, "Huella de fases": the share of possession time in each of the
  * six zone × tempo phases, as a grid of thirds (columns, in the order of
  * the attack) by tempo (rows). Tiles are a heat of the share, one scale for
- * all of them, each with its league position; in a comparison a grid per sample, A left and B right, each tile with its gap to the
+ * all of them, each with its zone; in a comparison a grid per sample, A left and B right, each tile with its gap to the
  * other (review of 22 Dec 2026: both samples in one tile could not be read).
  * Not drawn on a pitch on purpose: a top / bottom split of the pitch would
  * read as the flanks.
@@ -1521,7 +1507,7 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
               <div key={i} role="group" aria-label={m.label} className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3"
                 style={{ background: `color-mix(in srgb, ${color} ${strength}%, white)`, color: strength >= 55 ? "white" : "var(--color-ink)" }}>
                 <span className="text-[19px] leading-none font-light sm:text-[24px]">{pct(s[i], 1)}</span>
-                <span className="self-start"><RankChip m={m} v={s[i]} which={vs === "B" ? "A" : "B"} brief={other !== null} /></span>
+                <PhaseZone m={m} which={vs === "B" ? "A" : "B"} />
                 {other && <TileDelta d={s[i] - other[i]} vs={vs} />}
               </div>
             );
@@ -1533,8 +1519,9 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
   return (
     <figure className="flex flex-col gap-3">
       <SamplePair a={grid(sa, A_COLOR, sb, "B")} b={sb && grid(sb, B_COLOR, sa, "A")} />
+      <PhaseDetail metric="phase_time" />
       <figcaption className="text-[12px] text-slate">
-        Parte del tiempo de posesión (juego abierto, posesiones de 3 acciones o más) que pasa en cada fase del juego. Asentada: 3 o más pases o conducciones en el tercio; rápida: menos antes de salir de él. {sb ? "Más oscuro, más tiempo: la misma escala en las dos muestras. El puesto, en la liga del tramo de cada una (rasgo de estilo, sin veredicto)." : "Posición en la liga: más alta, más tiempo en esa fase (rasgo de estilo, sin veredicto)."}
+        Parte del tiempo de posesión (juego abierto, posesiones de 3 acciones o más) que pasa en cada fase del juego. Asentada: 3 o más pases o conducciones en el tercio; rápida: menos antes de salir de él. {sb ? "Más oscuro, más tiempo: la misma escala en las dos muestras." : "Más oscuro, más tiempo."}
       </figcaption>
     </figure>
   );
@@ -1544,7 +1531,7 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
  * Block 1.15, second grid (16 Dec 2026, the author): what follows each
  * phase. Same 3 × 2 layout as `PhaseGrid`, so the thirds line up: each tile
  * is the share of the possessions passing through that phase that end in a
- * shot (league position, a verdict: more is better), with their xG per 100
+ * shot (with its zone: more is better), with their xG per 100
  * possessions under it. Over each third, which tempo pays more in xG; that
  * tile is raised, the other flat. Not a heat: the final third is always the
  * richest, and the shade would only repeat the pitch. In a comparison, a
@@ -1594,7 +1581,7 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
                   <span className="text-[19px] leading-none font-light text-ink sm:text-[24px]">{fmt("pct", v)}</span>
                   <span className="text-[12px] leading-tight text-slate">{x === null ? "—" : `${dec(x, 2)} xG / 100`}</span>
                 </span>
-                <span className="self-start"><RankChip m={m} v={v} which={vs === "B" ? "A" : "B"} brief={other !== undefined} /></span>
+                <PhaseZone m={m} which={vs === "B" ? "A" : "B"} />
                 {other && <TileDelta d={gap} vs={vs} color={deltaColor(m, gap ?? 0)} />}
               </div>
             );
@@ -1606,8 +1593,9 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
   return (
     <figure className="flex flex-col gap-3">
       <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
+      <PhaseDetail metric="phase_shot" />
       <figcaption className="text-[12px] text-slate">
-        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. {b ? "El puesto es sobre el % a tiro, en la liga del tramo de cada una; la diferencia va en verde si esa muestra acaba más en tiro que la otra." : "El puesto en la liga es sobre el % a tiro."}
+        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. La etiqueta es la del % a tiro.{b ? " La diferencia va en verde si esa muestra acaba más en tiro que la otra." : ""}
       </figcaption>
     </figure>
   );
@@ -1950,7 +1938,7 @@ export function SlotNetwork({ formations, a, b }: { formations: Lab["formations"
   const rows: { k: string; v: (n: NetSummary) => string }[] = [
     { k: "Sistema más usado", v: (n) => `${n.formation} · ${n.used} de ${n.total}${nb ? "" : " partidos"}` },
     { k: "Rotación del once", v: (n) => (n.changes === null ? "—" : nb ? `${dec(n.changes, 1)} (${pct((100 * n.changes) / 11, 0)})` : `${dec(n.changes, 1)} cambios por partido (${pct((100 * n.changes) / 11, 0)} del once)`) },
-    { k: "Variación de las posiciones medias", v: (n) => (nb ? `${dec(n.spread, 1)} m` : `${dec(n.spread, 1)} m de un partido a otro`) },
+    { k: "Variación de las posiciones medias", v: (n) => (nb ? `${dec(n.spread, 1)} m` : `${dec(n.spread, 1)} m entre partidos`) },
   ];
   const cols = [na!, ...(nb ? [nb] : [])];
   return (
@@ -1981,7 +1969,7 @@ export function SlotNetwork({ formations, a, b }: { formations: Lab["formations"
             <tr key={r.k} className="border-t border-chalk">
               <th scope="row" className="py-1.5 pr-3 text-left font-normal text-slate">{r.k}</th>
               {cols.map((n, s) => (
-                <td key={s} className="py-1.5 pl-3 text-right font-medium whitespace-nowrap" style={{ color: nb ? (s === 0 ? A_COLOR : B_COLOR) : "var(--color-ink)" }}>{r.v(n)}</td>
+                <td key={s} className="py-1.5 pl-3 text-right font-medium sm:whitespace-nowrap" style={{ color: nb ? (s === 0 ? A_COLOR : B_COLOR) : "var(--color-ink)" }}>{r.v(n)}</td>
               ))}
             </tr>
           ))}

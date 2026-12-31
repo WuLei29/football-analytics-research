@@ -120,6 +120,7 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `player/EventMap` | Screen 03's modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on a panel; a shot draws its possession | landing |
 | `landing/LabTeaser` | Two lab samples on La Liga's range, six metrics, with preset pills; data from `lib/lab/teaser.ts` | landing (the spot) |
+| `lab/Zones` | `ZoneBar` + `ZoneText` / `ZoneChip` (distance to the league's mean), `ClubStrip` (the 20 clubs, behind "Ver detalle"), `ZoneKey`; from a `Reading` of `lib/lab/zones.ts` | laboratorio (equipo, comparar) |
 | `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | laboratorio/secuencias |
 | `sequence-lab/LeagueComparison` | 20 club bars with the league mean as a line, rank only when it is stable | laboratorio/secuencias |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |

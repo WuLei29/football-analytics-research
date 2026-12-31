@@ -92,7 +92,7 @@ const TOOLS: Tool[] = [
     key: "team",
     title: "Análisis de un equipo",
     question: "¿Cómo juega y cómo le va, comparado con La Liga?",
-    text: "Elige una o varias temporadas y qué partidos leer. Cada cifra se pone frente a los demás clubes: puesto en la liga y escudos en los mapas.",
+    text: "Elige una o varias temporadas y qué partidos leer. Cada cifra dice lo lejos que está de la media de La Liga.",
     choices: ["Temporadas (una o varias)", "Toda la muestra, una vuelta o los últimos partidos", "En casa o fuera", "Partido a partido"],
     href: routes.labTeam,
     cta: "Analizar el Espanyol",

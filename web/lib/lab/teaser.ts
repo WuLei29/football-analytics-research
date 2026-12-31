@@ -3,8 +3,8 @@
  *
  * Six metrics per comparison through the lab's own samples and formulas
  * (`comparisonPresets`, `METRIC`), so a figure on the landing is the figure
- * the lab opens on. No places: who a sample is ranked against is changing
- * (md/WEB_REVIEW_VF.md §1.3). Runs at build time; the landing ships only the
+ * the lab opens on. No zones: they need the key the lab prints beside
+ * them. Runs at build time; the landing ships only the
  * strings and positions below.
  */
 

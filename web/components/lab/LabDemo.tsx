@@ -6,23 +6,24 @@
  * Renders, by `mode`:
  *   "team"    — one sample of matches (one or more seasons, a preset or a
  *               hand-picked list, home / away), always read against the
- *               clubs of La Liga: places, crests on the scatters.
+ *               clubs of La Liga: zones, crests on the scatters.
  *   "compare" — sample A against sample B, same controls for each, plus the
  *               ready-made comparisons; dumbbells, deltas, A / B dots.
- * A place compares every club over the sample's own stretch (28 Dec 2026,
- * `lib/lab/reference.ts`), each sample its own; what a chart draws of the
- * league is the whole season.
+ * A zone says how far a figure is from the league's mean (30 Dec 2026,
+ * `Zones.tsx`). The reader chooses the clubs behind that mean: their whole
+ * season or the sample's own matchdays (`lib/lab/reference.ts`). What a chart
+ * draws of the league is always the whole season.
  * Then a sticky strip (the sample in one line + the six chapter tabs), and
  * each chapter as the three bands of md/DATA_LAB.md §2.1: Cuánto (figures),
  * Dónde (pitches), Cómo (breakdowns). Every block carries its DATA_LAB number.
  * Props: `mode`, `team` (slug, for the chain files), `initialChapter`
  *        (optional; the render check of every chapter).
- * Data:  `file` = teams/{team}/lab.json (WEB_DATA §10c), opened and summed in
- *        the browser per sample (`lib/lab/data.ts`): the second exception to
+ * Data:  teams/{team}/lab.json (WEB_DATA §10c), fetched after the page
+ *        (`useLabFiles`), opened and summed in the browser per sample (`lib/lab/data.ts`): the second exception to
  *        "no client-side aggregation", after screen 03's match filter.
- *        `vaep` = teams/{team}/vaep.json (§10b), the blocks of ValueBlocks.
+ *        teams/{team}/vaep.json (§10b), the blocks of ValueBlocks.
  *        `useReference` fetches league/{season}/{lab,vaep}-matches.json when
- *        a sample is shorter than its season.
+ *        a sample is read against one venue or its own matchdays.
  *
  * Review of 13 Nov 2026 (the author): the page that mixed both modes behind
  * a "La Liga / Otra muestra" switch is split in two, reached from the
@@ -48,11 +49,12 @@ import {
   type Lab, type LabMatch, type League, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/data";
 import {
-  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, rank, SP_LABEL, spread, STATE_LABEL, type Chapter,
+  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, readMetric, SP_LABEL, spread, STATE_LABEL, type Chapter,
 } from "@/lib/lab/metrics";
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
-import type { Reference } from "@/lib/lab/reference";
+import { hasOwnMatchdays, type Against, type Reference } from "@/lib/lab/reference";
 import { valueSample } from "@/lib/lab/vaep";
+import { zoneLabel } from "@/lib/lab/zones";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
 import {
@@ -63,7 +65,9 @@ import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, 
 import { Takers, ValueByAction, ValueByPlayType, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
 import { CounterCatalogue, Finishers, SampleFlows, SampleShots } from "./SampleBlocks";
 import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
+import { useLabFiles } from "./useLabFiles";
 import { useReference } from "./useReference";
+import { ZoneKey } from "./Zones";
 
 const SMALL_SAMPLE = 5;
 
@@ -77,7 +81,7 @@ export type LabMode = "team" | "compare";
 const HEAD: Record<LabMode, { title: string; dek: string }> = {
   team: {
     title: "Análisis de un equipo",
-    dek: "Elige una o varias temporadas y qué partidos leer. Cada puesto compara a los clubes de La Liga en ese mismo tramo.",
+    dek: "Elige una o varias temporadas y qué partidos leer. Cada cifra se lee frente a los demás clubes de La Liga.",
   },
   compare: {
     title: "Comparar dos muestras",
@@ -87,12 +91,38 @@ const HEAD: Record<LabMode, { title: string; dek: string }> = {
 
 // ─── the page ───────────────────────────────────────────────────────────────
 
-export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen" }: { mode: LabMode; team: string; file: TeamLab; vaep: TeamVaep; initialChapter?: Chapter }) {
+export function LabWorkbench({ mode, team, initialChapter = "resumen" }: { mode: LabMode; team: string; initialChapter?: Chapter }) {
+  const { files, retry } = useLabFiles(team);
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-3">
+        <Link href={routes.lab(team)} className="self-start text-[14px] font-semibold text-team hover:underline">← Laboratorio</Link>
+        <h1 className="text-[40px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[52px]">{HEAD[mode].title}</h1>
+        <p className="max-w-[64ch] text-[17px] text-slate">{HEAD[mode].dek}</p>
+      </header>
+      {files === "loading" ? (
+        <p role="status" className="min-h-[60vh] rounded-panel bg-panel p-6 text-[15px] text-slate">Cargando los partidos…</p>
+      ) : files === "failed" ? (
+        <div role="alert" className="flex min-h-[60vh] flex-col items-start gap-4 rounded-panel bg-panel p-6">
+          <p className="text-[15px] text-ink">No se han podido cargar los partidos.</p>
+          <button type="button" onClick={retry} className="rounded-pill bg-team px-4 py-2 text-[14px] font-semibold text-white">Volver a intentarlo</button>
+        </div>
+      ) : (
+        <Workbench mode={mode} team={team} file={files.lab} vaep={files.vaep} initialChapter={initialChapter} />
+      )}
+    </div>
+  );
+}
+
+const AGAINST: readonly [Against, string][] = [["season", "Toda la temporada"], ["same", "Las mismas jornadas"]];
+
+function Workbench({ mode, team, file, vaep, initialChapter }: { mode: LabMode; team: string; file: TeamLab; vaep: TeamVaep; initialChapter: Chapter }) {
   const compare = mode === "compare";
   const lab = useMemo(() => openLab(file), [file]);
   const presets = useMemo(() => comparisonPresets(lab), [lab]);
   const [a, setA] = useState<SampleSpec>(compare ? presets[0].a : sampleOf(lab.seasons.map((x) => x.slug)));
   const [b, setB] = useState<SampleSpec>(presets[0].b);
+  const [against, setAgainst] = useState<Against>("season");
   const [chapter, setChapter] = useState<Chapter>(initialChapter);
   const panel = useRef<HTMLElement>(null);
 
@@ -101,9 +131,12 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
   const A = useMemo(() => sumTotals(msA), [msA]);
   const B = useMemo(() => (compare ? sumTotals(msB) : null), [msB, compare]);
 
-  // Who each sample is ranked against: the clubs over its own stretch.
-  const refA = useReference(lab, vaep, a)!;
-  const refB = useReference(lab, vaep, compare ? b : null);
+  // Who each sample is compared with.
+  const refA = useReference(lab, vaep, a, against)!;
+  const refB = useReference(lab, vaep, compare ? b : null, against);
+  const samples = compare ? [a, b] : [a];
+  const compared = Math.max(msA.length, msB.length) >= SMALL_SAMPLE;
+  const choice = compared && samples.some((s) => hasOwnMatchdays(lab, s));
 
   // What the charts draw of the league, both samples on one yardstick: the
   // whole of every season in play.
@@ -135,18 +168,12 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
     : `Espanyol · ${describeSample(lab, a)} · ${msA.length} ${msA.length === 1 ? "partido" : "partidos"} · contra La Liga`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <Link href={routes.lab(team)} className="self-start text-[14px] font-semibold text-team hover:underline">← Laboratorio</Link>
-        <h1 className="text-[40px] leading-[1.05] font-semibold tracking-tight text-ink sm:text-[52px]">{HEAD[mode].title}</h1>
-        <p className="max-w-[64ch] text-[17px] text-slate">{HEAD[mode].dek}</p>
-      </header>
-
+    <>
       {/* ── sample panel (scrolls with the page) ───────────────────────── */}
       <section ref={panel} aria-label="Muestras" className="flex scroll-mt-[120px] flex-col gap-4 rounded-panel bg-spot p-4 sm:p-5">
         <SampleRow which={compare ? "A" : null} lab={lab} spec={a} onChange={setA} sample={msA} />
         {compare && <SampleRow which="B" lab={lab} spec={b} onChange={setB} sample={msB} />}
-        {compare ? (
+        {compare && (
           <div className="flex flex-wrap items-center gap-2 border-t border-spot-line/40 pt-3">
             <span className="text-[13px] text-spot-text">Comparaciones listas:</span>
             {presets.map((p, i) => (
@@ -156,19 +183,27 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
               </button>
             ))}
           </div>
-        ) : (
-          <p className="border-t border-spot-line/40 pt-3 text-[13px] text-spot-text">
-            Puestos: entre los clubes de La Liga, {refA.phrase}{a.preset === "custom" ? " (unos partidos elegidos a mano no tienen tramo común)" : ""}. Gráficos y medias: los {league.clubs.length} clubes en {a.seasons.map(seasonLabel).join(" y ")}, cada uno con todos sus partidos{a.seasons.length > 1 ? " de las temporadas en que ha estado (por los ascensos son más de 20)" : ""}. Pasa el ratón por el nombre de una métrica para ver su definición.
-          </p>
         )}
-        {compare && (
-          <p className="text-[13px] text-spot-text">
-            Cada muestra tiene su puesto en la liga de su propio tramo: A, {refA.phrase}; B, {refB?.phrase}. En los gráficos, la liga es la temporada completa para las dos.
+        <div className="flex flex-col gap-2 border-t border-spot-line/40 pt-3">
+          {choice && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] text-spot-text">Comparar con la media de La Liga en:</span>
+              <div className="flex flex-wrap gap-1 rounded-[20px] bg-spot-deep p-1" role="group" aria-label="Con qué partidos de La Liga se compara">
+                {AGAINST.map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={against === key} onClick={() => setAgainst(key)} className={pill(against === key)}>{label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="max-w-[110ch] text-[13px] text-spot-text">
+            {!compared ? `Con menos de ${SMALL_SAMPLE} partidos, las cifras no se comparan con la media.` : compare ? <>Cada muestra se compara con la media de los clubes: A, en {refA.phrase}; B, en {refB?.phrase}.</> : <>La media es la de los {league.clubs.length} clubes en {refA.phrase}.</>}
+            {compared && samples.some((s) => s.preset === "custom") && " Los partidos elegidos a mano se comparan siempre con toda la temporada."}
+            {" "}Los gráficos muestran siempre la temporada entera de cada club{league.clubs.length > 20 ? "; con los ascensos, son más de 20" : ""}.
           </p>
-        )}
+        </div>
         {[refA, refB].some((r) => r?.status === "failed") && (
           <p role="status" className="text-[13px] font-semibold text-bad">
-            No se han podido cargar los partidos de los demás clubes, así que faltan los puestos. Las cifras del Espanyol están completas; recarga la página para volver a intentarlo.
+            No se han podido cargar los partidos de los demás clubes, así que faltan las comparaciones. Las cifras del Espanyol están completas; recarga la página para volver a intentarlo.
           </p>
         )}
       </section>
@@ -196,9 +231,9 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
             </nav>
           </div>
 
-          <ChapterHead chapter={chapter} ranked={compare ? "el puesto de cada muestra en La Liga de su propio tramo" : msA.length >= SMALL_SAMPLE && refA.status === "ready" ? `su puesto entre los ${refA.of} clubes de La Liga, ${refA.phrase}` : null}
+          <ChapterHead chapter={chapter}
             reading={reading(chapter, A, B, msA.length < SMALL_SAMPLE ? null : refA, msB.length < SMALL_SAMPLE ? null : refB)}
-            compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : `${describeSample(lab, a)} · contra La Liga ${refA.phrase}`} />
+            compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : describeSample(lab, a)} />
 
           <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
           {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
@@ -210,7 +245,7 @@ export function LabWorkbench({ mode, team, file, vaep, initialChapter = "resumen
           </ValueContext.Provider>
         </LabContext.Provider>
       )}
-    </div>
+    </>
   );
 }
 
@@ -266,7 +301,7 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
         </div>
         <span className="text-[14px] text-spot-text">
           {n} {n === 1 ? "partido" : "partidos"} · {num(sample.reduce((s, m) => s + m.t.minutes, 0))} min
-          {n > 0 && n < SMALL_SAMPLE && <span className="ml-2 rounded-pill bg-white px-2 py-0.5 text-[12px] font-semibold text-fair">muestra pequeña: sin colores de veredicto</span>}
+          {n > 0 && n < SMALL_SAMPLE && <span className="ml-2 rounded-pill bg-white px-2 py-0.5 text-[12px] font-semibold text-fair">pocos partidos: sin comparar con la liga</span>}
         </span>
       </div>
       {spec.preset === "custom" && (
@@ -310,8 +345,7 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
 
 // ─── chapter head and templated reading ─────────────────────────────────────
 
-/** `ranked` says what the places in brackets of the reading are over; null when it has none. */
-function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapter; reading: string; compareLine: string; ranked: string | null }) {
+function ChapterHead({ chapter, reading, compareLine }: { chapter: Chapter; reading: string; compareLine: string }) {
   const c = CHAPTERS.find((x) => x.key === chapter)!;
   return (
     <div className="flex flex-col gap-2">
@@ -320,10 +354,10 @@ function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapt
       <p className="max-w-[80ch] rounded-row bg-white px-4 py-3 text-[16px] text-ink shadow-[var(--shadow-raised)]">
         {reading}
         <span className="mt-1 block text-[12px] text-slate">
-          {ranked && `Entre paréntesis, ${ranked} (1.º = el mejor, o el que más en un rasgo de estilo). `}
           Lectura generada con plantilla, solo con cifras de esta pantalla (decisión Q6).
         </span>
       </p>
+      <ZoneKey />
     </div>
   );
 }
@@ -331,13 +365,15 @@ function ChapterHead({ chapter, reading, compareLine, ranked }: { chapter: Chapt
 const v = (key: string, t: Totals) => METRIC[key].get(t);
 const f = (key: string, t: Totals) => fmt(METRIC[key].unit, v(key, t));
 
-/** `refA` / `refB`: who each sample is ranked against; null below the sample floor. */
+/** `refA` / `refB`: who each sample is compared with; null below the sample floor. */
 function reading(chapter: Chapter, A: Totals, B: Totals | null, refA: Reference | null, refB: Reference | null): string {
-  // Review of 16 Nov 2026: every figure carries its league position in
-  // brackets ("45,7 % (16.º)"); none below the sample floor, as elsewhere.
+  // Every figure carries its zone in brackets ("45,7 % (en la media)"); none
+  // below the sample floor, nor for a metric that is mostly luck.
   const placed = (key: string, t: Totals, ref: Reference | null) => {
-    const r = ref && rank(METRIC[key], v(key, t), ref.clubs);
-    return `${f(key, t)}${r ? ` (${r.rank}.º)` : ""}`;
+    const r = ref && readMetric(METRIC[key], t, ref.clubs);
+    if (!r || r.noisy) return f(key, t);
+    const label = zoneLabel(r);
+    return `${f(key, t)} (${label[0].toLowerCase()}${label.slice(1)})`;
   };
   const fr = (key: string) => placed(key, A, refA);
   const vs = (key: string) => {
@@ -411,7 +447,7 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="0.1" title="Resultados frente a lo esperado" dek="Lo que ha sumado y lo que merecían sus ocasiones.">
+        <Block detail id="0.1" title="Resultados frente a lo esperado" dek="Lo que ha sumado y lo que merecían sus ocasiones.">
           <Figures keys={["pts_pm", "xp_pm", "pts_minus_xp", "xgd_pm", "gd_minus_xgd"]} />
         </Block>
         <Block id="0.2" title="El camino de la temporada" spot
@@ -426,7 +462,7 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
 
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
-          <Block id="0.3" title="Huella de estilo" dek="Dos métricas por fase del juego: posesión, defensa, transición, balón parado.">
+          <Block detail id="0.3" title="Huella de estilo" dek="Dos métricas por fase del juego: posesión, defensa, transición, balón parado.">
             <Rows keys={FINGERPRINT} legend />
           </Block>
           <Block id="0.5" className="flex flex-col" title={`Entre los ${league.clubs.length} clubes`} dek="xG a favor y en contra por partido. Arriba a la derecha, mejor.">
@@ -631,7 +667,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="1.1" title="Volumen y ritmo" dek="Cuánto tiene el balón y a qué velocidad lo mueve.">
+        <Block detail id="1.1" title="Volumen y ritmo" dek="Cuánto tiene el balón y a qué velocidad lo mueve.">
           <Figures keys={["possession", "passes_pm", "passes_per_op", "passes_per_min", "field_tilt"]} />
         </Block>
       </Band>
@@ -646,7 +682,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
             <Stacked title="Dirección" partsA={direction(A)} partsB={B ? direction(B) : undefined} ratesA={dirAcc(A)} ratesB={B ? dirAcc(B) : undefined} rateLabel="Acierto" />
           </div>
         </Block>
-        <Block id="1.3" title="Detalle del pase">
+        <Block detail id="1.3" title="Detalle del pase">
           <Rows keys={["pass_completion", "median_pass_len", "long_share", "switches_pm", "prog_pm", "crosses_pm"]} />
         </Block>
       </div>
@@ -666,7 +702,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
       </div>
 
       <SubHead title="C · Fases del juego y progresión" dek="Cómo pasa por cada tercio (asentada o rápida), dónde se le acaba, y por dónde cruza cada línea." />
-      <Block id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro. Son fases del juego, no tipos de jugada (esos están en el bloque 1.13).">
+      <Block detail id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro. Son fases del juego, no tipos de jugada (esos están en el bloque 1.13).">
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <PhaseSankey a={A.flow} b={B?.flow} />
           <div><Rows keys={["settled_own", "settled_mid", "settled_final", "buildup_reach_f3", "buildup_shot"]} legend /></div>
@@ -674,7 +710,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
       </Block>
       {/* Review of 22 Dec 2026: in a comparison both blocks take the full width, a sample per column (1.15) and the two lines side by side (1.8). */}
       <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
-        <Block id="1.15" title="Huella de fases" dek="Dónde pasa el tiempo con el balón y a qué ritmo, y qué le rinde cada fase: las seis fases del juego, tercio por tercio.">
+        <Block detail id="1.15" title="Huella de fases" dek="Dónde pasa el tiempo con el balón y a qué ritmo, y qué le rinde cada fase: las seis fases del juego, tercio por tercio.">
           <div className="flex flex-col gap-7">
             <div className="flex flex-col gap-2">
               <h4 className="text-[14px] font-semibold text-ink">El tiempo en cada fase</h4>
@@ -712,13 +748,13 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
           </div>
         )}
       </Block>
-      <Block id="1.10" title="Calidad de la entrada">
+      <Block detail id="1.10" title="Calidad de la entrada">
         <Rows keys={["ft_entries_pm", "entries_shot_share", "entries_xg", "entries_central", "box_entries_pm"]} columns={2} />
       </Block>
 
       <SubHead title="D · Directo o elaborado" dek="Cuánto tarda en llegar y con cuántos pases." />
       <div className="grid gap-5 lg:grid-cols-2">
-        <Block id="1.11" title="Verticalidad">
+        <Block detail id="1.11" title="Verticalidad">
           <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share"]} />
         </Block>
         <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Pases por posesión frente a velocidad directa, club a club.">
@@ -746,12 +782,12 @@ function Defensa() {
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="2.1" title="Lo que concede y cómo presiona">
+        <Block detail id="2.1" title="Lo que concede y cómo presiona">
           <Figures keys={["xga_pm", "shots_ag_pm", "box_entries_ag_pm", "ppda", "def_line"]} />
         </Block>
       </Band>
       <Band title="Dónde">
-        <Block id="2.2" title="Altura del bloque" dek="Sin tracking, la altura es dónde ocurren las acciones defensivas, no dónde está la línea de cuatro." spot>
+        <Block detail id="2.2" title="Altura del bloque" dek="Sin tracking, la altura es dónde ocurren las acciones defensivas, no dónde está la línea de cuatro." spot>
           {/* Review of 16 Nov 2026: the per-match strip is gone; the heights and
               the zone map of the same actions side by side, the figures under.
               Review of 22 Dec 2026, comparison: heights and figures on top, the
@@ -781,8 +817,8 @@ function Defensa() {
       </Band>
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
-          <Block id="2.4" title="Presión"><Rows keys={["ppda", "high_to_pm", "high_to_shots", "opp_build_ended"]} /></Block>
-          <Block id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackles_opp_poss", "clearances_pm", "box_def_pm"]} /></Block>
+          <Block detail id="2.4" title="Presión"><Rows keys={["ppda", "high_to_pm", "high_to_shots", "opp_build_ended"]} /></Block>
+          <Block detail id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackles_opp_poss", "clearances_pm", "box_def_pm"]} /></Block>
         </div>
         <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de jugada: el bloque 1.13 visto desde el otro lado.">
           <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.oppPlayTypeShots, xg: A.oppPlayTypeXg, n: A.matches }} b={B ? { shots: B.oppPlayTypeShots, xg: B.oppPlayTypeXg, n: B.matches } : null} />
@@ -822,19 +858,19 @@ function Transicion({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: La
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="3.1" title="Las dos transiciones">
+        <Block detail id="3.1" title="Las dos transiciones">
           <Figures keys={["counters_pm", "counter_xg_pm", "regain_secs", "counterpress_share", "opp_xg_after_loss"]} />
         </Block>
       </Band>
       <Band title="Dónde y cómo">
         <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
-          <Block id="3.2" title="Al ganar el balón" dek="Qué pasa en los 15 s siguientes a una recuperación (la ventana del contraataque).">
+          <Block detail id="3.2" title="Al ganar el balón" dek="Qué pasa en los 15 s siguientes a una recuperación (la ventana del contraataque).">
             <TransitionBody
               chart={<Stacked title="En los 15 s siguientes" partsA={outcome(A)} partsB={B ? outcome(B) : undefined} />}
               zones={<ZoneCompare title="Dónde se recupera" a={A.zRecov} b={B?.zRecov} allNoun="las recuperaciones" />}
               rows={<Rows keys={["regain_long_share", "counter_share", "regain_shot_15", "high_trans_pm"]} />} />
           </Block>
-          <Block id="3.3" title="Al perder el balón" dek="Cuánto tarda en recuperarlo y qué le cuesta.">
+          <Block detail id="3.3" title="Al perder el balón" dek="Cuánto tarda en recuperarlo y qué le cuesta.">
             <TransitionBody
               chart={<Histogram title="Tiempo hasta recuperarlo (el primer tramo es la presión tras pérdida)" labels={regainLabels} a={A.regainBins} b={B?.regainBins} />}
               zones={<ZoneCompare title="Dónde se pierde" a={A.zLoss} b={B?.zLoss} allNoun="las pérdidas" />}
@@ -902,7 +938,7 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
   return (
     <div className="flex flex-col gap-5">
       <Band title="Cuánto">
-        <Block id="4.1" title="El balance" dek="A favor y en contra; penaltis aparte del xG de estrategia.">
+        <Block detail id="4.1" title="El balance" dek="A favor y en contra; penaltis aparte del xG de estrategia.">
           <Figures keys={["sp_xg_pm", "sp_xg_ag_pm", "sp_share", "corners_pm", "xg_per_100_corners", "xg_per_100_corners_ag"]} />
         </Block>
         <Block id="4.2" title="Por tipo de jugada" dek="El bloque de números: totales de la muestra. xG/100 es el xG por cada 100 lanzamientos.">
@@ -936,7 +972,7 @@ function BalonParado({ team, msA, msB }: { team: string; msA: LabMatch[]; msB: L
       </Band>
       <Band title="Cómo">
         <div className={`grid items-start gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
-          <Block id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
+          <Block detail id="4.5" title="Segunda jugada"><Rows keys={["sp_second_xg"]} /></Block>
           <Block id="4.8" className="min-w-0" title="Quién remata" dek="Los que terminan las jugadas a balón parado, por xG.">
             <Finishers a={msA} b={B ? msB : undefined} />
           </Block>
@@ -978,7 +1014,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         <Block id="5.1" title="Tiempo en cada marcador" dek={`Por reloj. Media de la liga: ganando ${lgTime("w")}, empatando ${lgTime("d")}, perdiendo ${lgTime("l")}.`}>
           <Stacked title="Minutos ganando · empatando · perdiendo" partsA={timeParts(A)} partsB={B ? timeParts(B) : undefined} />
         </Block>
-        <Block id="5.3" title="Mantener y remontar">
+        <Block detail id="5.3" title="Mantener y remontar">
           <Figures keys={["leads_kept", "pts_dropped_lead", "deficits_recovered", "pts_gained_deficit", "lead_minutes"]} />
         </Block>
       </Band>
@@ -1040,7 +1076,7 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
               {B && <StateStrips matches={msB} which="B" />}
             </div>
           </Block>
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             <Block id="5.5" title="Cuándo llegan los goles" dek="Goles y xG por tramo de 15 minutos.">
               <div className="flex flex-col gap-6">
                 {[A, ...(B ? [B] : [])].map((t, i) => {
