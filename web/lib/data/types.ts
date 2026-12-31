@@ -1062,6 +1062,8 @@ export interface VaepClub {
   f: number[];
   a: number[];
   loss: VaepLoss;
+  /** VAEP of the "play" actions (`play_v`) that start in the final third. */
+  f3: number;
   types: VaepPlayTypes;
 }
 
@@ -1259,6 +1261,10 @@ export interface LabTotals {
   buildup: { starts: number; mid: number; final: number; shot: number };
   /** Block 1.7: the links of the phase Sankey (fases del juego). */
   flow: LabPhaseFlow;
+  /** The same possessions: those that settle in no third, and how many of them end in a shot. */
+  unsettled: { n: number; shot: number };
+  /** The same, by route: 9 · own + 3 · middle + final third, 0 settled, 1 fast, 2 not visited. */
+  routes: number[];
   /** Block 1.15: seconds of possession in each zone × tempo phase, `PHASE_GRID` order. */
   phaseSec: number[];
   /**
@@ -1494,7 +1500,8 @@ export interface TeamLab extends Envelope {
 
 /**
  * The sums a ranked metric may read: what `league/{season}/lab-matches.json`
- * ships per club and match (`st` with its minutes only). Mirrors RANK_KEYS in
+ * ships per club and match (`st` with its minutes only; `VENUE_KEYS` are
+ * formed from the rest and `home`, in lib/lab/reference.ts). Mirrors RANK_KEYS in
  * src/export/lab_totals.py; `LabMetric.get` takes `LabRankTotals`, so a metric
  * that reads anything else does not compile.
  */
@@ -1504,7 +1511,8 @@ export const RANK_KEYS = [
   "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
   "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
   "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
-  "goalKicksShort", "buildup", "flow", "phaseSec", "phaseVia", "ppdaPasses", "ppdaActs",
+  "goalKicksShort", "buildup", "flow", "unsettled", "phaseSec", "phaseVia",
+  "playTypeShots", "playTypeXg", "ppdaPasses", "ppdaActs",
   "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
   "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
   "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
@@ -1513,7 +1521,10 @@ export const RANK_KEYS = [
   "ptsGainedLosing", "leadMinutes", "leadSpells",
 ] as const satisfies readonly (keyof LabTotals)[];
 
-export type LabRankTotals = Pick<LabTotals, (typeof RANK_KEYS)[number]> & {
+/** The sums at home and away: block 0.6. */
+export const VENUE_KEYS = ["homeM", "homePts", "homeXgd", "awayM", "awayPts", "awayXgd"] as const satisfies readonly (keyof LabTotals)[];
+
+export type LabRankTotals = Pick<LabTotals, (typeof RANK_KEYS)[number] | (typeof VENUE_KEYS)[number]> & {
   st: Record<"w" | "d" | "l", Pick<LabStateTotals, "min">>;
 };
 
@@ -1540,6 +1551,7 @@ export interface VaepLeagueMatches extends LeagueRows {
   f: number[][];
   a: number[][];
   loss: number[][];
+  f3: number[];
   types: { n: number[][]; v: number[][] };
 }
 

@@ -53,7 +53,8 @@ RANK_KEYS = [
     "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
     "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
     "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
-    "goalKicksShort", "buildup", "flow", "phaseSec", "phaseVia", "ppdaPasses", "ppdaActs",
+    "goalKicksShort", "buildup", "flow", "unsettled", "phaseSec", "phaseVia",
+    "playTypeShots", "playTypeXg", "ppdaPasses", "ppdaActs",
     "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
     "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
     "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
@@ -414,6 +415,17 @@ def _phases(bag: Bag, seq: pd.DataFrame, segments: pd.DataFrame, own: pd.DataFra
     bag.count("flow.finalStart", from_fin, (from_fin["fin"], 2))
     in_fin = path[path["fin"].notna()]
     bag.count("flow.finalTo", in_fin, (in_fin["fin"], 2), ((in_fin["shot_count"] == 0), 2))
+
+    # The same possessions whole: those that settle in no third (a return to an
+    # earlier one counts), and the route of each, 9 · own + 3 · middle + final,
+    # with 0 settled, 1 fast, 2 not visited, as the Sankey draws it.
+    fast = path[(path[["own", "mid", "fin"]] != 0).all(axis=1)]
+    bag.count("unsettled.n", fast)
+    bag.count("unsettled.shot", fast[fast["shot_count"] > 0])
+    route = (9 * path["own"].where(path["start"] == 0, end).fillna(end)
+             + 3 * path["mid"].where(path["start"] < 2, end).fillna(end)
+             + path["fin"].fillna(end))
+    bag.count("routes", path, (route, 27))
 
     # The build-up rows beside it: the same possessions, from their own third.
     bag.count("buildup.starts", from_own)

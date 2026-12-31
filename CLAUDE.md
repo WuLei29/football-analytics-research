@@ -417,6 +417,7 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   metrics are reliable enough to compare: `md/DATA_LAB.md` §9. Since 30 Dec 2026
   it shows **table zones, not places** (§9.7): `lib/lab/zones.ts`, and
   `npm run lab:reliability -- 1000 --write` after adding a metric.
+  Block 0.2 has La Liga's table over the sample's own matches (§9.8, 31 Dec 2026).
   Brief `web/design_handoff_espanyol_analytics/README-PLAYER.md`. Its percentile
   spine is **settled (15 Oct 2026)**: per-role cards (README-PLAYER §4), roles
   `GK CB RB LB MID AM W ST` (`role_group`, AM = midfielder with ≥ 30% of

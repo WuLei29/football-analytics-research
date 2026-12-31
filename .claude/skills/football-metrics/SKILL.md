@@ -244,7 +244,10 @@ sweeper actions, `gk_long_ball_pct`.
   the same half. *Direct speed* = metres gained per second in open-play
   possessions (3+ actions) that gain 20 m or more. *xP* = exact scoreline from
   each shot's xG. *Salida rival cortada* = rival build-up that never leaves its
-  own third. *Zona* ("Nivel Europa", "Media tabla"…) = distance to the league's mean,
+  own third. *Nunca se asienta* = open-play possession of 3+ actions with fewer than 3
+  passes or carries in its first visit to each third (§9.8). *Valor en el último tercio* = VAEP of
+  passes, crosses, carries and take-ons starting at x ≥ 70, shots out.
+  *Zona* ("Nivel Europa", "Media tabla"…) = distance to the league's mean,
   adjusted for matches and reliability, **not** a place in the table; "Muy
   variable" = mostly luck, no zone (`web/lib/lab/zones.ts`, DATA_LAB §9.7). A
   new lab metric needs `npm run lab:reliability -- 1000 --write`.

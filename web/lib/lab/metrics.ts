@@ -14,8 +14,9 @@
 
 import type { LabRankTotals } from "@/lib/data/types";
 import { dec, num, pct } from "@/lib/format";
+import { sequenceKind } from "@/lib/labels";
 
-import { binMedian, flowNodes, LEN_EDGES, PHASE_GRID, REGAIN_EDGES, SEC_EDGES, type League, type StateKey } from "./data";
+import { binMedian, flowNodes, LEN_EDGES, PHASE_GRID, PLAY_TYPES, REGAIN_EDGES, SEC_EDGES, type League, type PlayType, type StateKey } from "./data";
 import { readAgainst, type Reading } from "./zones";
 
 export type Chapter = "resumen" | "posesion" | "defensa" | "transicion" | "balon" | "marcador";
@@ -37,6 +38,8 @@ export interface LabMetric {
    * samples of different length can share, and prints `short` beside it.
    */
   tally?: (t: LabRankTotals) => { value: string; note: string; short: string } | null;
+  /** The matches the figure is over, when not all of the sample's. */
+  over?: (t: LabRankTotals) => number;
 }
 
 /**
@@ -62,11 +65,17 @@ const NOISY: Record<string, string> = {
   pts_dropped_lead: "un club se pone por delante en unos 21 partidos por temporada, muy pocos para comparar clubes.",
   deficits_recovered: "un club va por detrás en unos 21 partidos por temporada, muy pocos para comparar clubes.",
   pts_gained_deficit: "un club va por detrás en unos 21 partidos por temporada, y sin el Barcelona y el Real Madrid el orden es casi todo azar.",
+  shots_penalty: "son unos siete penaltis por club en toda una temporada.",
+  shots_no_arrival: "son dos o tres tiros por club en toda una temporada.",
+  shots_counter_attack: "son unos 14 tiros por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
   lead_minutes: "un club tiene unas 25 ventajas por temporada, y el minuto de un solo gol cambia mucho la media.",
 };
 export const isNoisy = (m: LabMetric) => m.key in NOISY;
 /** Why a metric has no zone, to follow "Muy variable: "; null when it has one. */
 export const noisyReason = (m: LabMetric): string | null => NOISY[m.key] ?? null;
+
+/** The tipos de jugada that do not start from a set piece. */
+export const OPEN_TYPES: readonly PlayType[] = ["positional", "direct_attack", "direct_long", "high_regain", "counter_attack", "no_arrival"];
 
 const per = (v: number, t: LabRankTotals) => (t.matches ? v / t.matches : null);
 const share = (a: number, b: number) => (b ? (100 * a) / b : null);
@@ -88,7 +97,7 @@ export const METRICS: LabMetric[] = [
   { key: "pts_pm", chapter: "resumen", label: "Puntos por partido", unit: "dec2", better: "up",
     def: "Puntos ganados dividido entre partidos jugados.", get: (t) => per(t.pts, t) },
   { key: "xp_pm", chapter: "resumen", label: "xP por partido", unit: "dec2", better: "up",
-    def: "Puntos esperados: con el xG de cada tiro como probabilidad independiente de gol, se calcula la distribución exacta del marcador; xP = 3·P(victoria) + P(empate).",
+    def: "Puntos esperados: con el xG de cada tiro como probabilidad independiente de gol, se calcula la distribución exacta del marcador; los xP son tres por la probabilidad de ganar más uno por la de empatar.",
     get: (t) => per(t.xp, t) },
   { key: "pts_minus_xp", chapter: "resumen", label: "Puntos − xP por partido", unit: "sdec2", better: "up",
     def: "Puntos reales menos puntos esperados, por partido. Positivo: el equipo ha sumado más de lo que merecían sus ocasiones.",
@@ -99,14 +108,24 @@ export const METRICS: LabMetric[] = [
     def: "Diferencia de goles menos diferencia de xG, por partido: cuánto ha puesto la definición (y la portería) por encima o por debajo de las ocasiones.",
     get: (t) => per(t.gf - t.ga - (t.xg - t.xga), t) },
 
+  // Block 0.6. Over the matches in that venue; a season has twice as many.
+  ...([["home", "en casa"], ["away", "fuera"]] as const).flatMap(([side, where]): LabMetric[] => [
+    { key: `${side}_pts`, chapter: "resumen", label: `Puntos por partido ${where}`, unit: "dec2", better: "up",
+      def: `Puntos ganados ${where} dividido entre partidos jugados ${where}.`,
+      get: (t) => (t[`${side}M`] ? t[`${side}Pts`] / t[`${side}M`] : null), over: (t) => 2 * t[`${side}M`] },
+    { key: `${side}_xgd`, chapter: "resumen", label: `xGD por partido ${where}`, unit: "sdec2", better: "up",
+      def: `xG a favor menos xG en contra, por partido ${where}.`,
+      get: (t) => (t[`${side}M`] ? t[`${side}Xgd`] / t[`${side}M`] : null), over: (t) => 2 * t[`${side}M`] },
+  ]),
+
   // ── Posesión: circulación ──────────────────────────────────────────────────
   { key: "possession", chapter: "posesion", label: "Posesión", unit: "pct", better: null,
     def: "Por reloj: cada posesión dura desde su inicio hasta el inicio de la siguiente (de cualquier equipo) o el final del periodo.",
     get: (t) => share(t.possSec, t.possSec + t.oppPossSec) },
-  { key: "passes_pm", chapter: "posesion", label: "Pases por partido", unit: "dec1", better: null,
+  { key: "passes_pm", chapter: "posesion", label: "Pases", unit: "dec1", better: null,
     def: "Pases intentados por partido.", get: (t) => per(t.passes, t) },
   { key: "passes_per_op", chapter: "posesion", label: "Pases por posesión en juego abierto", unit: "dec1", better: null,
-    def: "Pases por posesión, solo posesiones de juego abierto (sequence_type = open_play) con 3 acciones o más.",
+    def: "Pases por posesión, solo en posesiones de juego abierto con 3 acciones o más.",
     get: (t) => (t.opPoss ? t.opPasses / t.opPoss : null) },
   { key: "passes_per_min", chapter: "posesion", label: "Pases por minuto de posesión", unit: "dec1", better: null,
     def: "Velocidad de circulación: pases dividido entre los minutos de posesión por reloj.",
@@ -117,10 +136,10 @@ export const METRICS: LabMetric[] = [
   { key: "pass_completion", chapter: "posesion", label: "Acierto en el pase", unit: "pct", better: "up",
     def: "Pases completados sobre pases intentados.", get: (t) => share(t.passesCompleted, t.passes) },
   { key: "median_pass_len", chapter: "posesion", label: "Longitud mediana del pase", unit: "m", better: null,
-    def: "Mediana de la distancia de todos los pases, en metros (se exporta como histograma de 5 m para poder sumar partidos).",
+    def: "La mitad de los pases son más cortos y la otra mitad, más largos.",
     get: (t) => binMedian(t.lenBins, LEN_EDGES) },
   { key: "long_share", chapter: "posesion", label: "Pases largos (≥ 30 m)", unit: "pct", better: null,
-    def: "Proporción de pases de 30 m o más, saques incluidos. Un 'balón largo' de Opta (Q157) es otra cosa.",
+    def: "Proporción de pases de 30 m o más, saques incluidos.",
     get: (t) => share(t.len.long, t.passes) },
   { key: "switches_pm", chapter: "posesion", label: "Cambios de orientación", unit: "dec1", better: null,
     def: "Pases que cruzan 30 m o más a lo ancho, por partido.", get: (t) => per(t.switches, t) },
@@ -128,19 +147,19 @@ export const METRICS: LabMetric[] = [
     def: "Pases, completados o no, que acaban al menos un 25% más cerca del centro de la portería que donde empiezan, por partido. Sin veredicto: también los suman los equipos que juegan en largo.",
     get: (t) => per(t.prog, t) },
   { key: "crosses_pm", chapter: "posesion", label: "Centros", unit: "dec1", better: null,
-    def: "Pases con el calificador de centro (Q2), por partido.", get: (t) => per(t.crosses, t) },
+    def: "Pases al área desde los costados, lleguen o no, por partido. No cuentan los córners.", get: (t) => per(t.crosses, t) },
 
   // ── Posesión: progresión y entrada ─────────────────────────────────────────
   { key: "buildup_reach_f3", chapter: "posesion", label: "Salidas que llegan al último tercio", unit: "pct", better: "up",
-    def: "Posesiones que empiezan en el tercio propio y alcanzan x ≥ 70 m.",
+    def: "De las posesiones que empiezan en el tercio propio, las que llegan al último tercio.",
     get: (t) => share(t.buildup.final, t.buildup.starts) },
   { key: "buildup_shot", chapter: "posesion", label: "Salidas que acaban en tiro", unit: "pct", better: "up",
-    def: "Posesiones que empiezan en el tercio propio y terminan en tiro.",
+    def: "De las posesiones que empiezan en el tercio propio, las que terminan en tiro.",
     get: (t) => share(t.buildup.shot, t.buildup.starts) },
 
   // ── Posesión: fases del juego (16 Dec 2026; blocks 1.7 and 1.15). Style traits: no verdict. ─
   { key: "settled_own", chapter: "posesion", label: "Posesiones que se asientan en su tercio", unit: "pct", better: null,
-    def: "De las posesiones en juego abierto (3+ acciones) que empiezan en el tercio propio, las que dan 3 o más pases o conducciones en él antes de salir: la fase «Salida de balón» frente a la «Salida rápida» (phases-of-play). Cuenta la primera visita al tercio.",
+    def: "De las posesiones en juego abierto (3+ acciones) que empiezan en el tercio propio, las que dan 3 o más pases o conducciones en él antes de salir. Cuenta la primera visita al tercio.",
     get: (t) => { const n = flowNodes(t.flow); return share(n.own[0], n.own[0] + n.own[1]); } },
   { key: "settled_mid", chapter: "posesion", label: "Posesiones que se asientan en el tercio medio", unit: "pct", better: null,
     def: "De las posesiones en juego abierto (3+ acciones) que pasan por el tercio medio, las que dan 3 o más pases o conducciones en él. Cuenta la primera visita al tercio.",
@@ -148,6 +167,28 @@ export const METRICS: LabMetric[] = [
   { key: "settled_final", chapter: "posesion", label: "Posesiones que se asientan en el último tercio", unit: "pct", better: null,
     def: "De las posesiones en juego abierto (3+ acciones) que llegan al último tercio, las que dan 3 o más pases o conducciones en él; las demás tiran, centran o la pierden antes. Cuenta la primera visita al tercio.",
     get: (t) => { const n = flowNodes(t.flow); return share(n.fin[0], n.fin[0] + n.fin[1]); } },
+  // Block 1.7 (31 Dec 2026): what a possession that never slows down gives.
+  { key: "unsettled_share", chapter: "posesion", label: "Posesiones que nunca se asientan", unit: "pct", better: null,
+    def: "De las posesiones en juego abierto (3+ acciones), las que no llegan a dar 3 pases o conducciones en ninguno de los tercios por los que pasan: siempre hacia delante, o acabadas pronto.",
+    get: (t) => share(t.unsettled.n, flowNodes(t.flow).n) },
+  { key: "unsettled_shot", chapter: "posesion", label: "Acaban en tiro sin asentarse", unit: "pct", better: "up",
+    def: "De las posesiones que nunca se asientan en un tercio, las que acaban en tiro.",
+    get: (t) => share(t.unsettled.shot, t.unsettled.n) },
+  // Block 1.15's chart of the league.
+  { key: "settled_xg_pm", chapter: "posesion", label: "xG tras asentarse arriba", unit: "dec2", better: "up",
+    def: "xG por partido de las posesiones en juego abierto que se asientan en el último tercio: 3 o más pases o conducciones en él.",
+    get: (t) => per(t.phaseVia.xg[4], t) },
+  { key: "fast_xg_pm", chapter: "posesion", label: "xG llegando rápido arriba", unit: "dec2", better: "up",
+    def: "xG por partido de las posesiones en juego abierto que pasan rápido por el último tercio: menos de 3 pases o conducciones en él antes de tirar o perderla.",
+    get: (t) => per(t.phaseVia.xg[5], t) },
+  { key: "open_xg_pm", chapter: "posesion", label: "xG en juego abierto", unit: "dec2", better: "up",
+    def: "xG por partido de los tiros que no salen de un córner, una falta, un saque de banda al área ni un penalti.",
+    get: (t) => per(sum(OPEN_TYPES.map((p) => t.playTypeXg[PLAY_TYPES.indexOf(p)])), t) },
+  // Block 1.13: shots per match of each tipo de jugada.
+  ...PLAY_TYPES.map((key, i): LabMetric => ({
+    key: `shots_${key}`, chapter: OPEN_TYPES.includes(key) ? "posesion" : "balon", label: `Tiros ${key === "no_arrival" ? "" : "de "}${sequenceKind(key).toLowerCase()}`, unit: "dec1", better: "up",
+    def: "Tiros por partido de las jugadas de este tipo.", get: (t) => per(t.playTypeShots[i], t),
+  })),
   ...PHASE_GRID.map((key, i): LabMetric => ({
     key: `phase_time_${key}`,
     chapter: "posesion",
@@ -155,7 +196,7 @@ export const METRICS: LabMetric[] = [
     unit: "pct",
    
     better: null,
-    def: "Parte del tiempo de posesión (posesiones en juego abierto de 3+ acciones) que el equipo pasa en esta fase del juego: suma de la duración de sus tramos (gold.sequence_phase_segments). Asentado: 3 o más pases o conducciones en el tercio; rápido: menos antes de salir.",
+    def: "Parte del tiempo de posesión (posesiones en juego abierto de 3+ acciones) que el equipo pasa en esta fase del juego: suma de la duración de sus tramos. Asentado: 3 o más pases o conducciones en el tercio; rápido: menos antes de salir.",
     get: (t) => share(t.phaseSec[i], sum(t.phaseSec)),
   })),
   // What follows each phase (block 1.15, second grid).
@@ -180,7 +221,7 @@ export const METRICS: LabMetric[] = [
     get: (t) => (t.phaseVia.n[i] ? (100 * t.phaseVia.xg[i]) / t.phaseVia.n[i] : null),
   })),
   { key: "ft_entries_pm", chapter: "posesion", label: "Entradas al último tercio", unit: "dec1", better: "up",
-    def: "Posesiones que cruzan x = 70 m con un pase completado o una conducción, por partido. No cuentan los saques (puerta, falta, banda) ni las que ya empiezan en el último tercio, por eso son menos que final_third_entries de gold.",
+    def: "Posesiones que entran en el último tercio (los 35 metros de la portería rival) con un pase completado o una conducción, por partido. No cuentan los saques (puerta, falta, banda) ni las que ya empiezan ahí.",
     get: (t) => per(t.entries.short + t.entries.long + t.entries.carry, t) },
   { key: "entries_shot_share", chapter: "posesion", label: "Entradas que acaban en tiro", unit: "pct", better: "up",
     def: "Entradas al último tercio cuya posesión termina en tiro.",
@@ -189,7 +230,7 @@ export const METRICS: LabMetric[] = [
     def: "xG de las posesiones con entrada al último tercio, por cada 100 entradas.",
     get: (t) => { const n = t.entries.short + t.entries.long + t.entries.carry; return n ? (100 * t.entriesXg) / n : null; } },
   { key: "entries_central", chapter: "posesion", label: "Entradas por dentro", unit: "pct", better: null,
-    def: "Entradas que cruzan x = 70 m por el carril central o los dos intervalos (canales 2, 3 y 4 de gold.pitch_zones).",
+    def: "Entradas al último tercio por el centro o por los dos intervalos, no por las bandas.",
     get: (t) => share(t.entryCh[1] + t.entryCh[2] + t.entryCh[3], sum(t.entryCh)) },
   { key: "box_entries_pm", chapter: "posesion", label: "Entradas al área", unit: "dec1", better: "up",
     def: "Posesiones que entran en el área rival con un pase completado, un centro completado o una conducción, por partido. No cuentan córners, faltas ni saques de banda.",
@@ -206,37 +247,37 @@ export const METRICS: LabMetric[] = [
     def: "En posesiones de juego abierto (3+ acciones) que empiezan fuera del área y llegan a ella: segundos desde el inicio hasta el primer toque dentro, mediana.",
     get: (t) => binMedian(t.boxSecBins, SEC_EDGES) },
   { key: "directness", chapter: "posesion", label: "Verticalidad", unit: "pct", better: null,
-    def: "Avance hacia la portería sobre distancia recorrida por el balón, en todas las posesiones (directness).",
+    def: "Avance hacia la portería sobre distancia recorrida por el balón, en todas las posesiones.",
     get: (t) => share(t.seqProgression, t.seqDistance) },
   { key: "direct_long_share", chapter: "posesion", label: "Posesiones con juego directo", unit: "pct", better: null,
-    def: "Posesiones de juego abierto con una fase de juego directo (un envío de 32 m o más hacia delante, a 30° o menos del eje de la portería: has_direct_long) sobre todas las de juego abierto.",
+    def: "Posesiones de juego abierto con una fase de juego directo (un envío de 32 m o más hacia delante, a 30° o menos del eje de la portería) sobre todas las de juego abierto.",
     get: (t) => share(t.directLongSeqs, t.opSeqs) },
   { key: "gk_short_share", chapter: "posesion", label: "Saques de puerta en corto", unit: "pct", better: null,
-    def: "Saques de puerta que terminan antes de x = 35 m, sobre todos los saques de puerta.",
+    def: "Saques de puerta que terminan dentro del tercio propio, sobre todos los saques de puerta.",
     get: (t) => share(t.goalKicksShort, t.goalKicks) },
 
   // ── Defensa ───────────────────────────────────────────────────────────────
-  { key: "xga_pm", chapter: "defensa", label: "xG en contra por partido", unit: "dec2", better: "down",
+  { key: "xga_pm", chapter: "defensa", label: "xG en contra", unit: "dec2", better: "down",
     def: "xG de los tiros del rival, por partido.", get: (t) => per(t.xga, t) },
   { key: "shots_ag_pm", chapter: "defensa", label: "Tiros en contra", unit: "dec1", better: "down",
     def: "Tiros del rival por partido.", get: (t) => per(t.shotsAg, t) },
   { key: "box_entries_ag_pm", chapter: "defensa", label: "Entradas al área permitidas", unit: "dec1", better: "down",
     def: "Posesiones del rival que entran en nuestra área con un pase, un centro o una conducción, por partido. No cuentan córners, faltas ni saques de banda.", get: (t) => per(t.boxEntriesAg, t) },
   { key: "ppda", chapter: "defensa", label: "PPDA", unit: "dec1", better: "down",
-    def: "Pases del rival por acción defensiva propia (entrada, intercepción, regate sufrido, falta) en x ≥ 42 m. Menos = más presión.",
+    def: "Pases del rival por acción defensiva propia (entrada, intercepción, regate sufrido, falta), sin contar los 42 metros más cercanos a la portería propia. Menos = más presión.",
     get: (t) => (t.ppdaActs ? t.ppdaPasses / t.ppdaActs : null) },
   { key: "def_line", chapter: "defensa", label: "Altura de las acciones defensivas", unit: "m", better: null,
-    def: "x media de todas las acciones defensivas (entrada, intercepción, despeje, pase bloqueado, recuperación). Sin tracking: es dónde se defiende, no dónde está la línea.",
+    def: "Distancia media a la portería propia de todas las acciones defensivas (entrada, intercepción, despeje, pase bloqueado, recuperación). Los datos no siguen a los jugadores sin balón: es dónde se defiende, no dónde está la línea.",
     get: (t) => (t.lineN ? t.lineSum / t.lineN : null) },
   { key: "cb_line", chapter: "defensa", label: "Altura de los centrales", unit: "m", better: null,
-    def: "x media de las acciones defensivas de los jugadores cuyo puesto de alineación es CB (gold.formation_slot_positions).",
+    def: "Distancia media a la portería propia de las acciones defensivas de los centrales de la alineación.",
     get: (t) => { const n = sum(t.cbBins); return n ? sum(t.cbBins.map((c, i) => c * (i * 5 + 2.5))) / n : null; } },
   { key: "high_to_pm", chapter: "defensa", label: "Recuperaciones altas", unit: "dec1", better: "up",
-    def: "Recuperaciones en x ≥ 70 m, por partido (high_turnovers).", get: (t) => per(t.highTO, t) },
+    def: "Balones ganados en el último tercio, por partido.", get: (t) => per(t.highTO, t) },
   { key: "high_to_shots", chapter: "defensa", label: "Tiros tras recuperación alta", unit: "dec1", better: "up",
     def: "Posesiones nacidas de una recuperación alta que acaban en tiro, por partido.", get: (t) => per(t.highTOShots, t) },
   { key: "opp_build_ended", chapter: "defensa", label: "Salidas rivales cortadas en su tercio", unit: "pct", better: "up",
-    def: "Posesiones del rival en juego abierto (3+ acciones) que empiezan en su tercio y no salen de él. Es el final «se acaba aquí» del flujo 1.7, visto desde quien lo corta.", get: (t) => share(t.oppBuildup.stopped, t.oppBuildup.starts) },
+    def: "Posesiones del rival en juego abierto (3+ acciones) que empiezan en su tercio y no salen de él.", get: (t) => share(t.oppBuildup.stopped, t.oppBuildup.starts) },
   { key: "aerial_rate", chapter: "defensa", label: "Duelos aéreos ganados", unit: "pct", better: "up",
     def: "Duelos aéreos ganados sobre disputados (Opta registra a los dos contendientes).",
     get: (t) => share(t.aerialW, t.aerialW + t.aerialL) },
@@ -262,7 +303,7 @@ export const METRICS: LabMetric[] = [
     def: "Tras perder el balón en juego abierto (posesiones de 3+ acciones): segundos hasta que empieza la siguiente posesión propia, mediana.",
     get: (t) => binMedian(t.regainBins, REGAIN_EDGES) },
   { key: "counterpress_share", chapter: "transicion", label: "Recuperado en 5 s", unit: "pct", better: "up",
-    def: "Pérdidas en juego abierto recuperadas en 5 segundos o menos (la misma ventana que counterpress_recoveries).",
+    def: "Pérdidas en juego abierto recuperadas en 5 segundos o menos.",
     get: (t) => share(t.regainBins[0], sum(t.regainBins)) },
   { key: "opp_xg_after_loss", chapter: "transicion", label: "xG rival en 15 s tras pérdida", unit: "dec2", better: "down",
     def: "xG del rival en los 15 segundos siguientes a una pérdida propia (la ventana del contraataque), por partido.",
@@ -271,10 +312,10 @@ export const METRICS: LabMetric[] = [
     def: "Posesiones ganadas que acaban en tiro dentro de los 15 primeros segundos.",
     get: (t) => share(t.regainOutcome.shot, t.regains) },
   { key: "counter_share", chapter: "transicion", label: "Posesiones que son contraataque", unit: "pct", better: null,
-    def: "Posesiones de juego abierto con fase de contraataque (has_counter_attack) sobre todas las de juego abierto.",
+    def: "Posesiones de juego abierto con fase de contraataque sobre todas las de juego abierto.",
     get: (t) => share(t.counters, t.opSeqs) },
   { key: "regain_long_share", chapter: "transicion", label: "Recuperaciones jugadas en largo", unit: "pct", better: null,
-    def: "Posesiones ganadas (recuperación, entrada o intercepción) cuyo primer pase mide 30 m o más (gold.action_length; un 'balón largo' de Opta, Q157, es otra cosa).",
+    def: "Posesiones ganadas (recuperación, entrada o intercepción) cuyo primer pase mide 30 m o más.",
     get: (t) => share(t.regainsLong, t.regains) },
 
   // ── Balón parado ──────────────────────────────────────────────────────────
@@ -282,7 +323,7 @@ export const METRICS: LabMetric[] = [
     def: "xG de tiros de jugada de estrategia (córner, falta, saque de banda al área; penaltis aparte), por partido.",
     get: (t) => per(sum(t.sp.slice(0, 4).map((r) => r[2])), t) },
   { key: "sp_xg_ag_pm", chapter: "balon", label: "xG a balón parado en contra", unit: "dec2", better: "down",
-    def: "Lo mismo para el rival (de su fila de gold.team_match_stats).",
+    def: "Lo mismo para el rival.",
     get: (t) => per(sum(t.sp.slice(0, 4).map((r) => r[6])), t) },
   { key: "sp_share", chapter: "balon", label: "Parte del xG que es balón parado", unit: "pct", better: null,
     def: "xG a balón parado (sin penaltis) sobre todo el xG.",
@@ -296,12 +337,12 @@ export const METRICS: LabMetric[] = [
     def: "Lo mismo para los córners del rival.",
     get: (t) => (t.sp[0][4] ? (100 * t.sp[0][6]) / t.sp[0][4] : null) },
   { key: "sp_second_xg", chapter: "balon", label: "xG de la segunda jugada", unit: "dec2", better: "up",
-    def: "xG de la segunda jugada de córners, faltas y saques de banda al área: lo que sale después de que el rival toque el balón sin llegar a controlarlo (gold.plays), por partido.",
+    def: "xG de la segunda jugada de córners, faltas y saques de banda al área: lo que sale después de que el rival toque el balón sin llegar a controlarlo, por partido.",
     get: (t) => per(t.spSecondXg, t) },
 
   // ── Marcador ──────────────────────────────────────────────────────────────
   { key: "time_winning", chapter: "marcador", label: "Minutos ganando", unit: "pct", better: "up",
-    def: "Parte del tiempo de juego (por reloj) con el marcador a favor (gold.team_game_states).",
+    def: "Parte del tiempo de juego (por reloj) con el marcador a favor.",
     get: (t) => share(t.st.w.min, t.st.w.min + t.st.d.min + t.st.l.min) },
   { key: "time_losing", chapter: "marcador", label: "Minutos perdiendo", unit: "pct", better: "down",
     def: "Parte del tiempo de juego con el marcador en contra.",
@@ -334,9 +375,9 @@ export const METRICS: LabMetric[] = [
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, LabMetric>;
 
-/** Resumen block 0.3: two metrics per phase of the game. */
+/** Resumen block 0.3: two metrics per phase of the game, then where the xG comes from. */
 export const FINGERPRINT = [
-  "possession", "direct_speed", "ppda", "def_line", "counters_pm", "regain_secs", "sp_xg_pm", "sp_share",
+  "possession", "direct_speed", "ppda", "def_line", "counters_pm", "regain_secs", "open_xg_pm", "sp_xg_pm",
 ];
 
 export const CHAPTERS: { key: Chapter; label: string; question: string }[] = [
@@ -390,7 +431,7 @@ export interface PeerClub {
 
 /** A sample's figure against the clubs it is compared with; null with no figure or no clubs. */
 export function readMetric(m: LabMetric, t: LabRankTotals, clubs: PeerClub[]): Reading | null {
-  return readAgainst({ key: m.key, better: m.better, noisy: isNoisy(m) }, m.get(t), t.matches, clubs.map((c) => ({ abbr: c.abbr, v: m.get(c.t) })));
+  return readAgainst({ key: m.key, better: m.better, noisy: isNoisy(m) }, m.get(t), m.over?.(t) ?? t.matches, clubs.map((c) => ({ abbr: c.abbr, v: m.get(c.t) })));
 }
 
 /** Mean and standard deviation of a metric across the clubs. */

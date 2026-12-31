@@ -121,6 +121,8 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `landing/ChainPitch` | Latest match's shots on a panel; a shot draws its possession | landing |
 | `landing/LabTeaser` | Two lab samples on La Liga's range, six metrics, with preset pills; data from `lib/lab/teaser.ts` | landing (the spot) |
 | `lab/Zones` | `ZoneBar` + `ZoneText` / `ZoneChip` (distance to the league's mean), `ClubStrip` (the 20 clubs, behind "Ver detalle"), `ZoneKey`; from a `Reading` of `lib/lab/zones.ts` | laboratorio (equipo, comparar) |
+| `lab/StretchTable` | La Liga over a sample's own matchdays and venue (Pts, xP, DG, xGD); not `season/LeagueTable`, which is the season's | laboratorio (block 0.2) |
+| `lab/LabParts` `SeasonPath`, `Scatter`, `PlayTypeTable`, `PhaseGrid` | points against xP over xGD; 20 clubs on two named axes with the means; shots and xG by tipo de jugada with a zone; the six phases | laboratorio |
 | `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | laboratorio/secuencias |
 | `sequence-lab/LeagueComparison` | 20 club bars with the league mean as a line, rank only when it is stable | laboratorio/secuencias |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |

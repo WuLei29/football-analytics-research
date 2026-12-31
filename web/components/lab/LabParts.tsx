@@ -9,7 +9,7 @@
  * the 30-zone heat pitch (single, pair, difference), scatters (club crests
  * in the team analysis, A/B dots in a comparison), the season path, the
  * phase Sankey and the phase grid (fases del juego), the defensive-line
- * pitch, phase bars,
+ * pitch, the table of tipos de jugada,
  * histograms, match state strips and 15-minute bands (the corner blocks moved to
  * SetPieces.tsx, 16 Dec 2026).
  * Props: each takes the sample sums already formed (`Totals`) or plain
@@ -34,9 +34,10 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { dec, pct, signed } from "@/lib/format";
-import { CLUB, flowNodes, PHASE_GRID, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type Totals } from "@/lib/lab/data";
+import { sequenceKind } from "@/lib/labels";
+import { CLUB, flowNodes, PHASE_GRID, PLAY_TYPES, seasonLabel, type Lab, type LabMatch, type League, type PhaseFlow, type PlayType, type Totals } from "@/lib/lab/data";
 import { fmt, fmtDelta } from "@/lib/lab/units";
-import { gapSize, isNoisy, METRIC, noisyReason, readMetric, spread, type LabMetric } from "@/lib/lab/metrics";
+import { gapSize, isNoisy, METRIC, noisyReason, OPEN_TYPES, readMetric, spread, type LabMetric } from "@/lib/lab/metrics";
 import type { Reference } from "@/lib/lab/reference";
 import type { Reading } from "@/lib/lab/zones";
 import { heatOpacity } from "@/lib/viz/scale";
@@ -85,7 +86,7 @@ function deltaColor(m: LabMetric, d: number): string {
 }
 
 /** A sample's figure against its clubs; null under the sample floor or while they load. */
-function useReading(m: LabMetric, which: "A" | "B" = "A"): Reading | null {
+export function useReading(m: LabMetric, which: "A" | "B" = "A"): Reading | null {
   const { A, B, refA, refB, smallA, smallB } = useLab();
   const [t, ref, small] = which === "A" ? [A, refA, smallA] : [B, refB, smallB];
   return !t || !ref || small ? null : readMetric(m, t, ref.clubs);
@@ -104,12 +105,12 @@ export function Block({ id, title, dek, children, className = "", spot = false, 
   const offered = detail && !(smallA && (!compare || smallB));
   const open = offered && wanted;
   return (
-    <section className={`${spot ? "bg-spot" : "bg-panel"} min-w-0 rounded-panel p-5 sm:p-7 ${className}`} aria-labelledby={`blk-${id}`}>
+    <section className={`${spot ? "bg-spot" : "bg-panel"} min-w-0 scroll-mt-[190px] rounded-panel p-5 outline-none sm:p-7 ${className}`} id={`bloque-${id}`} tabIndex={-1} aria-labelledby={`blk-${id}`}>
       <header className="mb-4 flex flex-col gap-1">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 id={`blk-${id}`} className="text-[18px] font-semibold text-ink">{title}</h3>
-            <span className="rounded-pill bg-panel-deep px-2 py-0.5 text-[12px] text-slate" title="Bloque del documento DATA_LAB.md">
+            <span className="rounded-pill bg-panel-deep px-2 py-0.5 text-[12px] text-slate">
               {id}
             </span>
           </div>
@@ -759,6 +760,7 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
   xFmt: (v: number) => string;
   yFmt: (v: number) => string;
   invertY?: boolean;
+  /** Corners: top left, top right, bottom left, bottom right; "" leaves one empty. */
   quadrants?: [string, string, string, string];
   crests?: boolean;
 }) {
@@ -794,10 +796,16 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
   return (
     <figure className="flex grow flex-col">
       <figcaption className="mb-2 text-[14px] font-medium text-ink">{title}</figcaption>
-      <div ref={box} className="relative aspect-[100/66] grow">
+      <div className="grid grow grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] gap-x-1.5 gap-y-1 text-[13px] text-slate">
+      <span className="rotate-180 text-center [writing-mode:vertical-rl]">{yLabel} {invertY ? "(arriba, menos)" : "→"}</span>
+      <div ref={box} className="relative aspect-[100/66] w-full self-stretch">
       <svg viewBox={`0 0 100 ${H}`} className="absolute inset-0 h-full w-full rounded-row bg-white" role="img" aria-label={title}>
         <line x1={sx(mx)} y1="3" x2={sx(mx)} y2={H - 3} stroke="var(--color-chalk)" strokeWidth="0.3" strokeDasharray="1 1" />
         <line x1="5" y1={sy(my)} x2="95" y2={sy(my)} stroke="var(--color-chalk)" strokeWidth="0.3" strokeDasharray="1 1" />
+        <g fontSize="2.6" fill="var(--color-slate)">
+          <text x={sx(mx) + 1} y={H - 3}>media {xFmt(mx)}</text>
+          <text x="95" y={sy(my) - 1} textAnchor="end">media {yFmt(my)}</text>
+        </g>
         {quadrants && (
           <g fontSize="2.6" fill="var(--color-slate)">
             <text x="9" y="6">{quadrants[0]}</text>
@@ -832,14 +840,17 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
         )}
       </svg>
       </div>
-      <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-[12px] text-slate">
-        <span>Eje x: {xLabel}{a ? ` · ${b ? "A " : "Espanyol "}${xFmt(a.x)}` : ""}{b ? ` · B ${xFmt(b.x)}` : ""}</span>
-        <span>Eje y: {yLabel}{a ? ` · ${b ? "A " : "Espanyol "}${yFmt(a.y)}` : ""}{b ? ` · B ${yFmt(b.y)}` : ""}</span>
+      <span className="col-start-2 text-center">{xLabel} →</span>
+      </div>
+      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink">
+        {([["A", a], ["B", b]] as const).map(([which, p]) => p && (
+          <span key={which}><span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{b ? which : "Espanyol"}</span> {xFmt(p.x)} {xLabel} · {yFmt(p.y)} {yLabel}</span>
+        ))}
       </p>
       <p className="text-[12px] text-slate">
         {crests
-          ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Los demás, con toda la temporada. Pasa el ratón por un escudo para ver sus cifras. Líneas discontinuas: media de los demás.`
-          : `Puntos grises: los otros ${league.length} clubes, con toda la temporada. Líneas discontinuas: su media.`}
+          ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Los demás, con toda la temporada. Pasa el ratón por un escudo para ver sus cifras.`
+          : `Puntos grises: los otros ${league.length} clubes, con toda la temporada.`}
       </p>
     </figure>
   );
@@ -920,7 +931,7 @@ function PathChart({ slots, centred, series, bars, barWidth = 0.5, y0, y1, ticks
     return `M${X(idx[0]).toFixed(2)},${base} ${pts} L${X(idx[idx.length - 1]).toFixed(2)},${base} Z`;
   };
   return (
-    <div className="relative mr-[4.75rem] ml-10 sm:mr-[6.5rem] h-[240px]">
+    <div className={`relative ${PLOT_X} h-[240px] lg:h-auto lg:min-h-[190px] lg:grow`}>
       {ticks.map((t) => (
         <span key={t} className="absolute -left-10 w-8 -translate-y-1/2 text-right text-[12px] text-slate" style={{ top: `${Y(t)}%` }}>
           {tickFmt(t)}
@@ -946,7 +957,7 @@ function PathChart({ slots, centred, series, bars, barWidth = 0.5, y0, y1, ticks
         ))}
       </svg>
       {dividers.map((dv) => (
-        <span key={dv.at} className="absolute -top-1 ml-1.5 text-[12px] font-medium text-slate" style={{ left: `${dv.at}%` }}>{dv.label}</span>
+        <span key={dv.at} className={`absolute -top-1 ml-1.5 text-[12px] font-medium text-slate ${dv.at > 50 ? "max-sm:-ml-1.5 max-sm:-translate-x-full" : ""}`} style={{ left: `${dv.at}%` }}>{dv.label}</span>
       ))}
       {ends.map((e) => (
         <span key={e.key} className="absolute left-full ml-2 -translate-y-1/2 text-[12px] font-semibold whitespace-nowrap" style={{ top: `${e.y}%`, color: e.color }}>
@@ -984,157 +995,138 @@ const tint = (token: string, p: number) => `color-mix(in srgb, var(--color-${tok
 const RESULT_FILL = (pts: number) => (pts === 3 ? tint("good", 55) : pts === 1 ? tint("fair-fill", 65) : tint("bad", 50));
 
 /**
- * Block 0.2, the season path. Team analysis: the points the sample has
- * gathered, match by match, against the points its chances deserved (xP)
- * and the league's average pace, with every result as a cell underneath.
- * Comparison: the two samples' running points per match (and xP per match)
- * on one axis, match 1 of each sample at the left, so samples of different
- * length still compare. The xGD view is the 5-match rolling xGD.
+ * Block 0.2's charts, one under the other (31 Dec 2026: they were two views of
+ * one). Points against xP on top, xGD under it. Team analysis: sums, then each
+ * match's xGD as a bar with its rolling mean, and they stretch to the height
+ * of the table beside them. Comparison: points per match so far, then the two
+ * rolling means.
  */
 export function SeasonPath({ a, b }: { a: LabMatch[]; b: LabMatch[] }) {
   const { compare, league } = useLab();
   /** The pace line: points per match of the average club. */
   const ppm = league.all.pts / league.all.matches;
-  const [view, setView] = useState<"points" | "xgd">("points");
   const xgd = (ms: LabMatch[]) => ms.map((m) => m.xg - m.xga);
+  const last = (xs: (number | null)[]) => xs.at(-1) ?? 0;
 
-  const dividers = (ms: LabMatch[], centred: boolean) =>
-    ms.flatMap((m, i) =>
-      i > 0 && m.season !== ms[i - 1].season
-        ? [{ at: centred ? (100 * i) / ms.length : (100 * i) / ms.length, label: seasonLabel(m.season) }]
-        : [],
-    );
-
-  let chart: ReactNode;
-  let key: ReactNode;
   if (!compare) {
     const n = a.length;
-    if (view === "points") {
-      const pts = cumsum(a.map((m) => m.pts));
-      const xp = cumsum(a.map((m) => m.xp));
-      const pace = pts.map((_, i) => i * ppm);
-      const top = Math.max(...pts, ...xp, ...pace, 3);
-      const step = niceStep(top);
-      const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
-      chart = (
-        <PathChart slots={n + 1} centred={false} y0={0} y1={Math.ceil(top / step) * step} ticks={ticks} tickFmt={(v) => dec(v, 0)}
-          dividers={dividers(a, false)} label="Puntos acumulados, xP acumulados y ritmo medio de la liga"
-          series={[
-            { key: "pace", values: pace, color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(pace[n], 0)}` },
-            { key: "xp", values: xp, color: A_COLOR, dash: "6 4", width: 2, end: `${dec(xp[n], 1)} xP` },
-            { key: "pts", values: pts, color: A_COLOR, end: `${dec(pts[n], 0)} pts` },
-          ]} />
-      );
-      key = (
-        <>
-          <LineKey color={A_COLOR} label="Puntos sumados" />
-          <LineKey color={A_COLOR} dash="6 4" label="Puntos esperados (xP)" />
-          <LineKey color="var(--color-slate)" dash="2 4" label={`Ritmo medio de la liga (${dec(ppm, 2)} por partido)`} />
-          <ResultKey />
-        </>
-      );
-    } else {
-      const v = xgd(a);
-      const r = rolling(v);
-      const top = Math.max(0.5, ...v.map(Math.abs));
-      const lim = Math.ceil(top * 2) / 2;
-      const ticks = lim >= 1 ? [-lim, -lim / 2, 0, lim / 2, lim] : [-lim, 0, lim];
-      chart = (
-        <PathChart slots={n} centred y0={-lim} y1={lim} ticks={ticks} tickFmt={(x) => signed(x, 1)}
-          dividers={dividers(a, true)} label="xGD de cada partido y media móvil de cinco" barWidth={0.42}
-          bars={v.map((x) => ({ v: x, color: x >= 0 ? tint("good", 32) : tint("bad", 28) }))}
-          series={[{ key: "roll", values: r, color: A_COLOR, width: 1.75, area: 0.1, end: `${signed(r.at(-1) ?? 0, 2)} xGD` }]} />
-      );
-      key = (
-        <>
-          <span>Barras: xGD de cada partido (verde a favor, rojo en contra)</span>
-          <LineKey color={A_COLOR} label="Media móvil de 5 partidos" />
-          <ResultKey />
-        </>
-      );
-    }
-    chart = (
-      <>
-        {chart}
-        <div className="mt-3 mr-[4.75rem] ml-10 sm:mr-[6.5rem] flex gap-[2px]" aria-hidden="true">
-          {a.map((m) => (
-            <span key={m.id} className="h-3 flex-1 rounded-[2px]" style={{ background: RESULT_FILL(m.pts) }}
-              title={`J${m.md} ${seasonLabel(m.season)} · ${m.opp} (${m.home ? "C" : "F"}) ${m.gf}–${m.ga}`} />
-          ))}
-        </div>
-        <div className="mt-1 mr-[4.75rem] ml-10 sm:mr-[6.5rem] flex justify-between text-[12px] text-slate">
-          <span>J{a[0].md} · {seasonLabel(a[0].season)}</span>
-          <span>J{a[n - 1].md} · {seasonLabel(a[n - 1].season)}</span>
-        </div>
-      </>
+    const dividers = a.flatMap((m, i) => (i > 0 && m.season !== a[i - 1].season ? [{ at: (100 * i) / n, label: seasonLabel(m.season) }] : []));
+    const pts = cumsum(a.map((m) => m.pts));
+    const xp = cumsum(a.map((m) => m.xp));
+    const pace = pts.map((_, i) => i * ppm);
+    const top = Math.max(...pts, ...xp, ...pace, 3);
+    const step = niceStep(top);
+    const v = xgd(a);
+    const r = rolling(v);
+    const lim = Math.ceil(Math.max(0.5, ...v.map(Math.abs)) * 2) / 2;
+    const ends = (
+      <div className={`${PLOT_X} mt-1 flex justify-between text-[12px] text-slate`}>
+        <span>J{a[0].md}<span className="max-[380px]:hidden"> · {seasonLabel(a[0].season)}</span></span>
+        <span>J{a[n - 1].md}<span className="max-[380px]:hidden"> · {seasonLabel(a[n - 1].season)}</span></span>
+      </div>
     );
-  } else {
-    const slots = Math.max(a.length, b.length);
-    const pad = (xs: (number | null)[]) => [...xs, ...new Array(slots - xs.length).fill(null)];
-    if (view === "points") {
-      chart = (
-        <PathChart slots={slots} centred={false} y0={0} y1={3} ticks={[0, 1, 2, 3]} tickFmt={(v) => dec(v, 0)} dividers={[]}
-          label="Puntos por partido acumulados de las dos muestras"
-          series={[
-            { key: "lg", values: new Array(slots).fill(ppm), color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(ppm, 2)}` },
-            { key: "bxp", values: pad(runningMean(b.map((m) => m.xp))), color: B_COLOR, dash: "6 4", width: 2, end: `B ${dec(runningMean(b.map((m) => m.xp)).at(-1) ?? 0, 2)} xP` },
-            { key: "axp", values: pad(runningMean(a.map((m) => m.xp))), color: A_COLOR, dash: "6 4", width: 2, end: `A ${dec(runningMean(a.map((m) => m.xp)).at(-1) ?? 0, 2)} xP` },
-            { key: "b", values: pad(runningMean(b.map((m) => m.pts))), color: B_COLOR, end: `B ${dec(runningMean(b.map((m) => m.pts)).at(-1) ?? 0, 2)} pts` },
-            { key: "a", values: pad(runningMean(a.map((m) => m.pts))), color: A_COLOR, end: `A ${dec(runningMean(a.map((m) => m.pts)).at(-1) ?? 0, 2)} pts` },
-          ]} />
-      );
-      key = (
+    return (
+      <div className="flex min-w-0 grow flex-col gap-4">
+        <PathCard title="Puntos y puntos esperados, acumulados" legend={
+          <>
+            <LineKey color={A_COLOR} label="Puntos sumados" />
+            <LineKey color={A_COLOR} dash="6 4" label="Puntos esperados (xP)" />
+            <LineKey color="var(--color-slate)" dash="2 4" label={`Ritmo medio de la liga (${dec(ppm, 2)} por partido)`} />
+            <ResultKey />
+          </>
+        }>
+          <PathChart slots={n + 1} centred={false} y0={0} y1={Math.ceil(top / step) * step} tickFmt={(x) => dec(x, step % 1 ? 1 : 0)}
+            ticks={Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step)}
+            dividers={dividers} label="Puntos acumulados, xP acumulados y ritmo medio de la liga"
+            series={[
+              { key: "pace", values: pace, color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(pace[n], 0)}` },
+              { key: "xp", values: xp, color: A_COLOR, dash: "6 4", width: 2, end: `${dec(xp[n], 1)} xP` },
+              { key: "pts", values: pts, color: A_COLOR, end: `${dec(pts[n], 0)} pts` },
+            ]} />
+          <div className={`${PLOT_X} mt-3 flex gap-px max-[380px]:gap-0 sm:gap-[2px]`} aria-hidden="true">
+            {a.map((m) => (
+              <span key={m.id} className="h-3 flex-1 rounded-[2px]" style={{ background: RESULT_FILL(m.pts) }}
+                title={`J${m.md} ${seasonLabel(m.season)} · ${m.opp} (${m.home ? "C" : "F"}) ${m.gf}–${m.ga}`} />
+            ))}
+          </div>
+          {ends}
+        </PathCard>
+        <PathCard title="Diferencia de xG (xGD), partido a partido" legend={
+          <>
+            <span>Barras: xGD de cada partido (verde a favor, rojo en contra)</span>
+            <LineKey color={A_COLOR} label="Media móvil de 5 partidos" />
+          </>
+        }>
+          <PathChart slots={n} centred y0={-lim} y1={lim} ticks={lim >= 1 ? [-lim, -lim / 2, 0, lim / 2, lim] : [-lim, 0, lim]} tickFmt={(x) => signed(x, lim % 1 ? 2 : 1)}
+            dividers={dividers} label="xGD de cada partido y media móvil de cinco" barWidth={0.42}
+            bars={v.map((x) => ({ v: x, color: x >= 0 ? tint("good", 32) : tint("bad", 28) }))}
+            series={[{ key: "roll", values: r, color: A_COLOR, width: 1.75, area: 0.1, end: `${signed(last(r), 2)} xGD` }]} />
+          {ends}
+        </PathCard>
+      </div>
+    );
+  }
+
+  const slots = Math.max(a.length, b.length);
+  const pad = (xs: (number | null)[]) => [...xs, ...new Array(slots - xs.length).fill(null)];
+  const so = { a: runningMean(a.map((m) => m.pts)), b: runningMean(b.map((m) => m.pts)), ax: runningMean(a.map((m) => m.xp)), bx: runningMean(b.map((m) => m.xp)) };
+  const [ra, rb] = [rolling(xgd(a)), rolling(xgd(b))];
+  const lim = Math.ceil(Math.max(0.5, ...[...ra, ...rb].map((x) => Math.abs(x ?? 0))) * 4) / 4;
+  const ends = (
+    <div className={`${PLOT_X} mt-2 flex justify-between gap-4 text-[12px] text-slate`}>
+      <span>Partido 1 de cada muestra (las líneas empiezan en el 3.º: antes, un solo resultado lo mueve todo)</span>
+      <span className="shrink-0">Partido {slots}</span>
+    </div>
+  );
+  return (
+    <div className="flex min-w-0 grow flex-col gap-4">
+      <PathCard title="Puntos y puntos esperados por partido, hasta la fecha" legend={
         <>
           <LineKey color={A_COLOR} label="A: puntos por partido hasta la fecha" />
           <LineKey color={B_COLOR} label="B: lo mismo" />
           <LineKey color="var(--color-slate)" dash="6 4" label="Discontinua: xP por partido de cada una" />
           <LineKey color="var(--color-slate)" dash="2 4" label="Media de la liga" />
         </>
-      );
-    } else {
-      const ra = rolling(xgd(a));
-      const rb = rolling(xgd(b));
-      const top = Math.max(0.5, ...[...ra, ...rb].map((v) => Math.abs(v ?? 0)));
-      const lim = Math.ceil(top * 4) / 4;
-      chart = (
+      }>
+        <PathChart slots={slots} centred={false} y0={0} y1={3} ticks={[0, 1, 2, 3]} tickFmt={(x) => dec(x, 0)} dividers={[]}
+          label="Puntos por partido acumulados de las dos muestras"
+          series={[
+            { key: "lg", values: new Array(slots).fill(ppm), color: "var(--color-slate)", dash: "2 4", width: 1.5, end: `Liga ${dec(ppm, 2)}` },
+            { key: "bxp", values: pad(so.bx), color: B_COLOR, dash: "6 4", width: 2, end: `B ${dec(last(so.bx), 2)} xP` },
+            { key: "axp", values: pad(so.ax), color: A_COLOR, dash: "6 4", width: 2, end: `A ${dec(last(so.ax), 2)} xP` },
+            { key: "b", values: pad(so.b), color: B_COLOR, end: `B ${dec(last(so.b), 2)} pts` },
+            { key: "a", values: pad(so.a), color: A_COLOR, end: `A ${dec(last(so.a), 2)} pts` },
+          ]} />
+        {ends}
+      </PathCard>
+      <PathCard title="Diferencia de xG (xGD), media móvil de 5 partidos" legend={
+        <>
+          <LineKey color={A_COLOR} label="A" />
+          <LineKey color={B_COLOR} label="B" />
+        </>
+      }>
         <PathChart slots={slots} centred={false} y0={-lim} y1={lim} ticks={[-lim, 0, lim]} tickFmt={(x) => signed(x, 2)} dividers={[]}
           label="xGD, media móvil de cinco, de las dos muestras"
           series={[
-            { key: "b", values: pad(rb), color: B_COLOR, width: 1.75, end: `B ${signed(rb.at(-1) ?? 0, 2)}` },
-            { key: "a", values: pad(ra), color: A_COLOR, width: 1.75, area: 0.1, end: `A ${signed(ra.at(-1) ?? 0, 2)}` },
+            { key: "b", values: pad(rb), color: B_COLOR, width: 1.75, end: `B ${signed(last(rb), 2)}` },
+            { key: "a", values: pad(ra), color: A_COLOR, width: 1.75, area: 0.1, end: `A ${signed(last(ra), 2)}` },
           ]} />
-      );
-      key = (
-        <>
-          <LineKey color={A_COLOR} label="A: xGD, media móvil de 5 partidos" />
-          <LineKey color={B_COLOR} label="B: lo mismo" />
-        </>
-      );
-    }
-    chart = (
-      <>
-        {chart}
-        <div className="mt-2 mr-[4.75rem] ml-10 sm:mr-[6.5rem] flex justify-between text-[12px] text-slate">
-          <span>Partido 1 de cada muestra (las líneas empiezan en el 3.º: antes, un solo resultado lo mueve todo)</span>
-          <span>Partido {slots}</span>
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex gap-1 self-start rounded-pill bg-spot-deep p-1">
-        {(["points", "xgd"] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}
-            className={`rounded-pill px-3.5 py-1.5 text-[14px] font-semibold ${view === k ? "bg-team text-white" : "text-team hover:bg-spot"}`}>
-            {k === "points" ? (compare ? "Puntos por partido" : "Puntos acumulados") : "xGD"}
-          </button>
-        ))}
-      </div>
-      <div className="rounded-row bg-white px-3 pt-6 pb-3 sm:px-5">{chart}</div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-spot-text">{key}</div>
+        {ends}
+      </PathCard>
     </div>
+  );
+}
+
+/** What lines up with a `PathChart`'s plot: its tick and end-label margins. */
+const PLOT_X = "mr-[4.75rem] ml-10 sm:mr-[6.5rem]";
+
+function PathCard({ title, legend, children }: { title: string; legend: ReactNode; children: ReactNode }) {
+  return (
+    <figure className="flex min-w-0 grow flex-col rounded-row bg-white px-3 pt-4 pb-3 sm:px-5">
+      <figcaption className="mb-5 text-[14px] font-medium text-ink">{title}</figcaption>
+      {children}
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-slate">{legend}</div>
+    </figure>
   );
 }
 
@@ -1414,6 +1406,36 @@ export function PhaseSankey({ a, b }: { a: PhaseFlow; b?: PhaseFlow }) {
   );
 }
 
+/**
+ * The route most possessions take to the final third, in words (31 Dec 2026).
+ * Not the most productive one: a route holds a handful of shots a season, and
+ * which one pays most changes from one half to the other (split-half under 0.3).
+ */
+export function CommonRoute() {
+  const { A, B } = useLab();
+  const said = (routes: number[]) => {
+    const all = routes.reduce((s, n) => s + n, 0);
+    const reach = routes.map((n, i) => (i % 3 === 2 ? 0 : n));
+    const top = reach.indexOf(Math.max(...reach));
+    const [own, mid, final] = [Math.floor(top / 9), Math.floor(top / 3) % 3, top % 3];
+    const steps = [
+      own < 2 && `Empieza en su tercio, ${own ? "lo pasa rápido" : "se asienta en él"}`,
+      mid < 2 && (own < 2 ? (mid ? "pasa rápido por el medio" : "se asienta en el medio") : `Empieza en el tercio medio, ${mid ? "lo pasa rápido" : "se asienta en él"}`),
+      own < 2 || mid < 2 ? `en el último ${final ? "la juega rápido" : "se asienta"}` : `Empieza en el último tercio y ${final ? "la juega rápido" : "se asienta en él"}`,
+    ].filter((x): x is string => !!x);
+    const last = steps.pop();
+    return <>{steps.length ? `${steps.join(", ")} y ${last}` : last}: <strong className="font-semibold">{dec((100 * reach[top]) / (all || 1), 1)}</strong> de cada 100 posesiones.</>;
+  };
+  return (
+    <div className="flex flex-col gap-1.5 rounded-row bg-white px-4 py-3 text-[14px] text-ink">
+      <p className="text-[13px] text-slate">La ruta más habitual hasta el último tercio</p>
+      {(B ? [["A", A], ["B", B]] as const : [["A", A]] as const).map(([which, t]) => (
+        <p key={which} className="flex items-start gap-2">{B && <SampleDot which={which} />}<span>{said(t.routes)}</span></p>
+      ))}
+    </div>
+  );
+}
+
 const PHASE_THIRDS = ["Tercio propio", "Tercio medio", "Último tercio"];
 const PHASE_TEMPOS = ["Asentada", "Rápida"];
 
@@ -1443,7 +1465,7 @@ function TileDelta({ d, vs, color }: { d: number | null; vs: "A" | "B"; color?: 
 function PhaseZone({ m, which }: { m: LabMetric; which: "A" | "B" }) {
   const r = useReading(m, which);
   return (
-    <span className="flex flex-col gap-1.5 rounded-[10px] bg-white px-2 pt-1 pb-2">
+    <span className="flex flex-col gap-1.5 rounded-[10px] bg-white px-1.5 pt-1 pb-2 sm:px-2">
       <ZoneText r={r} which={which} noisy={isNoisy(m)} className="text-[12px] leading-tight" />
       <ZoneBar r={r} />
     </span>
@@ -1485,8 +1507,8 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
   const sb = b ? toShares(b) : null;
   const max = Math.max(...sa, ...(sb ?? []));
   const grid = (s: number[], color: string, other: number[] | null, vs: "A" | "B") => (
-    <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-1.5 text-[13px] sm:gap-2">
-      <span />
+    <div className="grid grid-cols-3 gap-1.5 text-[13px] sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:gap-2">
+      <span className="hidden sm:block" />
       {PHASE_THIRDS.map((name, c) => (
         <span key={name} className="flex flex-col pb-1 text-slate">
           <span className="font-semibold text-ink">{name}</span>
@@ -1495,7 +1517,7 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
       ))}
       {PHASE_TEMPOS.map((tname, r) => (
         <Fragment key={tname}>
-          <span className="flex flex-col justify-center pr-2 text-slate">
+          <span className="col-span-3 flex items-baseline gap-2 pt-1 text-slate sm:col-span-1 sm:flex-col sm:items-start sm:justify-center sm:gap-0 sm:pt-0 sm:pr-2">
             <span className="font-semibold text-ink">{tname}</span>
             <span>{pct(s[r] + s[2 + r] + s[4 + r], 0)}</span>
           </span>
@@ -1504,9 +1526,9 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
             const m = METRIC[`phase_time_${PHASE_GRID[i]}`];
             const strength = Math.round(100 * heatOpacity(s[i], max));
             return (
-              <div key={i} role="group" aria-label={m.label} className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3"
+              <div key={i} role="group" aria-label={m.label} className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2 sm:p-3"
                 style={{ background: `color-mix(in srgb, ${color} ${strength}%, white)`, color: strength >= 55 ? "white" : "var(--color-ink)" }}>
-                <span className="text-[19px] leading-none font-light sm:text-[24px]">{pct(s[i], 1)}</span>
+                <span className="text-[18px] leading-none font-light whitespace-nowrap sm:text-[24px]">{pct(s[i], 1)}</span>
                 <PhaseZone m={m} which={vs === "B" ? "A" : "B"} />
                 {other && <TileDelta d={s[i] - other[i]} vs={vs} />}
               </div>
@@ -1532,8 +1554,9 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
  * phase. Same 3 × 2 layout as `PhaseGrid`, so the thirds line up: each tile
  * is the share of the possessions passing through that phase that end in a
  * shot (with its zone: more is better), with their xG per 100
- * possessions under it. Over each third, which tempo pays more in xG; that
- * tile is raised, the other flat. Not a heat: the final third is always the
+ * possessions under it. Over each third, which tempo pays more in xG (until
+ * 31 Dec 2026 that tile was also white and the others grey, and nobody read
+ * it; now all are white). Not a heat: the final third is always the
  * richest, and the shade would only repeat the pitch. In a comparison, a
  * grid per sample, as in `PhaseGrid`.
  */
@@ -1554,8 +1577,8 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
     </span>
   );
   const grid = (t: Totals["phaseVia"], other: Totals["phaseVia"] | undefined, vs: "A" | "B") => (
-    <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-1.5 text-[13px] sm:gap-2">
-      <span />
+    <div className="grid grid-cols-3 gap-1.5 text-[13px] sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:gap-2">
+      <span className="hidden sm:block" />
       {PHASE_THIRDS.map((name, c) => (
         <span key={name} className="flex flex-col gap-0.5 pb-1 text-slate">
           <span className="font-semibold text-ink">{name}</span>
@@ -1564,21 +1587,19 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
       ))}
       {PHASE_TEMPOS.map((tname, r) => (
         <Fragment key={tname}>
-          <span className="flex flex-col justify-center pr-2 font-semibold text-ink">{tname}</span>
+          <span className="col-span-3 flex flex-col justify-center pt-1 font-semibold text-ink sm:col-span-1 sm:pt-0 sm:pr-2">{tname}</span>
           {PHASE_THIRDS.map((_, c) => {
             const i = 2 * c + r;
             const m = METRIC[`phase_shot_${PHASE_GRID[i]}`];
-            const d = edge(t, c);
-            const raised = d !== null && Math.abs(d) >= EVEN && (r === 0 ? d > 0 : d < 0);
             const v = rate(t, i);
             const o = other ? rate(other, i) : null;
             const gap = v === null || o === null ? null : v - o;
             const x = xg100(t, i);
             return (
-              <div key={i} role="group" aria-label={`${m.label}${raised ? " (el ritmo que más rinde en este tercio)" : ""}`}
-                className={`flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row p-2.5 sm:p-3 ${raised ? "bg-white shadow-[var(--shadow-raised)]" : "bg-panel-deep"}`}>
+              <div key={i} role="group" aria-label={m.label}
+                className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row bg-white p-2 sm:p-3">
                 <span className="flex flex-col gap-1">
-                  <span className="text-[19px] leading-none font-light text-ink sm:text-[24px]">{fmt("pct", v)}</span>
+                  <span className="text-[18px] leading-none font-light whitespace-nowrap text-ink sm:text-[24px]">{fmt("pct", v)}</span>
                   <span className="text-[12px] leading-tight text-slate">{x === null ? "—" : `${dec(x, 2)} xG / 100`}</span>
                 </span>
                 <PhaseZone m={m} which={vs === "B" ? "A" : "B"} />
@@ -1595,7 +1616,7 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
       <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
       <PhaseDetail metric="phase_shot" />
       <figcaption className="text-[12px] text-slate">
-        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. En cada tercio, la casilla en relieve es el ritmo que da más xG. La etiqueta es la del % a tiro.{b ? " La diferencia va en verde si esa muestra acaba más en tiro que la otra." : ""}
+        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. Sobre cada tercio, el ritmo que da más xG. La etiqueta es la del % a tiro.{b ? " La diferencia va en verde si esa muestra acaba más en tiro que la otra." : ""}
       </figcaption>
     </figure>
   );
@@ -1652,49 +1673,96 @@ function Key({ dash }: { dash: string }) {
 
 // ─── shots and xG by phase ──────────────────────────────────────────────────
 
-export function PhaseTable({ labels, a, b }: {
-  labels: string[];
-  a: { shots: number[]; xg: number[]; n: number };
-  b?: { shots: number[]; xg: number[]; n: number } | null;
+
+interface TypeSums { shots: number[]; xg: number[]; n: number }
+
+const SET_PIECE_ORDER = ["corner", "free_kick", "throw_in", "direct_free_kick", "penalty"] as const satisfies readonly PlayType[];
+const TYPE_GROUPS = [["En juego abierto", OPEN_TYPES], ["A balón parado", SET_PIECE_ORDER]] as const;
+
+/**
+ * Blocks 1.13 and 2.5: shots and xG by tipo de jugada, open play first
+ * (31 Dec 2026), each group with its sum. `zones` puts each type's shots
+ * against the league; `plays` adds how many plays of that type a match has;
+ * `onPick` makes the type's name a link to its shots on the map.
+ */
+export function PlayTypeTable({ a, b, plays, zones = false, onPick }: {
+  a: TypeSums;
+  b?: TypeSums | null;
+  plays?: (type: PlayType, which: "A" | "B") => number | null;
+  zones?: boolean;
+  onPick?: (type: PlayType) => void;
 }) {
-  const maxXg = Math.max(...a.xg.map((v) => v / a.n), ...(b ? b.xg.map((v) => v / b.n) : []), 1e-9);
+  const samples = [["A", a, A_COLOR], ...(b ? [["B", b, B_COLOR]] : [])] as ["A" | "B", TypeSums, string][];
+  const at = (type: PlayType) => PLAY_TYPES.indexOf(type);
+  const maxXg = Math.max(...samples.flatMap(([, s]) => s.xg.map((x) => x / s.n)), 1e-9);
+  const figures = (types: readonly PlayType[]) => samples.map(([which, s, color]) => {
+    const sum = (of: number[]) => types.reduce((acc, t) => acc + of[at(t)], 0);
+    const shots = sum(s.shots);
+    return { which, color, shots: shots / s.n, xg: sum(s.xg) / s.n, each: shots ? sum(s.xg) / shots : null };
+  });
+  const th = "pb-2 pl-3 text-right font-medium";
+  /** Padding of a sample's line: A and B sit closer than two types do. */
+  const pad = (i: number) => `${i ? "pt-0.5" : "pt-2"} ${i === samples.length - 1 ? "pb-2" : "pb-0.5"}`;
+  /** One table row per sample, the name across them, so A and B stay level. */
+  const lines = (types: readonly PlayType[], name: ReactNode, type: PlayType | null) => figures(types).map((f, i) => {
+    const m = type && zones ? METRIC[`shots_${type}`] : null;
+    const n = type && plays ? plays(type, f.which) : null;
+    const tone = { color: b ? f.color : undefined };
+    return (
+      <tr key={f.which} className={`align-top ${i ? "" : "border-t border-chalk"} ${type ? "" : "font-semibold text-ink"}`}>
+        {i === 0 && <th scope="row" rowSpan={samples.length} className={`${type ? "pt-2" : "pt-4"} pb-2 text-left ${type ? "font-normal text-ink" : "font-semibold"}`}>{name}</th>}
+        {plays && <td className={`${pad(i)} hidden pl-3 text-right text-slate sm:table-cell`}>{type ? (n === null ? "—" : dec(n, 1)) : null}</td>}
+        <td className={`${type || i ? pad(i) : "pt-4 pb-2"} pl-3 text-right`}>
+          <span className={type ? "font-medium" : ""} style={tone}>{dec(f.shots, 1)}</span>
+          {m && <span className="block text-[13px] leading-tight min-[381px]:whitespace-nowrap md:hidden"><MetricZone m={m} which={f.which} /></span>}
+        </td>
+        {zones && <td className={`${pad(i)} hidden pl-4 md:table-cell`}>{m && <MetricZone m={m} which={f.which} />}</td>}
+        <td className={`${type || i ? pad(i) : "pt-4 pb-2"} pl-4 text-right sm:text-left`}>
+          {type ? (
+            <span className="flex items-center justify-end gap-2 sm:justify-start">
+              <span className="hidden h-2 shrink-0 rounded-pill sm:block" style={{ width: `${(62 * f.xg) / maxXg}%`, background: f.color }} />
+              <span>{dec(f.xg, 2)}</span>
+            </span>
+          ) : <span style={tone}>{dec(f.xg, 2)}</span>}
+        </td>
+        <td className={`${type || i ? pad(i) : "pt-4 pb-2"} hidden pl-3 text-right sm:table-cell ${type ? "text-slate" : ""}`}>{f.each === null ? "—" : dec(f.each, 2)}</td>
+      </tr>
+    );
+  });
   return (
-    <table className="w-full text-[13px]">
-      <thead>
-        <tr className="text-left text-slate">
-          <th className="pb-2 font-medium">Tipo de ataque</th>
-          <th className="pb-2 text-right font-medium">Tiros / partido</th>
-          <th className="w-[40%] pb-2 pl-3 font-medium">xG / partido</th>
-          <th className="pb-2 text-right font-medium">xG / tiro</th>
-        </tr>
-      </thead>
-      <tbody>
-        {labels.map((l, i) => {
-          const rowA = { s: a.shots[i] / a.n, x: a.xg[i] / a.n, q: a.shots[i] ? a.xg[i] / a.shots[i] : null };
-          const rowB = b ? { s: b.shots[i] / b.n, x: b.xg[i] / b.n, q: b.shots[i] ? b.xg[i] / b.shots[i] : null } : null;
-          return (
-            <tr key={l} className="border-t border-white/0 align-middle">
-              <td className="py-1.5 text-ink">{l}</td>
-              <td className="py-1.5 text-right">
-                <span style={{ color: A_COLOR }}>{dec(rowA.s, 1)}</span>
-                {rowB && <span className="ml-2 text-slate">{dec(rowB.s, 1)}</span>}
-              </td>
-              <td className="py-1.5 pl-3">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2"><div className="h-2 rounded-pill" style={{ width: `${(85 * rowA.x) / maxXg}%`, background: A_COLOR }} /><span>{dec(rowA.x, 2)}</span></div>
-                  {rowB && <div className="flex items-center gap-2"><div className="h-2 rounded-pill" style={{ width: `${(85 * rowB.x) / maxXg}%`, background: B_COLOR }} /><span className="text-slate">{dec(rowB.x, 2)}</span></div>}
-                </div>
-              </td>
-              <td className="py-1.5 text-right">
-                <span style={{ color: A_COLOR }}>{rowA.q === null ? "—" : dec(rowA.q, 2)}</span>
-                {rowB && <span className="ml-2 text-slate">{rowB.q === null ? "—" : dec(rowB.q, 2)}</span>}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="rounded-row bg-white p-4 sm:p-5">
+      <table className="w-full text-[14px] tabular-nums">
+        <thead className="text-[13px] text-slate">
+          <tr>
+            <th scope="col" className="pb-2 text-left font-medium">Tipo de jugada</th>
+            {plays && <th scope="col" className={`${th} hidden sm:table-cell`}>Jugadas</th>}
+            <th scope="col" className={th}>Tiros</th>
+            {zones && <th scope="col" className="hidden pb-2 pl-4 text-left font-medium md:table-cell">Tiros frente a La Liga</th>}
+            <th scope="col" className="pb-2 pl-4 text-right font-medium sm:w-[26%] sm:text-left">xG</th>
+            <th scope="col" className={`${th} hidden sm:table-cell`}>xG por tiro</th>
+          </tr>
+        </thead>
+        {TYPE_GROUPS.map(([group, types]) => (
+          <tbody key={group}>
+            {lines(types, group, null)}
+            {types.map((type) => (
+              <Fragment key={type}>
+                {lines([type], onPick ? (
+                  <button type="button" onClick={() => onPick(type)} aria-label={`${sequenceKind(type)}: ver sus tiros en el mapa`} className="text-left font-medium text-team hover:underline">
+                    {sequenceKind(type)} <span aria-hidden="true">↓</span>
+                  </button>
+                ) : sequenceKind(type), type)}
+              </Fragment>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
   );
+}
+
+function MetricZone({ m, which }: { m: LabMetric; which: "A" | "B" }) {
+  return <ZoneText r={useReading(m, which)} which={which} noisy={isNoisy(m)} />;
 }
 
 // ─── histogram of shares ────────────────────────────────────────────────────

@@ -255,9 +255,9 @@ function ShotKey({ own }: { own: boolean }) {
   );
 }
 
-export function SampleShots({ team, a, b }: { team: string; a: LabMatch[]; b?: LabMatch[] }) {
+/** `type`: the tipo de jugada shown, or "all"; the table of 1.13 sets it too. */
+export function SampleShots({ team, a, b, type, onType }: { team: string; a: LabMatch[]; b?: LabMatch[]; type: string; onType: (type: string) => void }) {
   const [result, setResult] = useState<ShotResult>("all");
-  const [type, setType] = useState("all");
   const [picked, setPicked] = useState<string | null>(null);
   const samples = useMemo(() => [shotRows(a), ...(b ? [shotRows(b)] : [])], [a, b]);
   const ownSamples = useMemo(() => [ownRows(a), ...(b ? [ownRows(b)] : [])], [a, b]);
@@ -298,7 +298,7 @@ export function SampleShots({ team, a, b }: { team: string; a: LabMatch[]; b?: L
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-row bg-white p-3">
         <Pills label="Resultado" value={result} onChange={setResult} options={[["all", "Todos"], ["goal", "Gol"], ["on", "A puerta"], ["off", "Fuera o bloqueado"], ...(anyOwn ? [["own", "En propia"] as [ShotResult, string]] : [])]} />
-        <Pills label="Tipo de jugada" value={type} onChange={setType}
+        <Pills label="Tipo de jugada" value={type} onChange={onType}
           options={[["all", "Todas"], ...counts.filter(([t, n]) => n > 0 || t === type).map(([t, n]) => [t, `${sequenceKind(t)} · ${n}`] as [string, string])]} />
       </div>
       <ShotKey own={anyOwn} />

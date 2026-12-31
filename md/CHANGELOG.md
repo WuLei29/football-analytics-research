@@ -10,6 +10,24 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 31 Dec 2026 — Laboratorio, stage 2: Resumen and Posesión
+
+The author's review (WEB_REVIEW_VF R1, R2, R5 to R7, L1 to L10; DATA_LAB §9.8). Export of
+`lab` and `vaep`: fields added, none changed.
+
+- **0.2**: La Liga's table over the sample's own matches (`StretchTable`), beside the points / xP
+  chart and the xGD chart; in a comparison, two tables over two full-width charts. Sarabia,
+  J12-J17: 7th, 10 points, 9.3 xP, +1.1 xGD.
+- **Chapter reading** at full width, with what the team does best and what costs it most, by zone.
+- **0.6**: each venue against La Liga at that venue, with a zone. 0.3 ends on xG in open play and
+  from set pieces.
+- **1.7**: possessions that never settle, their shots, the commonest route to the final third.
+  **1.17**, new: xG settled against xG fast, club by club. **1.10**: VAEP in the final third.
+- **1.13**: shots by tipo de jugada with a zone and a link to their map. No zone for shots from
+  penalties (r 0.15), counters (0.27) and plays with no arrival (0.31, 0.28 without the top two).
+- Phones: 0.2, 0.6, 1.13 and 1.15 fit at 390 and 320 px without scrolling sideways.
+- Checked: 33,120 club-match figures (both seasons) re-derived with separate SQL, 0 different.
+
 ## 30 Dec 2026 — Laboratorio, stage 1: table zones, who a sample is compared with
 
 Site only, no export (DATA_LAB §9.7, WEB_REVIEW_VF I1, R3). Not the sequence lab.

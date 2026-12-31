@@ -72,16 +72,17 @@ MAX_DRIFT = 0.002
 
 
 def _family_totals(rows: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
-    """(match_id, team_id) -> {"v": {family: value}, "n": ..., "loss": [n, chance, risk]}."""
+    """(match_id, team_id) -> {"v": {family: value}, "n": ..., "loss": [n, chance, risk], "f3": value}."""
     out: dict[tuple[int, int], dict[str, Any]] = {}
     for row in rows:
         family = row["family"]
         if family not in FAMILIES:
             raise ValueError(f"SPADL type with no VAEP family in match {row['match_id']}: {family}")
         side = out.setdefault((row["match_id"], row["team_id"]),
-                              {"v": {}, "n": {}, "loss": [0, 0.0, 0.0]})
+                              {"v": {}, "n": {}, "loss": [0, 0.0, 0.0], "f3": 0.0})
         side["v"][family] = float(row["v"])
         side["n"][family] = int(row["n"])
+        side["f3"] += float(row["final_third"] or 0)
         for i, key in enumerate(("loss_n", "loss_chance", "loss_risk")):
             side["loss"][i] += float(row[key] or 0)
     return out
@@ -123,7 +124,7 @@ def _league(conn, season: SeasonMeta, totals: dict, plays: dict, pairs: list[dic
             "abbr": club["team_abbreviation"], "name": club["team_short_name"],
             **club_identity(club["team_abbreviation"]),
             "matches": 0, "f": np.zeros(len(FAMILIES)), "a": np.zeros(len(FAMILIES)),
-            "loss": np.zeros(3),
+            "loss": np.zeros(3), "f3": 0.0,
             "types": {k: np.zeros(len(PLAY_TYPES)) for k in ("n", "v")},
         }
     for p in pairs:
@@ -134,11 +135,12 @@ def _league(conn, season: SeasonMeta, totals: dict, plays: dict, pairs: list[dic
         club["f"] += [own["v"].get(f, 0.0) for f in FAMILIES]
         club["a"] += [opp["v"].get(f, 0.0) for f in FAMILIES]
         club["loss"] += own["loss"]
+        club["f3"] += own["f3"]
         for k, row in plays.get((p["match_id"], p["team_id"]), _no_plays()).items():
             club["types"][k] += row
     return [{**c,
              "f": [r(v, 4) for v in c["f"]], "a": [r(v, 4) for v in c["a"]],
-             "loss": _loss(list(c["loss"])),
+             "loss": _loss(list(c["loss"])), "f3": r(c["f3"], 4),
              "types": {k: [int(x) if k == "n" else r(x, 4) for x in v]
                        for k, v in c["types"].items()}} for c in clubs.values()]
 
@@ -160,6 +162,7 @@ def build_league(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: 
             "f": [_values(s) for s in own],
             "a": [_values(s) for s in opp],
             "loss": [_loss(s["loss"]) for s in own],
+            "f3": [r(s["f3"], 4) for s in own],
             "types": {k: [t[k] for t in types] for k in ("n", "v")},
         }, generated_at, compact=True)
 
@@ -191,6 +194,9 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
             own = totals[m["match_id"], team_id]
             opp = totals[m["match_id"], m["opponent_team_id"]]
             by_zone = zones[m["match_id"]]
+            f3 = sum(float(row["play_v"] or 0) for z, row in by_zone.items() if z >= 50)
+            if abs(f3 - own["f3"]) > 0.001:
+                raise ValueError(f"vaep: match {m['match_id']}: final third {f3:.4f} by zone, {own['f3']:.4f} by family")
             matches.append({
                 "match_id": m["match_id"],
                 "matchday": int(m["matchday"]),

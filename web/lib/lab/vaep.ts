@@ -79,6 +79,8 @@ export interface VaepPeer {
   f: number[];
   a: number[];
   loss: number[];
+  /** VAEP of the passes, crosses, carries and take-ons that start in the final third. */
+  f3: number;
   types: VaepPlayTypes;
 }
 
@@ -104,6 +106,8 @@ export interface ValueSample {
   /** `rate`: the cost of 100 losses, so losing the ball often does not count twice. */
   loss: { count: number } & Record<LossFigure, Valued>;
   plays: (row: PlayRow) => PlayTypeValue;
+  /** Block 1.10: value created in the final third, per match. */
+  finalThird: Valued;
   /** Sums over the sample, in `ZONE_IDS` order. */
   zones: VaepZones;
   takers: TakerRow[];
@@ -173,6 +177,8 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
     ]),
   ) as unknown as VaepZones;
 
+  const finalThird = zones.play_v.slice(20).reduce((s, x) => s + x, 0) / n;
+
   const takers = new Map<number, { n: Record<VaepDelivery, number>; total: number; over: number }>();
   for (const { slug, m } of picked)
     for (const [id, type, count, v] of m.takers) {
@@ -207,6 +213,7 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
         over: count && means ? read(`0.8 ${key}`, "up", !steady, overMean(own, idx, means), (c) => overMean(c.types, idx, means)) : null,
       };
     },
+    finalThird: { value: finalThird, reading: read("1.10 final third", "up", false, finalThird, (c) => c.f3 / c.matches) },
     zones,
     takers: [...takers.entries()]
       .map(([id, t]) => ({ id, name: data.takers[String(id)] ?? "—", n: t.n, total: t.total, over: (100 * t.over) / t.total }))

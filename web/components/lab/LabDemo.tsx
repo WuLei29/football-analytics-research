@@ -39,35 +39,35 @@
  */
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { dec, num, pct, signed } from "@/lib/format";
-import { sequenceKind } from "@/lib/labels";
 import {
-  CLUB, COMPARISON_PARAM, comparisonPresets, describeSample, leagueOf, openLab, PLAY_TYPES, presetOptions, presetSeasons, REGAIN_EDGES,
+  CLUB, COMPARISON_PARAM, comparisonPresets, describeSample, leagueOf, openLab, presetOptions, presetSeasons, REGAIN_EDGES,
   resolveSample, sampleOf, seasonLabel, selectionMatches, SP_TYPES, STATES, sumTotals, withSeasons,
-  type Lab, type LabMatch, type League, type SampleSpec, type StateKey, type Totals, type Venue,
+  type Lab, type LabMatch, type League, type PlayType, type SampleSpec, type StateKey, type Totals, type Venue,
 } from "@/lib/lab/data";
 import {
-  CHANNEL_LABEL, CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, readMetric, SP_LABEL, spread, STATE_LABEL, type Chapter,
+  CHAPTERS, FINGERPRINT, METRIC, METRICS, isNoisy, readMetric, SP_LABEL, spread, STATE_LABEL, type Chapter, type LabMetric,
 } from "@/lib/lab/metrics";
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
 import { hasOwnMatchdays, type Against, type Reference } from "@/lib/lab/reference";
 import { valueSample } from "@/lib/lab/vaep";
-import { zoneLabel } from "@/lib/lab/zones";
+import { zoneLabel, type Reading } from "@/lib/lab/zones";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
 import {
   A_COLOR, B_COLOR, Bands, Block, BlockHeight, Figures, fmt, Histogram, LabContext, LanePitch,
-  PhaseTable, Rows, SampleDot, Scatter, SeasonPath, SlotNetwork, Stacked, StateStrips, PhaseGrid, PhaseSankey, PhaseValueGrid, useLab, ZoneCompare, type ZoneLayer,
+  CommonRoute, PlayTypeTable, Rows, SampleDot, Scatter, SeasonPath, SlotNetwork, Stacked, StateStrips, PhaseGrid, PhaseSankey, PhaseValueGrid, useLab, useReading, ZoneCompare, type ZoneLayer,
 } from "./LabParts";
 import { DefenceByState, FirstGoal, MinuteAreas, ShotsByState, STATE_FLOOR_MIN, STATE_HIDE_MIN, StateShift } from "./GameStates";
-import { Takers, ValueByAction, ValueByPlayType, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
+import { FinalThirdValue, Takers, ValueByAction, ValueByPlayType, ValueContext, ValueOfDefending, ValueOfLosses, ValueZones } from "./ValueBlocks";
 import { CounterCatalogue, Finishers, SampleFlows, SampleShots } from "./SampleBlocks";
 import { CornerDeliveries, CornerZones, SetPieceExplorer } from "./SetPieces";
+import { StretchTable } from "./StretchTable";
 import { useLabFiles } from "./useLabFiles";
 import { useReference } from "./useReference";
-import { ZoneKey } from "./Zones";
+import { zoneInk, ZoneKey, ZoneText } from "./Zones";
 
 const SMALL_SAMPLE = 5;
 
@@ -198,7 +198,7 @@ function Workbench({ mode, team, file, vaep, initialChapter }: { mode: LabMode; 
           <p className="max-w-[110ch] text-[13px] text-spot-text">
             {!compared ? `Con menos de ${SMALL_SAMPLE} partidos, las cifras no se comparan con la media.` : compare ? <>Cada muestra se compara con la media de los clubes: A, en {refA.phrase}; B, en {refB?.phrase}.</> : <>La media es la de los {league.clubs.length} clubes en {refA.phrase}.</>}
             {compared && samples.some((s) => s.preset === "custom") && " Los partidos elegidos a mano se comparan siempre con toda la temporada."}
-            {" "}Los gráficos muestran siempre la temporada entera de cada club{league.clubs.length > 20 ? "; con los ascensos, son más de 20" : ""}.
+            {" "}Los gráficos muestran siempre la temporada entera de cada club{league.clubs.length > 20 ? " (con los ascensos, son más de 20)" : ""}{choice ? "; la tabla de La Liga, solo las jornadas de la muestra" : ""}.
           </p>
         </div>
         {[refA, refB].some((r) => r?.status === "failed") && (
@@ -232,11 +232,11 @@ function Workbench({ mode, team, file, vaep, initialChapter }: { mode: LabMode; 
           </div>
 
           <ChapterHead chapter={chapter}
-            reading={reading(chapter, A, B, msA.length < SMALL_SAMPLE ? null : refA, msB.length < SMALL_SAMPLE ? null : refB)}
+            reading={<ChapterReading chapter={chapter} A={A} B={B} refA={msA.length < SMALL_SAMPLE ? null : refA} refB={msB.length < SMALL_SAMPLE ? null : refB} />}
             compareLine={compare ? `A: ${describeSample(lab, a)} · B: ${describeSample(lab, b)}` : describeSample(lab, a)} />
 
           <ValueContext.Provider value={{ compare, A: vA, B: vB }}>
-          {chapter === "resumen" && <Resumen msA={msA} msB={msB} onJump={setChapter} />}
+          {chapter === "resumen" && <Resumen lab={lab} a={a} b={b} msA={msA} msB={msB} onJump={setChapter} />}
           {chapter === "posesion" && <Posesion team={team} lab={lab} msA={msA} msB={msB} />}
           {chapter === "defensa" && <Defensa />}
           {chapter === "transicion" && <Transicion team={team} msA={msA} msB={msB} />}
@@ -270,7 +270,7 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
         {which && <SampleDot which={which} />}
-        <span className="rounded-pill bg-white px-4 py-2 text-[14px] font-semibold text-ink" title="Solo el Espanyol en la v1 (decisión Q1)">Espanyol</span>
+        <span className="rounded-pill bg-white px-4 py-2 text-[14px] font-semibold text-ink">Espanyol</span>
         <div className="flex gap-1 rounded-pill bg-spot-deep p-1" role="group" aria-label={`Temporadas${name}`}>
           {lab.seasons.map((x) => {
             const on = spec.seasons.includes(x.slug);
@@ -343,75 +343,162 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
   );
 }
 
-// ─── chapter head and templated reading ─────────────────────────────────────
+// ─── chapter head and its reading ─────────────────────────────────────
 
-function ChapterHead({ chapter, reading, compareLine }: { chapter: Chapter; reading: string; compareLine: string }) {
+function ChapterHead({ chapter, reading, compareLine }: { chapter: Chapter; reading: ReactNode; compareLine: string }) {
   const c = CHAPTERS.find((x) => x.key === chapter)!;
   return (
     <div className="flex flex-col gap-2">
       <h2 className="text-[30px] font-semibold text-ink">{c.question}</h2>
-      <p className="text-[13px] text-slate">{compareLine}</p>
-      <p className="max-w-[80ch] rounded-row bg-white px-4 py-3 text-[16px] text-ink shadow-[var(--shadow-raised)]">
-        {reading}
-        <span className="mt-1 block text-[12px] text-slate">
-          Lectura generada con plantilla, solo con cifras de esta pantalla (decisión Q6).
-        </span>
+      <p className="text-[13px] text-slate">
+        {compareLine}. {chapter === "marcador" ? "Las cifras de cada marcador son por 90 minutos jugados con él." : "Las cifras son por partido, si no se dice otra cosa."}
       </p>
+      <div className="flex flex-col gap-3 rounded-row bg-white px-5 py-4 text-[17px] leading-relaxed text-ink shadow-[var(--shadow-raised)] sm:px-6 sm:py-5">
+        {reading}
+      </div>
       <ZoneKey />
     </div>
   );
 }
 
 const v = (key: string, t: Totals) => METRIC[key].get(t);
-const f = (key: string, t: Totals) => fmt(METRIC[key].unit, v(key, t));
+
+/** A figure of the reading: bold, its zone beside it in the zone's own ink. */
+function Told({ m, t, r }: { m: LabMetric; t: Totals; r: Reading | null }) {
+  return (
+    <>
+      <strong className="font-semibold">{fmt(m.unit, m.get(t))}</strong>
+      {r && !r.noisy && <span className="text-[15px]" style={{ color: zoneInk(r) }}> ({lower(zoneLabel(r))})</span>}
+    </>
+  );
+}
+
+const lower = (x: string) => x[0].toLowerCase() + x.slice(1);
+
+/**
+ * What a sample does best and worst: the metrics furthest from the mean, on
+ * each side, of a chapter or of all of them. Only with a verdict, only outside
+ * "Media tabla", and one per `TOPIC`, or three ways of counting the same shots
+ * would fill the line. Over all the chapters, without the shots by tipo de
+ * jugada nor the xG of each phase: too small a thing to sum up a team.
+ */
+function standouts(t: Totals, ref: Reference, chapter: Chapter | null, most: number) {
+  const read = METRICS
+    .filter((m) => m.better !== null && !isNoisy(m) && (chapter ? m.chapter === chapter : m.chapter !== "resumen" && m.chapter !== "marcador" && !MINOR.test(m.key)))
+    .flatMap((m) => { const r = readMetric(m, t, ref.clubs); return r && r.band !== 0 ? [{ m, r }] : []; });
+  const pick = (side: 1 | -1) => {
+    const seen = new Set<string>();
+    return read
+      .filter(({ r }) => Math.sign(r.distance) === side)
+      .sort((x, y) => side * (y.r.distance - x.r.distance))
+      .filter(({ m }) => { const topic = topicOf(m.key); return !seen.has(topic) && !!seen.add(topic); })
+      .slice(0, most);
+  };
+  return { best: pick(1), worst: pick(-1) };
+}
+
+const MINOR = /^shots_(?!ag)|^phase_xg_/;
+
+/** Metrics that say nearly the same thing count as one in `standouts`. */
+const TOPIC: [string, RegExp][] = [
+  ["fases", /^(phase_|settled_|fast_|unsettled_|buildup_)/],
+  ["tiros", /^open_xg|^shots_(?!ag|corner|free|throw|direct_free|penalty)/],
+  ["entradas", /^(ft_entries|entries_|box_entries_pm|field_tilt)/],
+  ["concede", /^(xga_pm|shots_ag|box_entries_ag)/],
+  ["presion", /^(ppda|high_to|opp_build)/],
+  ["recuperar", /^(regain_secs|counterpress)/],
+  ["contras", /^(counter|regain_shot)/],
+  ["estrategia", /^(sp_xg_pm|corners_pm)|^shots_(corner|free|throw|direct_free|penalty)/],
+];
+const topicOf = (key: string) => TOPIC.find(([, re]) => re.test(key))?.[0] ?? key;
+
+/** "Lo que mejor hace" / "Lo que peor", under the reading. */
+function Standouts({ t, reference, chapter, which }: { t: Totals; reference: Reference | null; chapter: Chapter | null; which?: "A" | "B" }) {
+  if (!reference || reference.clubs.length === 0) return null;
+  const { best, worst } = standouts(t, reference, chapter, chapter ? 2 : 3);
+  const list = (xs: typeof best) => xs.map(({ m, r }, i) => (
+    <span key={m.key}>{i > 0 && " · "}{m.label}: <Told m={m} t={t} r={r} /></span>
+  ));
+  return (
+    <dl className="grid gap-x-8 gap-y-2 border-t border-chalk pt-3 text-[15px] md:grid-cols-2">
+      {([["Lo que mejor hace", best], ["Lo que más le cuesta", worst]] as const).map(([title, xs]) => (
+        <div key={title}>
+          <dt className="flex items-center gap-2 text-[13px] text-slate">{which && <SampleDot which={which} />}{title}</dt>
+          <dd>{xs.length ? list(xs) : "Nada se aparta de la media."}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** `refA` / `refB`: who each sample is compared with; null below the sample floor. */
-function reading(chapter: Chapter, A: Totals, B: Totals | null, refA: Reference | null, refB: Reference | null): string {
-  // Every figure carries its zone in brackets ("45,7 % (en la media)"); none
+function ReadingText({ chapter, A, B, refA, refB }: { chapter: Chapter; A: Totals; B: Totals | null; refA: Reference | null; refB: Reference | null }) {
+  // Every figure carries its zone in brackets ("45.7% (en la media)"); none
   // below the sample floor, nor for a metric that is mostly luck.
-  const placed = (key: string, t: Totals, ref: Reference | null) => {
-    const r = ref && readMetric(METRIC[key], t, ref.clubs);
-    if (!r || r.noisy) return f(key, t);
-    const label = zoneLabel(r);
-    return `${f(key, t)} (${label[0].toLowerCase()}${label.slice(1)})`;
-  };
+  const placed = (key: string, t: Totals, ref: Reference | null) =>
+    <Told m={METRIC[key]} t={t} r={ref && readMetric(METRIC[key], t, ref.clubs)} />;
   const fr = (key: string) => placed(key, A, refA);
-  const vs = (key: string) => {
-    if (!B) return "";
-    const a = v(key, A);
-    const b = v(key, B);
-    if (a === null || b === null) return "";
-    return `${METRIC[key].label}: ${placed(key, A, refA)} en A frente a ${placed(key, B, refB)} en B. `;
-  };
+  if (B) {
+    const keys: Record<Chapter, string[]> = {
+      resumen: ["pts_pm", "xp_pm", "xgd_pm"], posesion: ["possession", "direct_speed", "passes_per_op"], defensa: ["def_line", "ppda", "xga_pm"],
+      transicion: ["regain_secs", "counterpress_share", "counters_pm"], balon: ["sp_xg_pm", "sp_share"], marcador: ["time_winning", "time_losing"],
+    };
+    return (
+      <ul className="flex flex-col gap-1">
+        {keys[chapter].filter((key) => v(key, A) !== null && v(key, B) !== null).map((key) => (
+          <li key={key}>{METRIC[key].label}: {placed(key, A, refA)} en A frente a {placed(key, B, refB)} en B.</li>
+        ))}
+      </ul>
+    );
+  }
   switch (chapter) {
     case "resumen": {
-      if (B) return vs("pts_pm") + vs("xp_pm") + vs("xgd_pm");
       const d = v("pts_minus_xp", A) ?? 0;
-      return `${fr("pts_pm")} puntos por partido con ${fr("xp_pm")} de xP: suma ${d >= 0 ? "más" : "menos"} de lo que merecen sus ocasiones (${signed(d, 2)} por partido), con un xGD de ${fr("xgd_pm")} por partido.`;
+      return (
+        <p>
+          Suma {fr("pts_pm")} puntos por partido y sus ocasiones merecían {fr("xp_pm")}: {Math.abs(d) < 0.05 ? "lo que tocaba" : <><strong className="font-semibold">{dec(Math.abs(d), 2)}</strong> {d > 0 ? "más" : "menos"} de lo esperado</>}.
+          {" "}Su diferencia de xG es de {fr("xgd_pm")} por partido.
+        </p>
+      );
     }
     case "posesion": {
-      if (B) return vs("possession") + vs("direct_speed") + vs("passes_per_op");
       const ch = sharesOf(A.entryCh);
       const top = ch.indexOf(Math.max(...ch));
-      return `Tiene el balón el ${fr("possession")} del tiempo, da ${fr("passes_per_op")} pases por posesión en juego abierto y avanza a ${fr("direct_speed")} hacia la portería; su inclinación del campo es del ${fr("field_tilt")}. Entra al último tercio sobre todo por ${CHANNEL_LABEL[top].toLowerCase()} (${pct(ch[top], 0)} de las entradas).`;
+      return (
+        <p>
+          Tiene el balón el {fr("possession")} del tiempo, da {fr("passes_per_op")} pases por posesión en juego abierto y avanza a {fr("direct_speed")} hacia la portería. Su inclinación del campo es del {fr("field_tilt")}.
+          {" "}Entra al último tercio sobre todo por {CHANNEL_NAME[top]}: el <strong className="font-semibold">{pct(ch[top], 0)}</strong> de las entradas.
+        </p>
+      );
     }
-    case "defensa": {
-      if (B) return vs("def_line") + vs("ppda") + vs("xga_pm");
-      return `Defiende con sus acciones a ${fr("def_line")} de su portería y sus centrales a ${fr("cb_line")}; PPDA de ${fr("ppda")} y ${fr("xga_pm")} xG en contra por partido.`;
-    }
-    case "transicion": {
-      if (B) return vs("regain_secs") + vs("counterpress_share") + vs("counters_pm");
-      return `Tras perder el balón tarda una mediana de ${fr("regain_secs")} en recuperarlo y lo recupera en 5 s el ${fr("counterpress_share")} de las veces. Lanza ${fr("counters_pm")} contraataques por partido.`;
-    }
-    case "balon": {
-      if (B) return vs("sp_xg_pm") + vs("sp_share");
-      return `${fr("sp_xg_pm")} xG por partido a balón parado a favor y ${fr("sp_xg_ag_pm")} en contra. Lo suyo es el ${fr("sp_share")} de todo su xG.`;
-    }
-    case "marcador": {
-      if (B) return vs("time_winning") + vs("time_losing");
-      return `Pasa el ${fr("time_winning")} de los minutos ganando y el ${fr("time_losing")} perdiendo.`;
-    }
+    case "defensa":
+      return <p>Defiende con sus acciones a {fr("def_line")} de su portería y sus centrales a {fr("cb_line")}. Su PPDA es de {fr("ppda")} y concede {fr("xga_pm")} xG por partido.</p>;
+    case "transicion":
+      return <p>Tras perder el balón tarda una mediana de {fr("regain_secs")} en recuperarlo, y lo recupera en 5 s el {fr("counterpress_share")} de las veces. Lanza {fr("counters_pm")} contraataques por partido.</p>;
+    case "balon":
+      return <p>Genera {fr("sp_xg_pm")} xG por partido a balón parado y concede {fr("sp_xg_ag_pm")}. Lo suyo es el {fr("sp_share")} de todo su xG.</p>;
+    case "marcador":
+      return <p>Pasa el {fr("time_winning")} de los minutos ganando y el {fr("time_losing")} perdiendo.</p>;
   }
+}
+
+const CHANNEL_NAME = ["la banda derecha", "el intervalo derecho", "el centro", "el intervalo izquierdo", "la banda izquierda"];
+
+/** The reading, closed in Resumen and Posesión with what stands out. */
+function ChapterReading(props: { chapter: Chapter; A: Totals; B: Totals | null; refA: Reference | null; refB: Reference | null }) {
+  const { chapter, A, B, refA, refB } = props;
+  const scope = chapter === "resumen" ? null : chapter;
+  return (
+    <>
+      <ReadingText {...props} />
+      {(chapter === "resumen" || chapter === "posesion") && (
+        <>
+          <Standouts t={A} reference={refA} chapter={scope} which={B ? "A" : undefined} />
+          {B && <Standouts t={B} reference={refB} chapter={scope} which="B" />}
+        </>
+      )}
+    </>
+  );
 }
 
 // ─── layout helpers ─────────────────────────────────────────────────────────
@@ -440,7 +527,7 @@ const dots = (league: League, at: (t: Totals) => { x: number; y: number }) =>
 
 // ─── Resumen ────────────────────────────────────────────────────────────────
 
-function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJump: (c: Chapter) => void }) {
+function Resumen({ lab, a, b, msA, msB, onJump }: { lab: Lab; a: SampleSpec; b: SampleSpec; msA: LabMatch[]; msB: LabMatch[]; onJump: (c: Chapter) => void }) {
   const { A, B, compare, league } = useLab();
   const xgPt = (t: Totals) => ({ x: t.xg / t.matches, y: t.xga / t.matches });
 
@@ -452,9 +539,22 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
         </Block>
         <Block id="0.2" title="El camino de la temporada" spot
           dek={compare
-            ? "Cada muestra, partido a partido desde su primer partido: los puntos por partido que lleva hasta la fecha y los que merecían sus ocasiones."
-            : "Los puntos que va sumando, partido a partido, frente a los que merecían sus ocasiones (xP) y frente al ritmo medio de la liga."}>
-          <SeasonPath a={msA} b={msB} />
+            ? "La tabla de La Liga con los partidos de cada muestra; debajo, las dos partido a partido, desde su primer partido."
+            : "La tabla de La Liga con los partidos de la muestra y cómo ha llegado ahí: los puntos que suma, los que merecían sus ocasiones (xP) y la diferencia de xG de cada partido."}>
+          {compare ? (
+            <div className="flex flex-col gap-4">
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <StretchTable lab={lab} spec={a} which="A" />
+                <StretchTable lab={lab} spec={b} which="B" />
+              </div>
+              <SeasonPath a={msA} b={msB} />
+            </div>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <StretchTable lab={lab} spec={a} />
+              <SeasonPath a={msA} b={msB} />
+            </div>
+          )}
         </Block>
         <ValueByAction />
         <ValueByPlayType />
@@ -462,19 +562,19 @@ function Resumen({ msA, msB, onJump }: { msA: LabMatch[]; msB: LabMatch[]; onJum
 
       <Band title="Cómo">
         <div className="grid gap-5 lg:grid-cols-2">
-          <Block detail id="0.3" title="Huella de estilo" dek="Dos métricas por fase del juego: posesión, defensa, transición, balón parado.">
+          <Block detail id="0.3" title="Huella de estilo" dek="Cómo juega, en dos métricas de cada cosa: posesión, defensa, transición y de dónde sale su xG.">
             <Rows keys={FINGERPRINT} legend />
           </Block>
           <Block id="0.5" className="flex flex-col" title={`Entre los ${league.clubs.length} clubes`} dek="xG a favor y en contra por partido. Arriba a la derecha, mejor.">
             <Scatter title="xG a favor y en contra" league={dots(league, xgPt)} a={xgPt(A)} b={B ? xgPt(B) : null}
-              xLabel="xG a favor por partido" yLabel="xG en contra (invertido)" xFmt={(x) => dec(x, 2)} yFmt={(y) => dec(y, 2)} invertY crests={!compare}
+              xLabel="xG a favor por partido" yLabel="xG en contra por partido" xFmt={(x) => dec(x, 2)} yFmt={(y) => dec(y, 2)} invertY crests={!compare}
               quadrants={["Defiende bien, ataca poco", "Domina", "Sufre", "Partidos abiertos"]} />
           </Block>
         </div>
         {compare && B && <Differences onJump={onJump} />}
         <Block id="0.6" title="En casa y fuera" dek={compare
-          ? "A, B y la diferencia en cada campo. La diferencia va en verde si A mejora y en rojo si empeora."
-          : "Cada cifra junto a la media de la liga en ese campo: verde por encima, rojo por debajo, ámbar en la media."}>
+          ? "Cada muestra en casa y fuera; entre paréntesis, la media de La Liga en ese campo."
+          : "El Espanyol y, entre paréntesis, la media de La Liga en ese mismo campo."}>
           <HomeAway />
         </Block>
       </Band>
@@ -523,93 +623,75 @@ function Differences({ onJump }: { onJump: (c: Chapter) => void }) {
   );
 }
 
-type Verdict = "good" | "fair" | "bad" | null;
-const VERDICT_TEXT: Record<Exclude<Verdict, null>, string> = { good: "var(--color-good)", fair: "var(--color-fair)", bad: "var(--color-bad)" };
-const verdictOf = (d: number | null, band = 0.15): Verdict => (d === null ? null : d > band ? "good" : d < -band ? "bad" : "fair");
-
-/** Block 0.6 as a table, in the set-piece table's format (review of 16 Nov 2026: cleaner than the card matrix). */
+/** Block 0.6: "Espanyol (vs La Liga)" and the zone, per venue. */
 function HomeAway() {
-  const { A, B, smallA, league } = useLab();
-  const side = (t: Totals) => ({
-    home: { m: t.homeM, pts: t.homeM ? t.homePts / t.homeM : null, xgd: t.homeM ? t.homeXgd / t.homeM : null },
-    away: { m: t.awayM, pts: t.awayM ? t.awayPts / t.awayM : null, xgd: t.awayM ? t.awayXgd / t.awayM : null },
-  });
-  const a = side(A);
-  const b = B ? side(B) : null;
-  const diff = (s: ReturnType<typeof side>, k: "pts" | "xgd") => (s.home[k] === null || s.away[k] === null ? null : s.home[k]! - s.away[k]!);
-  const f2 = (x: number | null) => (x === null ? "—" : dec(x, 2));
-  const s2 = (x: number | null) => (x === null ? "—" : signed(x, 2));
-
-  const n0 = (x: number | null) => (x === null ? "—" : num(x));
-  const lg = side(league.all);
-
-  // One row per metric; three venue groups (home, away, the gap). Each cell
-  // carries the sample's value, the league reference (team analysis) or B.
-  type Cell = { a: number | null; b: number | null; ref: number | null; judge: boolean };
-  type Row = { label: string; fmt: (x: number | null) => string; cells: [Cell, Cell, Cell] };
-  const rows: Row[] = [
-    { label: "Partidos", fmt: n0, cells: [
-      { a: a.home.m, b: b?.home.m ?? null, ref: null, judge: false },
-      { a: a.away.m, b: b?.away.m ?? null, ref: null, judge: false },
-      { a: null, b: null, ref: null, judge: false },
-    ] },
-    { label: "Puntos por partido", fmt: f2, cells: [
-      { a: a.home.pts, b: b?.home.pts ?? null, ref: lg.home.pts, judge: true },
-      { a: a.away.pts, b: b?.away.pts ?? null, ref: lg.away.pts, judge: true },
-      { a: diff(a, "pts"), b: b ? diff(b, "pts") : null, ref: diff(lg, "pts"), judge: false },
-    ] },
-    { label: "xGD por partido", fmt: s2, cells: [
-      { a: a.home.xgd, b: b?.home.xgd ?? null, ref: lg.home.xgd, judge: true },
-      { a: a.away.xgd, b: b?.away.xgd ?? null, ref: lg.away.xgd, judge: true },
-      { a: diff(a, "xgd"), b: b ? diff(b, "xgd") : null, ref: diff(lg, "xgd"), judge: false },
-    ] },
-  ];
-  const groups = ["En casa", "Fuera", "Casa − fuera"];
-  const sub = b ? ["A", "B", "Dif."] : ["Espanyol", "Liga"];
-  const textOf = (v: Verdict) => (v ? VERDICT_TEXT[v] : undefined);
-
+  const { A, B } = useLab();
+  const pts = { home: METRIC.home_pts, away: METRIC.away_pts };
+  const xgd = { home: METRIC.home_xgd, away: METRIC.away_xgd };
+  const played = (t: Totals, side: "home" | "away") => (side === "home" ? t.homeM : t.awayM);
+  const samples = [["A", A], ...(B ? [["B", B]] : [])] as ["A" | "B", Totals][];
+  const th = "pb-2 text-left font-medium text-ink sm:pl-6";
+  const td = "py-1 sm:py-2.5 sm:pl-6";
+  /** On a phone each row is a small grid: its name, the two venues, the gap. */
+  const ROW = "grid grid-cols-2 gap-x-3 sm:table-row";
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[620px] text-[14px]">
-        <thead className="text-slate">
-          <tr>
-            <th className="pb-1 text-left font-medium" />
-            {groups.map((g) => <th key={g} colSpan={sub.length} className="pb-1 pl-6 text-center font-medium text-ink"><span className="block border-b border-chalk pb-1">{g}</span></th>)}
-          </tr>
-          <tr className="text-[12px]">
-            <th className="pb-2 text-left font-medium" />
-            {groups.flatMap((g) => sub.map((h) => (
-              <th key={`${g}${h}`} className="pb-2 text-right font-medium" style={h === "A" ? { color: A_COLOR } : h === "B" ? { color: B_COLOR } : undefined}>{h}</th>
-            )))}
+    <div className="rounded-row bg-white p-4 sm:p-5">
+      <table role="table" className="block w-full text-[14px] sm:table">
+        <thead role="rowgroup" className="block sm:table-header-group">
+          <tr role="row" className={ROW}>
+            <td className="hidden pb-2 sm:table-cell" />
+            {(["home", "away"] as const).map((side) => (
+              <th key={side} role="columnheader" scope="col" className={th}>
+                {side === "home" ? "En casa" : "Fuera"}
+                <span className="block text-[13px] font-normal text-slate sm:ml-2 sm:inline">
+                  {samples.map(([w, t]) => `${B ? `${w}: ` : ""}${num(played(t, side))} ${played(t, side) === 1 ? "partido" : "partidos"}`).join(" · ")}
+                </span>
+              </th>
+            ))}
+            <th role="columnheader" scope="col" className={`${th} hidden sm:table-cell`}>Casa − fuera</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className="border-t border-chalk">
-              <td className="py-2 text-ink">{r.label}</td>
-              {r.cells.flatMap((c, i) => {
-                if (b) {
-                  const d = c.a === null || c.b === null ? null : c.a - c.b;
-                  const v: Verdict = c.judge ? verdictOf(d) : null;
-                  return [
-                    <td key={`${i}a`} className="py-2 text-right font-semibold" style={{ color: A_COLOR }}>{r.fmt(c.a)}</td>,
-                    <td key={`${i}b`} className="py-2 text-right" style={{ color: B_COLOR }}>{r.fmt(c.b)}</td>,
-                    <td key={`${i}d`} className="py-2 text-right" style={{ color: textOf(v) ?? "var(--color-slate)" }}>
-                      {d === null ? "—" : r.label === "Partidos" ? signed(d, 0) : signed(d, 2)}
-                    </td>,
-                  ];
-                }
-                const v: Verdict = c.judge && !smallA && c.a !== null && c.ref !== null ? verdictOf(c.a - c.ref) : null;
-                return [
-                  <td key={`${i}a`} className="py-2 text-right font-semibold" style={{ color: textOf(v) ?? "var(--color-ink)" }}>{r.fmt(c.a)}</td>,
-                  <td key={`${i}r`} className="py-2 text-right text-slate">{r.fmt(c.ref)}</td>,
-                ];
-              })}
+        <tbody role="rowgroup" className="block sm:table-row-group">
+          {([["Puntos por partido", pts], ["xGD por partido", xgd]] as const).flatMap(([label, m]) => samples.map(([which, t], i) => (
+            <tr role="row" key={`${label}${which}`} className={`${ROW} max-sm:py-1.5 ${i ? "" : "border-t border-chalk"}`}>
+              <th role="rowheader" scope="row" className="col-span-2 pt-1 text-left font-medium text-ink sm:py-2.5">
+                <span className="flex items-center gap-2">{B && <SampleDot which={which} />}<span className={i ? "sm:sr-only" : ""}>{label}</span></span>
+              </th>
+              <td role="cell" className={td}><VenueFigure m={m.home} t={t} n={t.homeM} which={which} /></td>
+              <td role="cell" className={td}><VenueFigure m={m.away} t={t} n={t.awayM} which={which} /></td>
+              <td role="cell" className={`${td} col-span-2`}><span className="text-slate sm:hidden">Casa − fuera: </span><VenueGap home={m.home} away={m.away} t={t} which={which} /></td>
             </tr>
-          ))}
+          )))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function VenueFigure({ m, t, n, which }: { m: LabMetric; t: Totals; n: number; which: "A" | "B" }) {
+  const r = useReading(m, which);
+  if (n === 0) return <span className="text-slate">Sin partidos</span>;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <span className="sm:whitespace-nowrap">
+        <span className="text-[16px] font-semibold text-ink">{fmt(m.unit, m.get(t))}</span>
+        {r && <span className="text-slate"> (vs {fmt(m.unit, r.mean)})</span>}
+      </span>
+      {n < SMALL_SAMPLE ? <span className="text-[13px] text-slate">Pocos partidos</span> : <ZoneText r={r} which={which} />}
+    </span>
+  );
+}
+
+/** How much better at home, beside the league's: a plain figure, two short halves say little. */
+function VenueGap({ home, away, t, which }: { home: LabMetric; away: LabMetric; t: Totals; which: "A" | "B" }) {
+  const [rh, ra] = [useReading(home, which), useReading(away, which)];
+  const [h, a] = [home.get(t), away.get(t)];
+  if (h === null || a === null) return <span className="text-slate">—</span>;
+  return (
+    <span className="whitespace-nowrap">
+      <span className="text-[16px] font-semibold text-ink">{signed(h - a, 2)}</span>
+      {rh && ra && <span className="text-slate"> (vs {signed(rh.mean - ra.mean, 2)})</span>}
+    </span>
   );
 }
 
@@ -617,6 +699,14 @@ function HomeAway() {
 
 function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMatch[]; msB: LabMatch[] }) {
   const { A, B, league } = useLab();
+  const [shotType, setShotType] = useState("all");
+  /** From a row of 1.13 to its shots on the map of 1.14. */
+  const showShots = (type: string) => {
+    setShotType(type);
+    const map = document.getElementById("bloque-1.14");
+    map?.scrollIntoView({ behavior: "smooth", block: "start" });
+    map?.focus({ preventScroll: true });
+  };
   const length = (t: Totals) => [
     { label: "Corto (< 15 m)", value: t.len.short },
     { label: "Medio (15–30 m)", value: t.len.medium },
@@ -637,6 +727,20 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
     { label: "Centro", value: t.boxEntries.cross },
     { label: "Conducción", value: t.boxEntries.carry },
   ];
+  const tempoXg = (t: Totals) => ({ x: v("settled_xg_pm", t) ?? 0, y: v("fast_xg_pm", t) ?? 0 });
+  /** "149 posesiones", or both samples' counts. */
+  const counted = (lanes: (t: Totals) => number[], what: string) => {
+    const n = (t: Totals) => num(lanes(t).reduce((s, x) => s + x, 0));
+    return B ? `${n(A)} ${what} en A y ${n(B)} en B` : `${n(A)} ${what}`;
+  };
+  const value = useContext(ValueContext);
+  /** Penalties and direct free kicks are not valued plays: `sp` counts the ones taken. */
+  const playsPerMatch = (type: PlayType, which: "A" | "B") => {
+    const t = which === "A" ? A : B;
+    const taken = type === "penalty" ? 4 : type === "direct_free_kick" ? 2 : null;
+    if (!t || type === "no_arrival") return null;
+    return taken === null ? value?.[which]?.plays({ key: type, types: [type], steady: false }).count ?? null : t.sp[taken][0] / t.matches;
+  };
   const ppp = (t: Totals) => ({ x: v("passes_per_op", t) ?? 0, y: v("direct_speed", t) ?? 0 });
   const shotShare = (t: Totals) => t.entryCh.map((n, i) => (n ? (100 * t.entryChShot[i]) / n : 0));
   // Review of 16 Nov 2026: each share bar gets its rate (accuracy, % to a shot).
@@ -657,7 +761,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
 
   const entryBars = (
     <>
-      <Stacked title="Entradas al último tercio (x = 70 m)" partsA={ftMethod(A)} partsB={B ? ftMethod(B) : undefined}
+      <Stacked title="Entradas al último tercio" partsA={ftMethod(A)} partsB={B ? ftMethod(B) : undefined}
         ratesA={ftShot(A)} ratesB={B ? ftShot(B) : undefined} rateLabel="A tiro" />
       <Stacked title="Entradas al área" partsA={boxMethod(A)} partsB={B ? boxMethod(B) : undefined}
         ratesA={boxShot(A)} ratesB={B ? boxShot(B) : undefined} rateLabel="A tiro" />
@@ -702,35 +806,43 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
       </div>
 
       <SubHead title="C · Fases del juego y progresión" dek="Cómo pasa por cada tercio (asentada o rápida), dónde se le acaba, y por dónde cruza cada línea." />
-      <Block detail id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro. Son fases del juego, no tipos de jugada (esos están en el bloque 1.13).">
+      <Block detail id="1.7" spot title="Flujo por fases del juego" dek="De cada 100 posesiones en juego abierto: si se asienta o pasa rápido por cada tercio, dónde se acaba y cuántas llegan al tiro.">
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <PhaseSankey a={A.flow} b={B?.flow} />
-          <div><Rows keys={["settled_own", "settled_mid", "settled_final", "buildup_reach_f3", "buildup_shot"]} legend /></div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <PhaseSankey a={A.flow} b={B?.flow} />
+            <CommonRoute />
+          </div>
+          <div><Rows keys={["settled_own", "settled_mid", "settled_final", "unsettled_share", "unsettled_shot", "buildup_reach_f3", "buildup_shot"]} legend /></div>
         </div>
       </Block>
-      {/* Review of 22 Dec 2026: in a comparison both blocks take the full width, a sample per column (1.15) and the two lines side by side (1.8). */}
-      <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
-        <Block detail id="1.15" title="Huella de fases" dek="Dónde pasa el tiempo con el balón y a qué ritmo, y qué le rinde cada fase: las seis fases del juego, tercio por tercio.">
-          <div className="flex flex-col gap-7">
-            <div className="flex flex-col gap-2">
-              <h4 className="text-[14px] font-semibold text-ink">El tiempo en cada fase</h4>
-              <PhaseGrid a={A.phaseSec} b={B?.phaseSec} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <h4 className="text-[14px] font-semibold text-ink">Lo que rinde cada fase</h4>
-              <PhaseValueGrid a={A.phaseVia} b={B?.phaseVia} />
-            </div>
+      {/* 31 Dec 2026: the two grids side by side, and the league's clubs in a chart of their own (1.17) beside 1.8. In a comparison, one under the other. */}
+      <Block detail id="1.15" title="Huella de fases" dek="A qué ritmo juega en cada tercio, y qué saca de cada manera de pasar por él.">
+        <div className={`grid items-start gap-x-10 gap-y-7 ${B ? "" : "lg:grid-cols-2"}`}>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h4 className="text-[14px] font-semibold text-ink">El tiempo en cada fase <span className="font-normal text-slate">(% del tiempo con el balón)</span></h4>
+            <PhaseGrid a={A.phaseSec} b={B?.phaseSec} />
           </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h4 className="text-[14px] font-semibold text-ink">Lo que rinde cada fase <span className="font-normal text-slate">(% que acaba en tiro y xG por cada 100 posesiones)</span></h4>
+            <PhaseValueGrid a={A.phaseVia} b={B?.phaseVia} />
+          </div>
+        </div>
+      </Block>
+      <div className={`grid gap-5 ${B ? "" : "lg:grid-cols-2"}`}>
+        <Block id="1.17" className="flex flex-col" title="¿Asentado o rápido?" dek="El xG de las posesiones que se asientan en el último tercio (3 o más pases o conducciones en él) y el de las que llegan y resuelven rápido, club a club.">
+          <Scatter title="xG por partido según cómo ataca el último tercio" league={dots(league, tempoXg)} a={tempoXg(A)} b={B ? tempoXg(B) : null} crests={!B}
+            xLabel="xG asentado" yLabel="xG rápido" xFmt={(x) => dec(x, 2)} yFmt={(y) => dec(y, 2)}
+            quadrants={["Vive de llegar rápido", "Genera de las dos maneras", "Genera poco", "Vive de asentarse"]} />
         </Block>
-        <Block id="1.8" title="Por dónde progresa la salida" dek="Carril por el que la salida cruza cada línea (35 m y 70 m). El ataque sube; la banda derecha, a la derecha.">
+        <Block id="1.8" title="Por dónde progresa la salida" dek="El carril por el que cruza cada línea. Solo cuentan las posesiones que empiezan en su propio tercio; por eso no coincide con «Cómo entra en el último tercio», que las cuenta todas. El ataque sube; la banda derecha, a la derecha.">
           {/* Review of 16 Nov 2026, team analysis: one above the other, each the card's full width. */}
           <div className={`grid gap-x-10 gap-y-6 ${B ? "md:grid-cols-2" : ""}`}>
-            <LanePitch title="Al tercio medio (x = 35 m)" line={35} from={31} to={56} className="max-w-none" a={sharesOf(A.buildMidCh)} b={B ? sharesOf(B.buildMidCh) : undefined} />
-            <LanePitch title="Al último tercio (x = 70 m)" line={70} from={66} to={91} className="max-w-none" a={sharesOf(A.buildF3Ch)} b={B ? sharesOf(B.buildF3Ch) : undefined} />
+            <LanePitch title={`Al tercio medio: ${counted((t) => t.buildMidCh, "posesiones")}`} line={35} from={31} to={56} className="max-w-none" a={sharesOf(A.buildMidCh)} b={B ? sharesOf(B.buildMidCh) : undefined} />
+            <LanePitch title={`Al último tercio: ${counted((t) => t.buildF3Ch, "posesiones")}`} line={70} from={66} to={91} className="max-w-none" a={sharesOf(A.buildF3Ch)} b={B ? sharesOf(B.buildF3Ch) : undefined} />
           </div>
         </Block>
       </div>
-      <Block id="1.9" title="Cómo entra en el último tercio y en el área" dek="La acción que cruza la línea, y cuántas de esas entradas acaban en tiro. Un centro casi nunca entra en el último tercio (empieza dentro), así que cuenta como forma de entrar al área. Solo cuentan los pases y centros que llegan a un compañero: por eso tantos centros acaban en tiro.">
+      <Block id="1.9" title="Cómo entra en el último tercio y en el área" dek={`La acción con la que entra, empiece donde empiece la posesión, y cuántas de esas entradas acaban en tiro: ${counted((t) => t.entryCh, "entradas")} al último tercio. Un centro casi nunca entra en el último tercio (empieza dentro), así que cuenta como forma de entrar al área. Solo cuentan los pases y centros que llegan a un compañero: por eso tantos centros acaban en tiro.`}>
         {B ? (
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             {entryBars}
@@ -750,6 +862,7 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
       </Block>
       <Block detail id="1.10" title="Calidad de la entrada">
         <Rows keys={["ft_entries_pm", "entries_shot_share", "entries_xg", "entries_central", "box_entries_pm"]} columns={2} />
+        <FinalThirdValue />
       </Block>
 
       <SubHead title="D · Directo o elaborado" dek="Cuánto tarda en llegar y con cuántos pases." />
@@ -757,19 +870,20 @@ function Posesion({ team, lab, msA, msB }: { team: string; lab: Lab; msA: LabMat
         <Block detail id="1.11" title="Verticalidad">
           <Rows keys={["direct_speed", "regain_to_shot", "secs_to_box", "passes_per_op", "directness", "direct_long_share", "gk_short_share"]} />
         </Block>
-        <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Pases por posesión frente a velocidad directa, club a club.">
+        <Block id="1.12" className="flex flex-col" title="Mapa de estilo" dek="Cuántos pases da en cada posesión y a qué velocidad avanza hacia la portería, club a club.">
           <Scatter title="Directo o elaborado" league={dots(league, ppp)} a={ppp(A)} b={B ? ppp(B) : null} crests={!B}
             xLabel="pases por posesión en juego abierto" yLabel="velocidad directa (m/s)" xFmt={(x) => dec(x, 1)} yFmt={(y) => dec(y, 2)}
-            quadrants={["Directo", "Elaborado y rápido", "Lento", "Elaborado"]} />
+            quadrants={["Directo", "", "", "Elaborado"]} />
         </Block>
       </div>
 
       <SubHead title="E · Cómo llega al tiro" dek="El tipo de jugada: una sola etiqueta por jugada, según cómo empieza y qué hace." />
-      <Block id="1.13" title="Tiros y xG por tipo de jugada" dek="Cada tiro cuenta en el tipo de la jugada en la que sale; un rechace o una segunda jugada cuenta con la jugada que continúa. xG por tiro dice qué camino da mejores ocasiones.">
-        <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.playTypeShots, xg: A.playTypeXg, n: A.matches }} b={B ? { shots: B.playTypeShots, xg: B.playTypeXg, n: B.matches } : null} />
+      <Block id="1.13" title="Tiros y xG por tipo de jugada" dek="Cada tiro cuenta en el tipo de la jugada en la que sale; un rechace o una segunda jugada cuenta con la jugada que continúa. Elige un tipo para ver sus tiros en el mapa.">
+        <PlayTypeTable a={{ shots: A.playTypeShots, xg: A.playTypeXg, n: A.matches }} b={B ? { shots: B.playTypeShots, xg: B.playTypeXg, n: B.matches } : null}
+          plays={playsPerMatch} zones onPick={showShots} />
       </Block>
       <Block id="1.14" title="Mapa de tiros de la muestra" dek="Todos los tiros, filtrables por resultado y por tipo de jugada. Elige uno para ver la jugada que lo trae.">
-        <SampleShots team={team} a={msA} b={B ? msB : undefined} />
+        <SampleShots team={team} a={msA} b={B ? msB : undefined} type={shotType} onType={setShotType} />
       </Block>
     </div>
   );
@@ -820,8 +934,8 @@ function Defensa() {
           <Block detail id="2.4" title="Presión"><Rows keys={["ppda", "high_to_pm", "high_to_shots", "opp_build_ended"]} /></Block>
           <Block detail id="2.6" title="Duelos y área"><Rows keys={["aerial_rate", "tackles_opp_poss", "clearances_pm", "box_def_pm"]} /></Block>
         </div>
-        <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de jugada: el bloque 1.13 visto desde el otro lado.">
-          <PhaseTable labels={PLAY_TYPES.map((p) => sequenceKind(p))} a={{ shots: A.oppPlayTypeShots, xg: A.oppPlayTypeXg, n: A.matches }} b={B ? { shots: B.oppPlayTypeShots, xg: B.oppPlayTypeXg, n: B.matches } : null} />
+        <Block id="2.5" title="Lo que permite al rival" dek="Los tiros del rival por tipo de jugada.">
+          <PlayTypeTable a={{ shots: A.oppPlayTypeShots, xg: A.oppPlayTypeXg, n: A.matches }} b={B ? { shots: B.oppPlayTypeShots, xg: B.oppPlayTypeXg, n: B.matches } : null} />
         </Block>
       </Band>
     </div>
@@ -994,10 +1108,10 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
   const timeParts = (t: Totals) => STATES.map((s) => ({ label: STATE_LABEL[s], value: t.st[s].min }));
   const per90 = (x: number, min: number) => (min ? (x * 90) / min : null);
   const stateRows: { label: string; get: (s: Totals["st"][StateKey]) => number | null; f: (x: number) => string }[] = [
-    { label: "xG a favor / 90", get: (s) => per90(s.xg, s.min), f: (x) => dec(x, 2) },
-    { label: "xG en contra / 90", get: (s) => per90(s.xga, s.min), f: (x) => dec(x, 2) },
-    { label: "xGD / 90", get: (s) => per90(s.xg - s.xga, s.min), f: (x) => signed(x, 2) },
-    { label: "Tiros / 90", get: (s) => per90(s.shots, s.min), f: (x) => dec(x, 1) },
+    { label: "xG a favor", get: (s) => per90(s.xg, s.min), f: (x) => dec(x, 2) },
+    { label: "xG en contra", get: (s) => per90(s.xga, s.min), f: (x) => dec(x, 2) },
+    { label: "xGD", get: (s) => per90(s.xg - s.xga, s.min), f: (x) => signed(x, 2) },
+    { label: "Tiros", get: (s) => per90(s.shots, s.min), f: (x) => dec(x, 1) },
     { label: "Posesión", get: (s) => (s.clockSec ? (100 * s.possSec) / s.clockSec : null), f: (x) => pct(x, 0) },
     { label: "Inclinación del campo", get: (s) => (s.tiltF + s.tiltA ? (100 * s.tiltF) / (s.tiltF + s.tiltA) : null), f: (x) => pct(x, 0) },
     { label: "PPDA", get: (s) => (s.ppdaA ? s.ppdaP / s.ppdaA : null), f: (x) => dec(x, 1) },
@@ -1039,10 +1153,10 @@ function Marcador({ msA, msB }: { msA: LabMatch[]; msB: LabMatch[] }) {
         <Block id="5.11" title="Cómo defiende según el marcador" dek="Dónde defiende y dónde recupera el balón, y cuánto trabajo tiene en su propia área.">
           <DefenceByState a={A} b={B} />
         </Block>
-        <Block id="5.10" title="Cómo llegan los tiros según el marcador" dek="El tipo de jugada de sus tiros con cada marcador: el bloque 1.13, partido en tres.">
+        <Block id="5.10" title="Cómo llegan los tiros según el marcador" dek="El tipo de jugada de sus tiros con cada marcador.">
           <ShotsByState a={A} b={B} />
         </Block>
-        <Block id="5.2" title="Todas las cifras por marcador" dek={`Cada cifra, solo con los minutos jugados en ese marcador (por 90 de ese estado). Con menos de ${STATE_HIDE_MIN} minutos la celda queda vacía; con menos de ${STATE_FLOOR_MIN}, en gris: muestra pequeña.`}>
+        <Block id="5.2" title="Todas las cifras por marcador" dek={`Cada cifra, solo con los minutos jugados en ese marcador. Con menos de ${STATE_HIDE_MIN} minutos la celda queda vacía; con menos de ${STATE_FLOOR_MIN}, en gris: muestra pequeña.`}>
           <div className="overflow-x-auto rounded-row bg-white p-4">
             <table className="w-full min-w-[520px] text-[14px]">
               <thead className="text-slate">

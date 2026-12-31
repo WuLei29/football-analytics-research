@@ -68,8 +68,8 @@ interface Trait {
 }
 
 const TRAITS: Trait[] = [
-  { label: "xGD por 90", note: "xG a favor menos xG en contra", get: (s) => per90(s.xg - s.xga, s),  f: (v) => signed(v, 2), range: [-1, 1] },
-  { label: "Tiros por 90", note: "con los minutos de ese marcador", get: (s) => per90(s.shots, s),  f: (v) => dec(v, 1), range: [6, 18] },
+  { label: "xGD", note: "xG a favor menos xG en contra", get: (s) => per90(s.xg - s.xga, s),  f: (v) => signed(v, 2), range: [-1, 1] },
+  { label: "Tiros", note: "con los minutos de ese marcador", get: (s) => per90(s.shots, s),  f: (v) => dec(v, 1), range: [6, 18] },
   { label: "Dónde empieza la posesión", note: "metros desde su portería, media", get: (s) => ratio(s.startXSum, s.seqN, s),  f: (v) => `${dec(v, 1)} m`, range: [34, 50] },
   { label: "Pases largos", note: "30 m o más, % de sus pases", get: (s) => ratio(s.longN, s.passN, s, 100),  f: (v) => pct(v, 1), range: [6, 20] },
   { label: "Llega al último tercio", note: "% de sus posesiones de 3+ acciones", get: (s) => ratio(s.f3N, s.seqN, s, 100),  f: (v) => pct(v, 0), range: [48, 74] },
@@ -495,7 +495,7 @@ export function DefenceByState({ a, b }: { a: Totals; b?: Totals | null }) {
         <table className="w-full min-w-[520px] text-[14px]">
           <thead className="text-slate">
             <tr>
-              <th className="pb-2 text-left font-medium">Por 90 minutos en ese marcador</th>
+              <th className="pb-2 text-left font-medium">Acción</th>
               {ORDER.map((s) => <th key={s} className="pb-2 text-right font-medium"><span className="inline-flex items-center gap-1.5"><StateDot s={s} />{STATE_LABEL[s]}</span></th>)}
             </tr>
           </thead>

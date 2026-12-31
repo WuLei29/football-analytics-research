@@ -16,7 +16,7 @@
  */
 
 import {
-  RANK_KEYS, type LabColumns, type LabLeagueMatches, type LabRankTotals, type TeamVaep, type VaepLeagueMatches, type VaepPlayTypes,
+  RANK_KEYS, VENUE_KEYS, type LabColumns, type LabLeagueMatches, type LabRankTotals, type TeamVaep, type VaepLeagueMatches, type VaepPlayTypes,
 } from "@/lib/data/types";
 
 import { leagueOf, resolveSample, seasonLabel, selectionMatches, type Lab, type SampleSpec, type Venue } from "./data";
@@ -50,7 +50,7 @@ export interface LeagueFiles {
 }
 
 /** [1,2,3,5] -> "J1-J3, J5". */
-function ranges(matchdays: Iterable<number>): string {
+export function ranges(matchdays: Iterable<number>): string {
   const out: [number, number][] = [];
   for (const md of [...matchdays].sort((a, b) => a - b)) {
     const last = out.at(-1);
@@ -101,8 +101,17 @@ function sumRows(columns: LabColumns, rows: number[]): unknown {
   return Object.fromEntries(Object.entries(columns).map(([k, c]) => [k, sumRows(c, rows)]));
 }
 
+/** Points and xGD by venue: the file has them match by match, not split. */
+export function venueSums(file: LabLeagueMatches, rows: number[]): Pick<LabRankTotals, (typeof VENUE_KEYS)[number]> {
+  const t = file.t as Record<"pts" | "xg" | "xga", number[]>;
+  const at = (home: number, of: (i: number) => number) => rows.reduce((s, i) => (file.home[i] === home ? s + of(i) : s), 0);
+  const side = (home: number) => [at(home, () => 1), at(home, (i) => t.pts[i]), at(home, (i) => t.xg[i] - t.xga[i])];
+  const [[homeM, homePts, homeXgd], [awayM, awayPts, awayXgd]] = [side(1), side(0)];
+  return { homeM, homePts, homeXgd, awayM, awayPts, awayXgd };
+}
+
 /** Club abbreviation -> its rows of one season's file inside the stretch. */
-function rowsOf(file: LabLeagueMatches | VaepLeagueMatches, season: string, s: Stretch): Map<string, number[]> {
+export function rowsOf(file: LabLeagueMatches | VaepLeagueMatches, season: string, s: Stretch): Map<string, number[]> {
   const wanted = s.matchdays?.get(season);
   const out = new Map<string, number[]>();
   file.club.forEach((c, i) => {
@@ -133,7 +142,7 @@ const addTree = (a: unknown, b: unknown): unknown =>
 /** Every club of the seasons over all its matches: no file needed. */
 export function wholeReference(lab: Lab, vaep: TeamVaep, s: Stretch): Reference {
   const clubs = leagueOf(lab, s.seasons).clubs;
-  const value = gather(s, (season) => new Map(vaep.seasons[season].league.map(({ abbr, matches, f, a, loss, types }) => [abbr, { matches, f, a, loss, types }])));
+  const value = gather(s, (season) => new Map(vaep.seasons[season].league.map(({ abbr, matches, f, a, loss, f3, types }) => [abbr, { matches, f, a, loss, f3, types }])));
   return {
     status: "ready", clubs, vaep: value.map(([abbr, t]) => ({ abbr, ...t })), phrase: s.phrase,
   };
@@ -144,12 +153,13 @@ export function stretchReference(s: Stretch, files: Record<string, LeagueFiles>)
   const mapped = <T>(rows: Map<string, number[]>, sum: (rows: number[]) => T) => new Map([...rows].map(([abbr, r]) => [abbr, sum(r)]));
   const clubs = gather(s, (season) => {
     const { lab } = files[season];
-    return mapped(rowsOf(lab, season, s), (r) => sumRows(lab.t, r) as LabRankTotals);
+    return mapped(rowsOf(lab, season, s), (r) => ({ ...sumRows(lab.t, r) as LabRankTotals, ...venueSums(lab, r) }));
   }).map(([abbr, t]) => ({ abbr, t }));
   const vaep = gather(s, (season) => {
     const { vaep: v } = files[season];
     return mapped(rowsOf(v, season, s), (r) => ({
       matches: r.length, f: sumRows(v.f, r) as number[], a: sumRows(v.a, r) as number[], loss: sumRows(v.loss, r) as number[],
+      f3: sumRows(v.f3, r) as number,
       types: sumRows(v.types, r) as VaepPlayTypes,
     }));
   }).map(([abbr, t]) => ({ abbr, ...t }));

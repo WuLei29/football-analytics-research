@@ -1554,7 +1554,10 @@ SELECT e.match_id, e.team_id, {VAEP_FAMILY} AS family,
        SUM(e.vaep_value)     AS v,
        COUNT(*)              FILTER (WHERE {VAEP_IS_LOSS}) AS loss_n,
        -SUM(e.vaep_offensive) FILTER (WHERE {VAEP_IS_LOSS}) AS loss_chance,
-       -SUM(e.vaep_defensive) FILTER (WHERE {VAEP_IS_LOSS}) AS loss_risk
+       -SUM(e.vaep_defensive) FILTER (WHERE {VAEP_IS_LOSS}) AS loss_risk,
+       -- The "play" set of VAEP_ZONES_SQL, in its last ten zones.
+       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)
+                                   AND gold.zone_id(e.x, e.y) >= 50)  AS final_third
 FROM silver.events e
 JOIN silver.matches m ON m.match_id = e.match_id
 WHERE m.competition_season_id = %(cs_id)s

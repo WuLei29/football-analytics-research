@@ -127,6 +127,7 @@ const TESTS = [
   }))),
   ...[...DEFEND_GROUPS, DEFEND_TOTAL].map((g) => ({ key: `2.7 ${g.key}`, noisy: g.noisy ?? false, get: ({ v, t }) => familySum(g, v.f) / t.matches })),
   ...Object.entries(LOSS_FIGURES).map(([key, of]) => ({ key: `3.5 ${key}`, noisy: false, get: ({ v, t }) => of(v.loss, t.matches) })),
+  { key: "1.10 final third", noisy: false, get: ({ v, t }) => v.f3 / t.matches },
   ...PLAYS.map((p) => ({
     key: `0.8 ${p.key}`, noisy: !p.steady,
     get: ({ v }, { means }) => overMean(v.types, p.types.map((t) => playTypes.indexOf(t)), means),
@@ -141,7 +142,14 @@ function openSeason(slug) {
   const vaepRow = new Map(vaep.club.map((_, i) => [id(vaep, i), i]));
   const toVaep = lab.club.map((_, i) => vaepRow.get(id(lab, i)));
   if (toVaep.includes(undefined)) throw new Error(`${slug}: lab-matches.json and vaep-matches.json hold different matches`);
-  const [t, v] = [flatten(lab.t), flatten({ f: vaep.f, a: vaep.a, loss: vaep.loss, types: vaep.types })];
+  // The sums by venue, as `venueSums` (lib/lab/reference.ts) forms them.
+  const by = (home, of) => lab.home.map((h, i) => (h === home ? of(i) : 0));
+  const xgd = (i) => lab.t.xg[i] - lab.t.xga[i];
+  const venue = {
+    homeM: by(1, () => 1), homePts: by(1, (i) => lab.t.pts[i]), homeXgd: by(1, xgd),
+    awayM: by(0, () => 1), awayPts: by(0, (i) => lab.t.pts[i]), awayXgd: by(0, xgd),
+  };
+  const [t, v] = [flatten({ ...lab.t, ...venue }), flatten({ f: vaep.f, a: vaep.a, loss: vaep.loss, f3: vaep.f3, types: vaep.types })];
   const clubs = lab.clubs.map((abbr, c) => ({ abbr, rows: lab.club.flatMap((x, i) => (x === c ? [i] : [])) }));
   const means = playMeans([build(v, vaep.club.map((_, i) => i)).types]);
   const values = (rows) => {

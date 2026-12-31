@@ -4,7 +4,7 @@
  * ValueBlocks — the lab's six VAEP blocks (22 and 28 Dec 2026).
  *
  * Renders: 0.7 where a team's value comes from, by kind of action, for and
- * against; 0.8 the same by tipo de jugada, per play; 1.16 where on the pitch it plays against where it creates value,
+ * against; 0.8 the same by tipo de jugada, per play; 1.10's row, the value made in the final third; 1.16 where on the pitch it plays against where it creates value,
  * in total and per action;
  * 2.7 what its defending is worth; 3.5 what each loss costs, split into the
  * chance given up and the danger opened; 4.4 who delivers set pieces better
@@ -365,22 +365,42 @@ export function ValueZones() {
   });
   return (
     <ValueBlock id="1.16" title="Dónde juega y dónde genera valor"
-      dek="Las mismas acciones (pases, centros, conducciones y regates), contadas o valoradas según la zona en la que empiezan. Donde más toca el balón no siempre es donde más daño hace.">
+      dek="Sus pases, centros, conducciones y regates, según la zona en la que empiezan: cuántos hace en cada una, cuánto valor suman y cuánto vale cada uno. Donde más juega no siempre es donde más daño hace.">
       {(A, B) => {
         const get = (s: ValueSample) => (mode === "n" ? share(s.zones.play_n) : mode === "q" ? quality(s) : per10(s, s.zones.play_v));
         return (
           <>
-            <Pills label="Qué muestra el mapa" value={mode} onChange={setMode} options={[["v", "Valor total"], ["q", "Valor por acción"], ["n", "Cantidad"]]} />
+            <Pills label="Qué muestra el mapa" value={mode} onChange={setMode} options={[["n", "Dónde juega"], ["v", "Dónde genera valor"], ["q", "Valor por acción"]]} />
             <PitchPair a={get(A)} b={B && get(B)} places={mode === "n" ? 0 : 1} plain={mode === "n"}
               thirds={mode === "q" ? [qualityThirds(A), B && qualityThirds(B)] : undefined}
               title={mode === "n" ? "Porcentaje de las acciones por zona" : mode === "q" ? "VAEP por zona cada 100 acciones" : "VAEP por zona cada 10 partidos"} />
             <p className="text-[12px] text-slate">
-              {mode === "n" ? "Cada número: % de las acciones que empiezan en esa zona." : mode === "q" ? `Cada número: VAEP de cada 100 acciones que empiezan en esa zona. El valor total mezcla cuánto juega ahí con lo bien que lo hace; este mide solo lo segundo. En blanco, las zonas con menos de ${ZONE_FLOOR} acciones o con valor cero.` : "Cada número: VAEP de las acciones que empiezan en esa zona, por cada 10 partidos. En rojo, las zonas donde se pierde más de lo que se gana: sin contar los tiros, no rematar desde el centro del área resta."} {ZONE_NOTE}
+              {mode === "n" ? "Cada número: de cada 100 acciones del equipo, cuántas empiezan en esa zona. Dice dónde juega, no si lo hace bien." : mode === "q" ? `Cada número: VAEP de cada 100 acciones que empiezan en esa zona. El valor total mezcla cuánto juega ahí con lo bien que lo hace; este mide solo lo segundo. En blanco, las zonas con menos de ${ZONE_FLOOR} acciones o con valor cero.` : "Cada número: VAEP de las acciones que empiezan en esa zona, por cada 10 partidos. En rojo, las zonas donde se pierde más de lo que se gana: sin contar los tiros, no rematar desde el centro del área resta."} {ZONE_NOTE}
             </p>
           </>
         );
       }}
     </ValueBlock>
+  );
+}
+
+// ─── 1.10: value created in the final third ─────────────────────────────────
+
+/** One more row for 1.10. The box alone is luck (split-half 0.11); the whole third repeats (0.77). */
+export function FinalThirdValue() {
+  const { A, B } = useValue();
+  if (!A) return null;
+  const samples = B ? [A, B] : [A];
+  return (
+    <div className="mt-5">
+      <ValueRows label="VAEP generado en el último tercio, por partido" format={goals} which={B ? ["A", "B"] : ["A"]}
+        heads={B ? [sampleHead("A"), sampleHead("B")] : []}
+        rows={[{
+          key: "f3",
+          name: <>Valor generado en el último tercio<span className="block text-[13px] font-normal text-slate">VAEP de los pases, centros, conducciones y regates que empiezan ahí, sin contar los tiros. <Link href={`${routes.methodology()}#vaep`} className="font-semibold text-team hover:underline">Qué es el VAEP</Link></span></>,
+          sides: samples.map((s) => ({ value: goals(s.finalThird.value), r: s.finalThird.reading })),
+        }]} />
+    </div>
   );
 }
 
