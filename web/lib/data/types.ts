@@ -965,6 +965,30 @@ export interface PlayerPercentiles {
   cards: { key: string; metrics: PercentileMetric[] }[];
 }
 
+/** Minutes in one position group (`CB`, `LB`, `W`...); `pct` of all his minutes. */
+export interface PositionShare {
+  group: string;
+  minutes: number;
+  pct: number;
+}
+
+/**
+ * How his minutes split by position (WEB_DATA §9.z, `src/export/positions.py`).
+ * `main` is the group that decides his peers; `second` is null under 20 % of
+ * his minutes; `as_second` is null under 15 % of the club's.
+ */
+export interface PlayerPositions {
+  main: PositionShare;
+  second: PositionShare | null;
+  /** Everything outside `main`: the percentile cards count these too. */
+  other_minutes: number;
+  /** Per 90 in the second position alone, beside La Liga's average there. */
+  as_second: {
+    matches: number;
+    metrics: { key: string; value: number; league: number; decimals: 0 | 1 | 2 | 3 }[];
+  } | null;
+}
+
 /**
  * One chain the player was in: `[m, sequence_id, xt, danger, ends_in_shot 0|1,
  * passes, danger_pct]`; `danger_pct` is the share of La Liga's plays of the
@@ -1005,6 +1029,7 @@ export interface PlayerFile extends Envelope {
   maps: PlayerMaps;
   /** Null only for a player with no role (never happens for a squad row). */
   percentiles: PlayerPercentiles | null;
+  positions: PlayerPositions;
   sequences: PlayerSequences;
 }
 

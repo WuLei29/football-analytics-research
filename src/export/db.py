@@ -381,6 +381,41 @@ def fetch_player_season_rows(conn, cs_id: int, columns: list[str]) -> list[dict[
     )
 
 
+def fetch_position_sums(conn, cs_id: int, columns: list[str]) -> list[dict[str, Any]]:
+    """One row per player, club and position group played: minutes, matches and
+    the summed columns, over the whole league (`positions.py`)."""
+    assert_columns_exist(conn, "gold.player_match_stats", columns)
+    cols = ", ".join(f"COALESCE(SUM(pms.{c}), 0) AS {c}" for c in sorted(set(columns)))
+    return _rows(
+        conn,
+        f"""SELECT pms.player_id, pms.team_id, pms.position_group,
+                   pss.primary_position_group, pss.team_matches,
+                   SUM(pms.minutes_played) AS minutes, COUNT(*) AS matches, {cols}
+            FROM gold.player_match_stats pms
+            JOIN gold.player_season_stats pss USING (competition_season_id, player_id, team_id)
+            WHERE pms.competition_season_id = %(cs_id)s
+              AND pms.minutes_played > 0 AND pms.position_group IS NOT NULL
+            GROUP BY 1, 2, 3, 4, 5
+            ORDER BY 1, 2, 3""",
+        {"cs_id": cs_id},
+    )
+
+
+def fetch_player_match_rows(conn, cs_id: int, columns: list[str]) -> list[dict[str, Any]]:
+    """Every player-match row of one season, with the given columns: what the
+    reliability test splits in two (`player_reliability.py`)."""
+    assert_columns_exist(conn, "gold.player_match_stats", columns)
+    cols = ", ".join(f"pms.{c}" for c in sorted(set(columns)))
+    return _rows(
+        conn,
+        f"""SELECT pms.player_id, pms.team_id, pms.match_id, pms.is_home, {cols}
+            FROM gold.player_match_stats pms
+            WHERE pms.competition_season_id = %(cs_id)s
+            ORDER BY pms.player_id, pms.team_id, pms.match_id""",
+        {"cs_id": cs_id},
+    )
+
+
 # ---------------------------------------------------------------------------
 # Match file (§7)
 #

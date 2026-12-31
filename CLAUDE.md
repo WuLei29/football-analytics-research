@@ -209,6 +209,8 @@ src/
     crests.py                     #   web/resources/crests -> public/brand/crests (trim, 128 px); not part of the export run
     plays.py                      #   the sequence lab: every club's plays as zones (plays.bin); run with `match`
     lab.py lab_totals.py          #   the Laboratorio: additive sums per club and match, set-piece chains (WEB_DATA §10c)
+    positions.py                  #   minutes per position and the figures of a second position (WEB_DATA §9.z)
+    player_reliability.py         #   which card metrics are mostly luck -> web/lib/player/reliability.ts; once a season, not part of the export run
     player_photos.py              #   web/resources/players -> public/players/{player_id}.jpg; not part of the export run
 sql/
   ddl/                            # gold DDL + gold_functions.sql (geometry helpers: zone_id, in_box, is_progressive…)
@@ -401,7 +403,10 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   "Review of 17 Oct 2026".
   Since 30 Dec 2026 (`schema_version` 4, WEB_DATA §9.y): per-90 KPIs with the
   cards' percentile, a goal view (`player/GoalView`; a goalkeeper opens on it),
-  carries by length, danger against La Liga.
+  carries by length, danger against La Liga. Since 31 Dec 2026 a metric that is
+  mostly luck for the role has no percentile ("Muy variable"), and half-luck ones
+  no colour: `web/lib/player/trust.ts`, scores from 2025/26 by
+  `python -m src.export.player_reliability --write` (rerun when 2026/27 ends).
   **Screen 02 has the same map -> sequence click (22 Oct 2026)**: shots,
   progression and defensive actions carry `s` (index into the match file's
   `sequences[]`, null for an opponent's event or a chain under 3 actions);

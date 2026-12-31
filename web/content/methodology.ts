@@ -194,6 +194,13 @@ export const methodology = {
       "Los percentiles de un jugador lo miden contra los de su mismo rol en La Liga: portero, central, lateral derecho e izquierdo, mediocentro, mediapunta, extremo y delantero. Hace falta haber jugado al menos el 25 % de los minutos de su equipo.",
       "Las cifras «por 90» son por cada 90 minutos jugados. La posesión se mide con el reloj: el tiempo que cada equipo tiene el balón, no los pases que da.",
     ],
+    trustHeading: "Cuándo fiarse de una cifra",
+    // The take-ons example is printed by `python -m src.export.player_reliability` (2025/26).
+    trust: [
+      "No todas las métricas dicen lo mismo de un jugador. Cuántos regates intenta es un rasgo suyo; cuántos le salen depende mucho de la suerte. Un extremo intenta unos 63 por temporada, y harían falta unos 140 para que la habilidad pesara lo mismo que la suerte.",
+      "Para distinguirlas, partimos en dos mitades al azar los partidos de cada jugador, 1.000 veces, y miramos si las dos cuentan lo mismo. Si apenas coinciden, la métrica aparece como «Muy variable», sin percentil. Si coinciden a medias, la barra va sin color.",
+      "El planteamiento sigue la investigación de Gradient Sports. Los resultados son propios, con La Liga 2025/26, y se usan también para la temporada en curso.",
+    ],
   },
   data: {
     heading: "De dónde salen los datos",
@@ -209,6 +216,7 @@ export const methodology = {
     sources: [
       ["Decroos y otros (2019), «Actions Speak Louder than Goals»", "https://arxiv.org/abs/1802.07127"],
       ["Karun Singh, «Introducing Expected Threat (xT)»", "https://karun.in/blog/expected-threat.html"],
+      ["Gradient Sports (2026), «Luck, Team or Player?»", "https://www.gradientsports.com/blog/luck-team-or-player-when-to-trust-a-football-metric"],
       ["StatsBomb Open Data", "https://github.com/statsbomb/open-data"],
       ["Acciones SPADL para entrenar el VAEP, en Hugging Face", "https://huggingface.co/datasets/luxury-lakehouse/spadl-vaep-action-values"],
     ] as const,

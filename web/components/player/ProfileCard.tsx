@@ -29,6 +29,10 @@
  * (the cards' tiers), grey between, as the season's KPI chips. A percentile
  * ranks a season, so a filtered figure loses the pill and names the season's
  * figure and percentile instead. Squad ranks left the card with this change.
+ *
+ * The pill follows the cards' own rule (31 Dec 2026, `lib/player/trust.ts`):
+ * "Muy variable" for a metric that is mostly luck in the role, a grey
+ * percentile for one that is half luck; the name says why.
  */
 
 import { dec, EMPTY, num, numericDate } from "@/lib/format";
@@ -42,12 +46,17 @@ import {
 } from "@/lib/labels";
 import type { KpiView } from "@/lib/data/playerFilter";
 import type { PlayerBio } from "@/lib/data/types";
+import { trustOf } from "@/lib/player/trust";
+
+import { DefinedTerm } from "../viz/DefinedTerm";
 
 /** The pill's verdict, at the percentile cards' tiers. */
+const GREY_PILL = "bg-panel text-slate";
+
 function pillClass(percentile: number): string {
   if (percentile >= 70) return "bg-good/12 text-good";
   if (percentile < 45) return "bg-bad/10 text-bad";
-  return "bg-panel text-slate";
+  return GREY_PILL;
 }
 
 /** A KPI value as the card prints it. */
@@ -132,14 +141,22 @@ export function ProfileCard({
 
       {/* 3 · Four KPIs, white cards on the panel. */}
       <dl className="grid grid-cols-2 gap-2">
-        {kpis.map((kpi) => {
+        {kpis.map((kpi, i) => {
           const sub = kpiSub(kpi);
+          const trust = trustOf(player.role, kpi.key);
+          const noisy = trust === "noisy";
+          const note = noisy ? copy.trust.noisyNote : trust === "loose" ? copy.trust.looseNote : null;
+          const pill = noisy ? copy.trust.noisy
+            : kpi.season === null && kpi.percentile !== null ? copy.kpiPercentile(kpi.percentile) : null;
+          const name = label(playerKpiLabels, kpi.key);
           return (
             <div key={kpi.key} className="flex flex-col items-start rounded-row bg-white px-3.5 py-3.5 sm:px-4">
-              <dt className="text-[13px] leading-snug font-medium">{label(playerKpiLabels, kpi.key)}</dt>
-              {kpi.season === null && kpi.percentile !== null && (
-                <dd className={`mt-2 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap ${pillClass(kpi.percentile)}`}>
-                  {copy.kpiPercentile(kpi.percentile)}
+              <dt className="relative self-stretch text-[13px] leading-snug font-medium">
+                {note === null ? name : <DefinedTerm label={name} end={i % 2 === 1}>{note}</DefinedTerm>}
+              </dt>
+              {pill && (
+                <dd className={`mt-2 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap ${note === null && kpi.percentile !== null ? pillClass(kpi.percentile) : GREY_PILL}`}>
+                  {pill}
                 </dd>
               )}
               <dd className="mt-2 text-[34px] leading-[0.95] font-light tracking-[-0.04em] tabular-nums">
@@ -148,8 +165,8 @@ export function ProfileCard({
               </dd>
               <dd className="mt-auto pt-2 text-[13px] leading-snug text-slate">
                 {sub && <span className="block">{sub}</span>}
-                {kpi.season !== null && <span className="block">{copy.kpiSeason(printed(kpi, kpi.season.value), kpi.season.percentile)}</span>}
-                {kpi.season === null && kpi.percentile === null && <span className="block">{copy.kpiUnranked}</span>}
+                {kpi.season !== null && <span className="block">{copy.kpiSeason(printed(kpi, kpi.season.value), noisy ? null : kpi.season.percentile)}</span>}
+                {!noisy && kpi.season === null && kpi.percentile === null && <span className="block">{copy.kpiUnranked}</span>}
               </dd>
             </div>
           );

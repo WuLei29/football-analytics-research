@@ -168,23 +168,40 @@ export function PercentileCard({
  * tier (green ≥ 70, amber, red < 45), the number in the tier's text colour.
  * A null percentile keeps the track empty and prints "—": no confident bar
  * that describes nothing (a metric not ranked for this player).
+ *
+ * How far the metric can be trusted (31 Dec 2026, `lib/player/trust.ts`):
+ * `verdict={false}` draws the bar in slate, with no tier; `instead` replaces the
+ * bar and the percentile with words ("Muy variable"); `note` opens under the
+ * metric's name and says why.
  */
-export function PercentileRow({ label: text, printed, percentile }: { label: string; printed: string; percentile: number | null }) {
+export function PercentileRow({ label: text, printed, percentile, verdict = true, note, instead }: {
+  label: string;
+  printed: string;
+  percentile: number | null;
+  verdict?: boolean;
+  note?: string;
+  instead?: string;
+}) {
+  const tiered = percentile !== null && verdict;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
-        <dt className="text-slate">{text}</dt>
+        <dt className="text-slate">{note ? <DefinedTerm label={text}>{note}</DefinedTerm> : text}</dt>
         <dd className="shrink-0 font-medium text-ink tabular-nums">{printed}</dd>
       </div>
-      <div className="mt-1.5 flex items-center gap-3">
-        <Track percentile={percentile} color={percentile === null ? "var(--color-chalk)" : tierColor(percentile)} />
-        <span
-          className="w-[3ch] text-right text-[13px] tabular-nums"
-          style={{ color: percentile === null ? "var(--color-slate)" : tierText(percentile) }}
-        >
-          {percentile === null ? copy.percentileEmpty : percentile}
-        </span>
-      </div>
+      {instead ? (
+        <p className="mt-1 text-[13px] leading-[18px] text-slate">{instead}</p>
+      ) : (
+        <div className="mt-1.5 flex items-center gap-3">
+          <Track percentile={percentile} color={tiered ? tierColor(percentile) : "var(--color-slate)"} />
+          <span
+            className="w-[3ch] text-right text-[13px] tabular-nums"
+            style={{ color: tiered ? tierText(percentile) : "var(--color-slate)" }}
+          >
+            {percentile === null ? copy.percentileEmpty : percentile}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

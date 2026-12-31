@@ -202,7 +202,13 @@ export default async function MethodologyPage() {
           </div>
         </Section>
 
-        <Section id="comparar" heading={copy.compare.heading}><Prose paragraphs={copy.compare.body} columns /></Section>
+        <Section id="comparar" heading={copy.compare.heading}>
+          <Prose paragraphs={copy.compare.body} columns />
+          <div>
+            <SubHeading>{copy.compare.trustHeading}</SubHeading>
+            <div className="mt-3"><Prose paragraphs={copy.compare.trust} columns /></div>
+          </div>
+        </Section>
 
         <Section id="datos" heading={copy.data.heading}>
           <Prose paragraphs={[...copy.data.body(num(coverage.matches), num(coverage.events)), copy.data.trainingCredit]} columns />

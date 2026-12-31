@@ -9,7 +9,8 @@
  * the page.
  * Props: `label`; `children`, the definition; `className` for the name;
  *        `centred`, for a name in the middle of its row, whose card would
- *        otherwise run off a phone.
+ *        otherwise run off a phone; `end`, for a name in the last column: the
+ *        card hangs from the caller's `relative` box, right edges flush.
  * Data:  none; the caller brings the text.
  *
  * Built in the lab (`LabParts.MetricName`, 13 Nov 2026) and lifted here when
@@ -18,15 +19,16 @@
 
 import { useId, type ReactNode } from "react";
 
-export function DefinedTerm({ label, children, className = "", centred = false }: {
+export function DefinedTerm({ label, children, className = "", centred = false, end = false }: {
   label: string;
   children: ReactNode;
   className?: string;
   centred?: boolean;
+  end?: boolean;
 }) {
   const id = useId();
   return (
-    <span className={`group/def relative inline-block ${className}`}>
+    <span className={`group/def inline-block ${end ? "" : "relative"} ${className}`}>
       <span
         tabIndex={0}
         aria-describedby={id}
@@ -38,7 +40,7 @@ export function DefinedTerm({ label, children, className = "", centred = false }
       <span
         role="tooltip"
         id={id}
-        className={`pointer-events-none absolute top-full ${centred ? "left-1/2 -translate-x-1/2" : "left-0"} z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex`}
+        className={`pointer-events-none absolute top-full ${end ? "right-0" : centred ? "left-1/2 -translate-x-1/2" : "left-0"} z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex`}
       >
         {children}
       </span>

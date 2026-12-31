@@ -952,6 +952,22 @@ export const demoPlayerFile: PlayerFile = (() => {
           metric("shot_creating_actions_per_90", 2.31, 76), metric("vaep_no_shots_per_90", 0.214, 82, 3) ] },
       ],
     },
+    positions: {
+      main: { group: "RB", minutes: 700, pct: 70 },
+      second: { group: "CB", minutes: 300, pct: 30 },
+      other_minutes: 300,
+      as_second: {
+        matches: 4,
+        metrics: [
+          { key: "padj_clearances_per_90", value: 5.49, league: 4.81, decimals: 2 },
+          { key: "aerials_won_per_90", value: 1.6, league: 1.46, decimals: 2 },
+          { key: "padj_ball_recoveries_per_90", value: 2.38, league: 3.61, decimals: 2 },
+          { key: "passes_per_90", value: 75.6, league: 53.3, decimals: 1 },
+          { key: "progressive_passes_per_90", value: 9.26, league: 7.33, decimals: 2 },
+          { key: "progressive_carries_per_90", value: 3.51, league: 0.82, decimals: 2 },
+        ],
+      },
+    },
     sequences: { min_events: 3, top: 10, league: { sequences: 72820, shot_share: 9.1, very_dangerous_from: 90 }, index, entries },
   };
 })();

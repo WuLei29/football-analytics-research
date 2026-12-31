@@ -3,7 +3,8 @@
  *
  * Renders: README-PLAYER "Page structure", top to bottom — page header, the
  * toolbar (player picker, match filter), profile card beside the event map,
- * the percentile cards, and the sequence block. Pizarra since 24 Oct 2026;
+ * the percentile cards, the second position when he has played enough in it
+ * (31 Dec 2026), and the sequence block. Pizarra since 24 Oct 2026;
  * the order is the handoff's.
  * Props: the player file, the squad (for the picker), the team and season
  *        slugs, an optional photo URL, and `demo` for the /demo fixture page.
@@ -23,6 +24,7 @@ import type { PlayerFile, SquadPlayer } from "@/lib/data/types";
 import { PlayerBody } from "./PlayerBody";
 import { PlayerHeader } from "./PlayerHeader";
 import { PlayerPercentiles } from "./PlayerPercentiles";
+import { SecondPosition } from "./SecondPosition";
 
 export function PlayerView({
   file,
@@ -45,6 +47,7 @@ export function PlayerView({
     <>
       <PlayerHeader
         player={p}
+        positions={file.positions}
         seasonLabel={file.season.label}
         throughMatchday={file.season.through_matchday}
       />
@@ -61,15 +64,20 @@ export function PlayerView({
         photo={photo}
         demo={demo}
         percentiles={
-          file.percentiles && (
-            <PlayerPercentiles
-              percentiles={file.percentiles}
-              minutes={p.minutes}
-              isUtility={p.is_utility}
-              primaryPct={p.primary_position_pct}
-              position={p.position ? label(positionLabels, p.position) : ""}
-            />
-          )
+          <>
+            {file.percentiles && (
+              <PlayerPercentiles
+                percentiles={file.percentiles}
+                minutes={p.minutes}
+                positions={file.positions}
+                isUtility={p.is_utility}
+                primaryPct={p.primary_position_pct}
+                position={p.position ? label(positionLabels, p.position) : ""}
+                throughMatchday={file.season.through_matchday}
+              />
+            )}
+            <SecondPosition positions={file.positions} />
+          </>
         }
       />
     </>

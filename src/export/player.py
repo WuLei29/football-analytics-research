@@ -582,6 +582,7 @@ def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
 def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
           squad_rows: list[dict[str, Any]], kpi_rows: list[dict[str, Any]],
           percentiles: dict[tuple[int, int], dict[str, Any]],
+          positions: dict[tuple[int, int], dict[str, Any]],
           team: dict[str, Any], through_matchday: int | None,
           generated_at: datetime) -> None:
     """Write one file per row of `squad_rows` (the rows squad.json shipped)."""
@@ -631,6 +632,7 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
             "maps": _maps(conn, cs_id, team_id, player_id, role, index, chains,
                           goal_league),
             "percentiles": spine,
+            "positions": positions[(player_id, team_id)],
             "sequences": _sequences(conn, team_id, chain_rows, index, ranks,
                                     league_chains),
         }

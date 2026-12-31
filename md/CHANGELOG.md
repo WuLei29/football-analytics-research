@@ -10,6 +10,32 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 31 Dec 2026 — The second position on the player page
+
+`positions` added to `players/{id}.json` (WEB_DATA §9.z); the 51 files are otherwise unchanged.
+
+- **Header**: "Minutos por posición: central 54 %, lateral izquierdo 31 %", from 20% of his minutes
+  (17 player pages over the two seasons). It replaces the "Polivalente" pill where both would show.
+- **"Cuando juega de lateral izquierdo"** (`player/SecondPosition`): six steady figures per 90 from
+  those minutes alone, beside La Liga's average there; no percentile or colour. From 15% of the club's
+  minutes: Hartman, Javi Hernández and El Hilali in 2026/27, nobody in 2025/26.
+- **Percentile caption**: "Sus cifras incluyen 394 minutos en otras posiciones", from 20%.
+
+## 31 Dec 2026 — Player percentiles: which ones can be trusted
+
+Idea from Gradient Sports ("Luck, Team or Player?"); test, scores and rule are ours
+(`ANALYTICS_REVIEW_2026.md` §2). No export or gold change: the site decides it.
+
+- **The scores**: `python -m src.export.player_reliability --write` (35 s) splits every player's
+  2025/26 matches into two random halves, 1,000 times, and writes `web/lib/player/reliability.ts`.
+  It first checks each formula against gold's season value. Run it again at the end of 2026/27.
+- **The rule** (`web/lib/player/trust.ts`): of the 162 ranked bars, 15 print "Muy variable" with no
+  bar (under 0.3; save %, goals prevented, take-ons %, crosses %...), 24 keep a bar with no colour
+  (0.3 to 0.5) and 123 stay as they were. The headline KPIs follow the same rule.
+- **Texts**: a definition on each of those metrics, a box under the cards, "los percentiles aún son
+  provisionales" until matchday 38, and "Cuándo fiarse de una cifra" on `/metodologia`.
+- `DefinedTerm` gains `end`: a definition in the right-hand KPI ran off a phone.
+
 ## 31 Dec 2026 — Laboratorio, stage 3: Transición and Balón parado
 
 The author's review (WEB_REVIEW_VF TR1, B1, B2; DATA_LAB §9.9). Export of `lab`: one field added

@@ -593,6 +593,29 @@ PLAYER_KPIS: dict[str, list[PlayerKpi]] = {
 PLAYER_KPIS["W"] = PLAYER_KPIS["ST"]
 PLAYER_KPIS["LB"] = PLAYER_KPIS["RB"]
 
+# The second position (31 Dec 2026, `positions.py`). Named from this share of
+# his minutes, rounded; and from this share of the club's minutes, a few figures
+# from those minutes alone beside La Liga's average in the position.
+SECOND_POSITION_MIN_PCT = 20
+SECOND_POSITION_CLUB_SHARE = 0.15
+
+# Counts per 90 of the role's own cards, among its steadiest: a reliability of
+# 0.6 or more (`player_reliability.py`), checked by tests/test_export_positions.py.
+_FULL_BACK_SECOND = ["padj_ball_recoveries_per_90", "padj_tackles_per_90", "progressive_passes_per_90",
+                     "progressive_carries_per_90", "crosses_per_90", "passes_into_penalty_area_per_90"]
+SECOND_POSITION_METRICS: dict[str, list[str]] = {
+    "CB": ["padj_clearances_per_90", "aerials_won_per_90", "padj_ball_recoveries_per_90",
+           "passes_per_90", "progressive_passes_per_90", "progressive_carries_per_90"],
+    "RB": _FULL_BACK_SECOND,
+    "LB": _FULL_BACK_SECOND,
+    "MID": ["padj_ball_recoveries_per_90", "padj_tackles_per_90", "passes_per_90",
+            "progressive_passes_per_90", "key_passes_per_90", "xt_per_90"],
+    "W": ["take_ons_per_90", "crosses_per_90", "key_passes_per_90",
+          "shots_per_90", "touches_in_box_per_90", "padj_ball_recoveries_per_90"],
+    "ST": ["shots_per_90", "touches_in_box_per_90", "progressive_receptions_per_90",
+           "passes_received_per_90", "aerials_won_per_90", "padj_ball_recoveries_per_90"],
+}
+
 # How each headline KPI is rebuilt from gold.player_match_stats when the page
 # filters to a match or a group of matches (16 Oct 2026). `num` and `den` are
 # {column: coefficient}, summed over the selected matches; the value is

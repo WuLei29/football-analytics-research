@@ -1219,6 +1219,17 @@ export const positionLabels: Record<string, string> = {
   ST: "Delantero",
 };
 
+/** A position group, singular: how his minutes split (`positions`). */
+export const positionGroupLabels: Record<string, string> = {
+  GK: "Portero",
+  CB: "Central",
+  RB: "Lateral derecho",
+  LB: "Lateral izquierdo",
+  MID: "Centrocampista",
+  W: "Extremo",
+  ST: "Delantero",
+};
+
 /**
  * The percentile heading names the PEER group, plural: a pooled mediapunta
  * reads "vs centrocampistas", a pooled full back "vs laterales".
@@ -1409,6 +1420,9 @@ export const player = {
   /** "24 años · 1,284 minutos en la temporada." */
   lead: (age: number | null, minutes: string) =>
     [age === null ? null : `${age} años`, `${minutes} minutos en la temporada`].filter(Boolean).join(" · ") + ".",
+  /** Under the lead, with a second position: "Minutos por posición: central 54 %, lateral izquierdo 31 %". */
+  positionSplit: (shares: [position: string, pct: number][]) =>
+    `Minutos por posición: ${shares.map(([position, pct]) => `${position.toLowerCase()} ${pct} %`).join(", ")}.`,
   /** The status corner: "LaLiga 2025/2026 · datos hasta la jornada 38". */
   status: (season: string, matchday: number | null) =>
     matchday === null ? `LaLiga ${season}` : `LaLiga ${season} · datos hasta la jornada ${matchday}`,
@@ -1651,6 +1665,34 @@ export const player = {
   percentileIneligible: (minutes: string, missing: string, matches: number) =>
     `Todavía pocos minutos: lleva ${minutes}' y le faltan ${missing}' para llegar a unos ${matches} partidos ` +
     `completos, el mínimo para compararlo con el resto de la liga.`,
+  /** Ends the caption: the cards rank him in one role with all his minutes. */
+  otherPositions: (minutes: string) => `Sus cifras incluyen ${minutes} minutos en otras posiciones.`,
+  /** The second position, from its own minutes (`positions.as_second`). */
+  asSecond: {
+    heading: (position: string) => `Cuando juega de ${position.toLowerCase()}`,
+    caption: (minutes: string, matches: number, group: string) =>
+      `Solo sus ${minutes} minutos en esa posición (${matches} ${matches === 1 ? "partido" : "partidos"}), junto a la ` +
+      `media de los ${group.toLowerCase()} de LaLiga. Por 90 minutos. Son pocos partidos para un percentil: dan una idea, no una nota.`,
+    league: (value: string) => `Media: ${value}`,
+  },
+  /** How far a metric can be trusted (`lib/player/trust.ts`): label, reasons, and the box under the cards. */
+  trust: {
+    noisy: "Muy variable",
+    noisyNote:
+      "Muy variable: las diferencias entre jugadores dependen más de la suerte que de su habilidad. Mostramos la cifra, sin percentil.",
+    looseNote:
+      "Orientativo: esta métrica cambia bastante de unos partidos a otros. Por eso el percentil no lleva color.",
+    clubNote: "Depende mucho del estilo del equipo.",
+    early: (matchday: number) => `La liga va por la jornada ${matchday}: los percentiles aún son provisionales.`,
+    heading: "¿Qué significa «Muy variable»?",
+    body:
+      "Son métricas en las que las diferencias entre jugadores se deben más a la suerte que a su habilidad. Lo " +
+      "comprobamos partiendo en dos, al azar, los partidos de cada jugador: en estas métricas, quien destaca en una " +
+      "mitad muchas veces no destaca en la otra. La cifra es real, pero no dice quién es mejor. La idea viene de",
+    source: "un estudio de Gradient Sports",
+    sourceUrl: "https://www.gradientsports.com/blog/luck-team-or-player-when-to-trust-a-football-metric",
+    own: "; el cálculo es propio, con La Liga 2025/26.",
+  },
   /** Marks a row whose percentile was flipped because lower is better. */
   lowerIsBetter: "(menos es mejor)",
 
