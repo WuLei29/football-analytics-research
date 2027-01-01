@@ -72,7 +72,8 @@ One step further than FBref / Sofascore-style stat pages, for one club in depth:
 
 ## Brand Commitments
 
-- Name: "Espanyol Analytics". Clearly **unofficial and independent**: not
+- Name: "El mágico en datos" (since 1 Jan 2027; before, "Espanyol Analytics"), with
+  "Espanyol" in the home title and the description so that it can be found. Clearly **unofficial and independent**: not
   affiliated with RCD Espanyol or the provider.
 - **The author is named**, with links (LinkedIn / GitHub) visible as the author
   of the work.

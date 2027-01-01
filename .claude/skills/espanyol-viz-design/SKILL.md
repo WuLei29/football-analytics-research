@@ -23,7 +23,7 @@ description: >
   skill; pitch zones from pitch-guide.
 ---
 
-# Espanyol Analytics: chart catalog (v2)
+# El mágico en datos: chart catalog (v2)
 
 The user should be able to say "add a reception heatmap to the player page"
 and nothing more. This file is what makes that work: every chart has an entry
