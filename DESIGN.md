@@ -242,7 +242,7 @@ Every chart colours its marks like this (the viz components name these tokens di
 - **Deltas and diverging values**: good for positive / in Espanyol's favour, bad for negative.
 - **Percentile tiers**: good (≥ 70), fair-fill (middle; the number in `fair`), bad (< 45).
 - **Places in the league** (KPI chips, team profile; not the lab since 30 Dec 2026): good for the first 30% of the clubs, bad for the last 30% (6 / 8 / 6 of 20), one rule in `lib/rank.ts`. A trait of style (the defensive line, where a club passes) has a place in slate, no verdict.
-- **Table zones** (the lab, `lab/Zones`, 30 Dec 2026): how far a figure is from the league's mean, never a place. Nivel Champions and Nivel Europa in good, Media tabla in fair, Zona baja and Nivel descenso in bad; a style trait says "Más que la media" and its like in team; "Muy variable" in slate. Always with its bar: a 6px chalk track, half full at the mean (a 2px slate tick), full at two deviations better, filled in good / fair-fill / bad / team; empty when "Muy variable". On cards the label is a pill (12% good, 24% fair-fill, 10% bad, spot, or panel). The 20 clubs appear only behind the block's "Ver detalle" pill: slate dots on a hairline, the sample a 12px dot in its ink with a white ring, "Media tabla" shaded spot-deep, the best end always on the right. One key per chapter, with the warning that it is not the table position.
+- **Table zones** (the lab, `lab/Zones`, 30 Dec 2026): how far a figure is from the league's mean, never a place. Nivel Champions and Nivel Europa in good, Media tabla in fair, Zona baja and Nivel descenso in bad; a style trait says "Más que la media" and its like in team; "Muy variable" in slate. Always with its bar: a 6px chalk track, half full at the mean (a 2px slate tick), full at two deviations better, filled in good / fair-fill / bad / team; empty when "Muy variable". The label is always a 12px pill, in sentences too (12% good, 16% fair-fill, 10% bad, spot, or panel-deep; spot-deep for a trait inside a spot block), beside the metric's name in a row, above it on a card. In a sentence it follows the figure and its unit, and where less is better the words say "más que la media". The 20 clubs appear only behind the block's "Ver detalle" pill: slate dots on a hairline, the sample a 12px dot in its ink with a white ring, "Media tabla" shaded spot-deep, the best end always on the right. The open detail starts with its key (the dots, the shaded zone). The scale is explained in one outlined box before each chapter's reading, open in Resumen and folded in the rest, with the credit to Marc Lamberts and the warning that it is not the table position.
 - **Stretch table** (`lab/StretchTable`, 31 Dec 2026): a white card, 14px tabular rows, the Espanyol on a full-width spot pill; no verdict colours and no qualification marks. It sits left of two stacked chart cards that stretch to its height at lg; in a comparison, two tables over full-width charts. On a phone PJ and DG go; under 380px the club is its abbreviation.
 - **Lab table** (`lab/StatTable`, 31 Dec 2026): the one table of the lab. A white card; from md, a 13px slate header over hairline rows; under md each row folds into its name and its figures in labelled cells, two or three across, so nothing scrolls sideways. A figure may carry its zone under it as text; one with no zone is plain, and a single note under the table says why. Blocks have no number beside the title, and no text refers to one.
 - **Tipo de jugada icons** (`lab/PlayTypeIcon`, 31 Dec 2026): 20px drawings in slate, 1.75 stroke, round caps, no fill but the ball, the team attacking to the right. Always beside the name, never instead of it; hidden under 360px. Only in the two tables by tipo de jugada (1.13, 2.5).
@@ -279,7 +279,7 @@ Loaded with `next/font/google` (variable font, self-hosted at build time) and ex
 
 **The No Eyebrow Rule.** No kicker or uppercase label above a heading. Context (season, match count) goes in the line under the heading.
 
-**The en-GB Numbers Rule.** The site is in Spanish, but numbers use the decimal point (`en-GB`, `NUMBER_LOCALE` in `web/lib/format.ts`). This is deliberate; do not hand-format numbers.
+**The Spanish Numbers Rule.** Decimal comma and a point for thousands: `41,7`, `1.464` (`es-ES`, `NUMBER_LOCALE` in `web/lib/format.ts`). Changed from the decimal point by the author on 1 Jan 2027; do not hand-format numbers.
 
 ## Layout
 
@@ -405,7 +405,7 @@ Provenance at 14px slate in two columns (1.55fr, 1fr): source, metrics note, una
 - **Do** separate surfaces by one tone step and show hover and focus as one step darker.
 - **Do** draw data as round-capped strokes, blue / red for who and green / amber / red for how good, and remap legacy charts with the chart colour mapping above.
 - **Do** name the author on every Pizarra page and credit the stadium photo (Elemaki, CC BY 3.0) wherever it appears.
-- **Do** keep numbers formatted through `web/lib/format.ts` (en-GB).
+- **Do** keep numbers formatted through `web/lib/format.ts` (es-ES).
 - **Do** respect `prefers-reduced-motion`: drawn strokes appear without animating.
 
 ### Don't:

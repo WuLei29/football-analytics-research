@@ -46,7 +46,7 @@ import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Pitch } from "@/components/viz/Pitch";
 import { PlayTypeIcon } from "./PlayTypeIcon";
 
-import { ClubStrip, DetailContext, DetailNote, ZoneBar, ZoneChip, ZoneMeter, ZoneText } from "./Zones";
+import { ClubStrip, DetailContext, DetailNote, ZoneBar, ZoneMeter, ZoneText } from "./Zones";
 
 // ─── context ────────────────────────────────────────────────────────────────
 
@@ -122,8 +122,8 @@ export function Block({ id, title, dek, children, className = "", spot = false, 
         </div>
         {dek && <p className={`text-[14px] ${spot ? "text-spot-text" : "text-slate"}`}>{dek}</p>}
       </header>
-      <DetailContext.Provider value={open}>{children}</DetailContext.Provider>
       {open && <DetailNote />}
+      <DetailContext.Provider value={open}>{children}</DetailContext.Provider>
     </section>
   );
 }
@@ -165,7 +165,7 @@ function FigureCard({ m }: { m: LabMetric }) {
   const format = (v: number) => fmt(m.unit, v);
   return (
     <div className="flex min-w-0 flex-col items-start gap-2 rounded-panel bg-white p-4 shadow-[var(--shadow-raised)]">
-      {!compare && <ZoneChip r={readings.A} noisy={isNoisy(m)} />}
+      {!compare && <ZoneText r={readings.A} noisy={isNoisy(m)} />}
       <MetricName m={m} className="text-[14px] font-medium text-ink" />
       {!compare ? (
         <>
@@ -235,17 +235,13 @@ function CompareKey() {
 function ZoneRow({ m }: { m: LabMetric }) {
   const { A } = useLab();
   const r = useReading(m);
-  const detail = useContext(DetailContext);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-[14px]">
-        <dt className="text-slate"><MetricName m={m} /></dt>
+        <dt className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-slate"><MetricName m={m} /><ZoneText r={r} noisy={isNoisy(m)} /></dt>
         <dd className="shrink-0 font-medium text-ink">{fmt(m.unit, m.get(A))}</dd>
       </div>
-      <dd className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-        <span className={detail ? "col-span-2" : ""}><ZoneMeter r={r} format={(v) => fmt(m.unit, v)} /></span>
-        <ZoneText r={r} noisy={isNoisy(m)} className={detail ? "" : "min-w-[8.4rem] text-right"} />
-      </dd>
+      <dd className="mt-2"><ZoneMeter r={r} format={(v) => fmt(m.unit, v)} /></dd>
     </div>
   );
 }
@@ -286,15 +282,17 @@ function DumbbellRow({ m }: { m: LabMetric }) {
         {b !== null && <line x1={xs(b)} y1="5" x2={xs(b)} y2="5" stroke={B_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
         {a !== null && <line x1={xs(a)} y1="5" x2={xs(a)} y2="5" stroke={A_COLOR} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
       </svg>
-      <dd className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-        {isNoisy(m) ? <ZoneText r={null} noisy /> : (["A", "B"] as const).map((which) => (
-          <span key={which} className="flex items-baseline gap-1.5 text-[13px]">
-            <span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{which}</span>
-            <ZoneText r={readings[which]} which={which} />
+      <dd className={`mt-1.5 flex gap-x-5 gap-y-1.5 ${detail ? "flex-col" : "flex-wrap"}`}>
+        {isNoisy(m) && !detail ? <ZoneText r={null} noisy /> : (["A", "B"] as const).map((which) => (
+          <span key={which} className="flex flex-col gap-1 text-[13px]">
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{which}</span>
+              <ZoneText r={readings[which]} which={which} noisy={isNoisy(m)} />
+            </span>
+            {detail && <ClubStrip r={readings[which]} format={(v) => fmt(m.unit, v)} which={which} />}
           </span>
         ))}
       </dd>
-      {detail && (["A", "B"] as const).map((which) => <dd key={which} className="mt-1"><ClubStrip r={readings[which]} format={(v) => fmt(m.unit, v)} which={which} /></dd>)}
     </div>
   );
 }
@@ -1502,7 +1500,7 @@ function PhaseZone({ m, which }: { m: LabMetric; which: "A" | "B" }) {
   const r = useReading(m, which);
   return (
     <span className="flex flex-col gap-1.5 rounded-[10px] bg-white px-1.5 pt-1 pb-2 sm:px-2">
-      <ZoneText r={r} which={which} noisy={isNoisy(m)} className="text-[12px] leading-tight" />
+      <ZoneText r={r} which={which} noisy={isNoisy(m)} className="max-w-full self-start px-2 whitespace-normal" />
       <ZoneBar r={r} />
     </span>
   );
@@ -1523,8 +1521,13 @@ function PhaseStrip({ m, compare }: { m: LabMetric; compare: boolean }) {
   const readings = { A: useReading(m, "A"), B: useReading(m, "B") };
   return (
     <li className="flex flex-col gap-1">
-      <span className="text-[13px] text-slate">{m.label}</span>
-      {(compare ? ["A", "B"] as const : ["A"] as const).map((which) => <ClubStrip key={which} r={readings[which]} which={which} format={(v) => fmt(m.unit, v)} />)}
+      <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[13px] text-slate">{m.label}{!compare && <ZoneText r={readings.A} noisy={isNoisy(m)} />}</span>
+      {(compare ? ["A", "B"] as const : ["A"] as const).map((which) => (
+        <Fragment key={which}>
+          {compare && <span className="flex items-baseline gap-1.5 text-[13px] font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{which} <ZoneText r={readings[which]} which={which} noisy={isNoisy(m)} /></span>}
+          <ClubStrip r={readings[which]} which={which} format={(v) => fmt(m.unit, v)} />
+        </Fragment>
+      ))}
     </li>
   );
 }

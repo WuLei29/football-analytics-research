@@ -87,11 +87,11 @@ export const seasonReadings: Record<string, SeasonReading> = {
         { text: "una gran victoria en la Cerámica", to: { page: "match", id: 2600 } },
         " de la mano de Sergio García, Eder Sarabia asumió las riendas. El Espanyol lleva siete partidos sin perder, " +
           "seis con él, y en ese tramo solo cinco equipos han sumado más. ",
-        { text: "1.67 puntos por partido", to: COACHES },
+        { text: "1,67 puntos por partido", to: COACHES },
         ", el doble que en las diez primeras jornadas; cuatro porterías a cero y ",
         { text: "3 goles encajados, el que menos de La Liga", to: { page: "matches" } },
         "; y solo ",
-        { text: "el 5.5 % de los minutos por detrás", to: COACHES },
+        { text: "el 5,5 % de los minutos por detrás", to: COACHES },
         ".",
       ],
       [

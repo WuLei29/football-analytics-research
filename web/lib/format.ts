@@ -1,19 +1,18 @@
 /**
  * format.ts — every number and date the site renders passes through here.
  *
- * Two locales, on purpose:
+ * Everything is Spanish (the author, 1 Jan 2027; before, numbers had a decimal
+ * point):
  *
- *   - **Numbers use a decimal POINT** — `41.7`, `1,464`. The Spanish standard
- *     is the comma and this file used to follow it (WEB_PLAN.md decision 4);
- *     the author's call is the point, which is what football numbers are
- *     written with everywhere they are read. Flip `NUMBER_LOCALE` back to
- *     `es-ES` and the whole site follows — that is the point of routing every
- *     number through one file.
- *   - **Dates stay Spanish** — `3 de septiembre de 2026`. Those are words, and
- *     the site is written in Spanish.
+ *   - **Numbers use a decimal comma and a point for thousands** — `41,7`,
+ *     `1.464`. `es-ES` leaves four digits ungrouped, so grouping is forced.
+ *   - **Dates** — `3 de septiembre de 2026`.
+ *
+ * These are texts: never put one in a CSS length or an SVG attribute, where
+ * only a point is a decimal.
  *
  * Getting the separator right by hand in each component is how a site ends up
- * with `41.7` in one card and `41,7` in the next, so nothing hand-formats a
+ * with `41,7` in one card and `41.7` in the next, so nothing hand-formats a
  * number — it calls one of these. That includes digits inside a caption:
  * build the caption from `dec()`, never type the number into a string.
  *
@@ -21,34 +20,33 @@
  * expensive to construct and cheap to reuse.
  */
 
-/** Decimal point, comma thousands: `41.7`, `1,464`. */
-const NUMBER_LOCALE = "en-GB";
-/** Spanish month and day names. */
+const NUMBER_LOCALE = "es-ES";
 const DATE_LOCALE = "es-ES";
 
-const integer = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
+const integer = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0, useGrouping: "always" });
 
 const decimals = [0, 1, 2, 3].map(
   (d) =>
     new Intl.NumberFormat(NUMBER_LOCALE, {
       minimumFractionDigits: d,
       maximumFractionDigits: d,
+      useGrouping: "always",
     }),
 );
 
-/** `46` -> "46". Thousands get a comma: `1464` -> "1,464". */
+/** `46` -> "46". Thousands get a point: `1464` -> "1.464". */
 export function num(value: number): string {
   return integer.format(value);
 }
 
-/** Fixed decimals, always shown: `dec(1.2, 1)` -> "1.2"; `dec(2, 1)` -> "2.0". */
+/** Fixed decimals, always shown: `dec(1.2, 1)` -> "1,2"; `dec(2, 1)` -> "2,0". */
 export function dec(value: number, places: 0 | 1 | 2 | 3 = 1): string {
   return decimals[places].format(value);
 }
 
 /**
  * A difference, with an explicit sign — the design colours these by sign and
- * a bare "0.4" reads as an absolute value. `+0.4`, `−1.2`, `0.0`.
+ * a bare "0,4" reads as an absolute value. `+0,4`, `−1,2`, `0,0`.
  */
 export function signed(value: number, places: 0 | 1 | 2 | 3 = 1): string {
   const body = dec(Math.abs(value), places);
@@ -57,7 +55,7 @@ export function signed(value: number, places: 0 | 1 | 2 | 3 = 1): string {
   return body;
 }
 
-/** A share that arrives already scaled (`41.7`), rendered as "41.7 %". */
+/** A share that arrives already scaled (`41.7`), rendered as "41,7 %". */
 export function pct(value: number, places: 0 | 1 = 1): string {
   return `${dec(value, places)} %`;
 }

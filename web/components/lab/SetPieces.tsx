@@ -129,7 +129,7 @@ function CellFigure({ metric, which }: { metric: string; which: "A" | "B" }) {
   return (
     <>
       <span className="flex items-center gap-1.5 font-medium">{compare && <SampleDot which={which} />}{fmt(m.unit, m.get(which === "A" ? A : B!))}</span>
-      {!isNoisy(m) && !small && <span className="block leading-tight"><ZoneText r={r} which={which} className="max-md:text-[12px]" /></span>}
+      {!isNoisy(m) && !small && <span className="mt-0.5 block"><ZoneText r={r} which={which} className="max-md:px-1.5 max-md:text-[11px]" /></span>}
     </>
   );
 }

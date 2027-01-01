@@ -10,6 +10,18 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 1: one language for the labels
+
+`WEB_REVIEW_VF.md` §5 (V2, V28 to V31, V45). Site only: no export, metric or data change.
+
+- **Numbers in Spanish**: `41,7` and `1.464` everywhere (`lib/format.ts`, grouping forced because
+  `es-ES` leaves four digits without it), and the six typed by hand in the texts.
+- **Zone labels are always a pill**, in the readings and tables too; in a row, beside the metric's name.
+- **"Cómo leer las etiquetas"**: a box before each chapter's reading, open in Resumen, with the
+  credit to Marc Lamberts (also in the sources of `/metodologia`).
+- **"Ver detalle"** opens with its key: club, Espanyol, zone of media tabla.
+- Where less is better, the reading says "más que la media" beside the label.
+
 ## 31 Dec 2026 — The second position on the player page
 
 `positions` added to `players/{id}.json` (WEB_DATA §9.z); the 51 files are otherwise unchanged.

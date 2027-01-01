@@ -111,6 +111,7 @@
 
   .bg-spot {
     --viz-ground: var(--color-spot);
+    --pill-trait: var(--color-spot-deep);
   }
 
   .bg-white {

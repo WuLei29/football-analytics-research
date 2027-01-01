@@ -385,7 +385,7 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   superseded. Every interactive map mark is keyboard-reachable and labelled.
   Page-by-page record: `md/CHANGELOG.md`. Pre-redesign snapshot: tag
   `pre-redesign-2026-10-23`. Open for the author: merge the branch into
-  `main`; the number locale (en-GB kept); the stale 2026/27 season reading.
+  `main`; the stale 2026/27 season reading.
 - **Web**: Next.js 16 static site in `web/`, reading `web/public/data` written
   by `python -m src.export`. Built: screen 01 (season), screen 02 (match),
   match list, `/demo`, and **screen 03 (player, 16 Oct 2026)**:

@@ -120,7 +120,7 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `player/EventMap` | Screen 03's modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on a panel; a shot draws its possession | landing |
 | `landing/LabTeaser` | Two lab samples on La Liga's range, six metrics, with preset pills; data from `lib/lab/teaser.ts` | landing (the spot) |
-| `lab/Zones` | `ZoneBar` + `ZoneText` / `ZoneChip` (distance to the league's mean), `ClubStrip` (the 20 clubs, behind "Ver detalle"), `ZoneKey`; from a `Reading` of `lib/lab/zones.ts` | laboratorio (equipo, comparar) |
+| `lab/Zones` | `ZoneBar` + `ZoneText`, always a pill (distance to the league's mean), `ClubStrip` (the 20 clubs, behind "Ver detalle"), `ZoneKey`; from a `Reading` of `lib/lab/zones.ts` | laboratorio (equipo, comparar) |
 | `lab/StretchTable` | La Liga over a sample's own matchdays and venue (Pts, xP, DG, xGD); not `season/LeagueTable`, which is the season's | laboratorio (block 0.2) |
 | `lab/StatTable` | any table of the lab: a table from md, labelled blocks on a phone (never `overflow-x-auto`); one line per sample | laboratorio (4.2, 4.4, 4.8, 5.2, 5.10, 5.11) |
 | `lab/PlayTypeIcon` | a 20px drawing per tipo de jugada, always beside its name | laboratorio (1.13, 2.5) |

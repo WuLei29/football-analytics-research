@@ -12,6 +12,8 @@
  * grid, the event data).
  */
 
+import { SCALING_ARTICLE } from "@/lib/links";
+
 export interface AnatomyCopy {
   actions: Record<string, string>;
   score: string;
@@ -124,7 +126,7 @@ export const methodology = {
     story: (before: string, after: string, held: number) => [
       "La primera versión del sitio usaba un modelo público ya entrenado. Sus notas generales eran buenas. " +
         "Al quitar los goles de la prueba, acertaba casi como una moneda al aire: solo había aprendido a reconocer un gol cuando ya había pasado.",
-      `Hubo que rehacerlo. En esa misma prueba el modelo actual pasa de ${before} a ${after}, donde 0.50 es azar y 1 es perfecto. ` +
+      `Hubo que rehacerlo. En esa misma prueba el modelo actual pasa de ${before} a ${after}, donde 0,50 es azar y 1 es perfecto. ` +
         `Repite el ${after} en ${held} partidos reservados que no se usaron ni para entrenarlo ni para ajustarlo.`,
     ],
     storyBefore: "Modelo anterior",
@@ -161,8 +163,8 @@ export const methodology = {
   xg: {
     heading: "xG: cuánto vale cada tiro",
     body: [
-      "La probabilidad de que un tiro acabe en gol, según desde dónde y cómo se hace: distancia, ángulo, parte del cuerpo, tipo de jugada. Un tiro de 0.20 acaba en gol una de cada cinco veces.",
-      "El modelo es propio, entrenado con unos 82,000 tiros de los datos abiertos de StatsBomb. Las faltas directas tienen su propio modelo. Los penaltis valen siempre 0.79.",
+      "La probabilidad de que un tiro acabe en gol, según desde dónde y cómo se hace: distancia, ángulo, parte del cuerpo, tipo de jugada. Un tiro de 0,20 acaba en gol una de cada cinco veces.",
+      "El modelo es propio, entrenado con unos 82.000 tiros de los datos abiertos de StatsBomb. Las faltas directas tienen su propio modelo. Los penaltis valen siempre 0,79.",
       "No ve dónde están el portero ni los defensas, así que en un tiro concreto puede equivocarse bastante. Funciona mejor sumando muchos.",
     ],
   },
@@ -217,6 +219,7 @@ export const methodology = {
       ["Decroos y otros (2019), «Actions Speak Louder than Goals»", "https://arxiv.org/abs/1802.07127"],
       ["Karun Singh, «Introducing Expected Threat (xT)»", "https://karun.in/blog/expected-threat.html"],
       ["Gradient Sports (2026), «Luck, Team or Player?»", "https://www.gradientsports.com/blog/luck-team-or-player-when-to-trust-a-football-metric"],
+      ["Marc Lamberts (2026), «Scaling methods in football data»", SCALING_ARTICLE],
       ["StatsBomb Open Data", "https://github.com/statsbomb/open-data"],
       ["Acciones SPADL para entrenar el VAEP, en Hugging Face", "https://huggingface.co/datasets/luxury-lakehouse/spadl-vaep-action-values"],
     ] as const,

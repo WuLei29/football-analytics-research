@@ -29,14 +29,14 @@ import { Pitch } from "@/components/viz/Pitch";
 import { dec, num, signed } from "@/lib/format";
 import { sequenceKind } from "@/lib/labels";
 import { DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, VALUE_GROUPS, type PlayRow, type ValueSample } from "@/lib/lab/vaep";
-import { zoneLabel, type Reading } from "@/lib/lab/zones";
+import { type Reading } from "@/lib/lab/zones";
 import { routes } from "@/lib/routes";
 import { ZONE_IDS, zoneRect } from "@/lib/viz/pitch";
 import { heatOpacity } from "@/lib/viz/scale";
 
 import { A_COLOR, B_COLOR, Block, SampleDot, useLab } from "./LabParts";
 import { StatTable } from "./StatTable";
-import { DetailContext, zoneInk, ZoneMeter, ZoneText } from "./Zones";
+import { DetailContext, ZoneMeter, ZoneText } from "./Zones";
 
 export const ValueContext = createContext<{ compare: boolean; A: ValueSample | null; B: ValueSample | null } | null>(null);
 
@@ -120,6 +120,8 @@ function ValueRows({ label, heads, rows, format, which, stacked = false }: {
   stacked?: boolean;
 }) {
   const detail = useContext(DetailContext);
+  // With the clubs open, the label reads beside the name, not after the strip.
+  const beside = detail && which.length === 1;
   const wide = stacked ? "" : which.length > 1 ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,2fr)] lg:gap-x-8" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-8";
   return (
     <div className="rounded-row bg-white p-4 sm:p-5">
@@ -134,6 +136,7 @@ function ValueRows({ label, heads, rows, format, which, stacked = false }: {
           <li key={row.key} className={`grid items-center gap-y-2 py-2.5 text-[14px] border-chalk ${k ? "border-t" : heads.length && !stacked ? "lg:border-t" : ""} ${wide}`}>
             <span className={`min-w-0 text-ink ${row.strong ? "font-semibold" : "font-medium"} ${row.sub ? "pl-4" : ""}`}>
               {row.name}
+              {beside && <> <ZoneText r={row.sides[0].r} noisy={row.sides[0].noisy} which={which[0]} className="ml-1.5" /></>}
               {which.length === 1 && row.sides[0].note && <span className="block text-[13px] font-normal text-slate">{row.sides[0].note}</span>}
             </span>
             {row.sides.map((s, i) => (
@@ -141,7 +144,7 @@ function ValueRows({ label, heads, rows, format, which, stacked = false }: {
                 <span className={`text-[13px] text-slate ${stacked ? "" : detail ? "lg:invisible" : "lg:hidden"}`}>{heads[i]?.short}</span>
                 <span className={`order-last col-span-3 ${stacked || detail ? "" : "lg:order-none lg:col-span-1"}`}><ZoneMeter r={s.r} format={format} which={which[i]} /></span>
                 <span className="text-right font-medium text-ink">{s.value}</span>
-                <ZoneText r={s.r} noisy={s.noisy} which={which[i]} />
+                {!beside && <ZoneText r={s.r} noisy={s.noisy} which={which[i]} className="justify-self-start" />}
                 {which.length > 1 && s.note && <span className="order-last col-span-3 text-[13px] text-slate">{s.note}</span>}
               </span>
             ))}
@@ -229,7 +232,7 @@ function Highlights({ cells }: { cells: { key: string; label: string; sides: { r
           </dd>
           {x && (
             <dd className="mt-0.5 text-[13px] text-slate">
-              <span className="font-semibold" style={{ color: zoneInk(x.r) }}>{zoneLabel(x.r)}</span> · {dec(Math.abs(x.gain), 2)} goles por partido {x.gain > 0 ? "mejor" : "peor"} que la media
+              <ZoneText r={x.r} className="mr-1" /> {dec(Math.abs(x.gain), 2)} goles por partido {x.gain > 0 ? "mejor" : "peor"} que la media
             </dd>
           )}
         </div>

@@ -664,7 +664,7 @@ export const viz = {
   sequenceList: {
     heading: "Jugadas",
     hint: "Selecciona una jugada para verla en el campo.",
-    /** Collapsed row summary: "8 acciones · 14.6 s". `n` and `s` are formatted. */
+    /** Collapsed row summary: "8 acciones · 14,6 s". `n` and `s` are formatted. */
     summary: (actions: string, seconds: string) => `${actions} acciones · ${seconds} s`,
     count: (n: number) => (n === 1 ? "1 jugada" : `${n} jugadas`),
     empty: "No hay jugadas que mostrar.",
@@ -839,7 +839,7 @@ export const season = {
   /** The h1 before matchday 1, when there is no position to state. */
   titleEmpty: (team: string, label: string) => `El ${team} en ${label}.`,
   figuresHeading: "Las cifras de la temporada",
-  /** Under a figure: "1.0 por partido". */
+  /** Under a figure: "1,0 por partido". */
   rankOf: (rank: number, of: number) => `${rank}º de ${of}`,
   spotHeading: "Partido a partido",
   spotDek: "Cada resultado con su xG, y debajo la tendencia: cuánto crea el equipo y cuánto concede.",

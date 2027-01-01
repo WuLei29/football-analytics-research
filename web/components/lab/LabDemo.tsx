@@ -53,7 +53,7 @@ import {
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
 import { hasOwnMatchdays, type Against, type Reference } from "@/lib/lab/reference";
 import { valueSample } from "@/lib/lab/vaep";
-import { zoneLabel, type Reading } from "@/lib/lab/zones";
+import { type Reading } from "@/lib/lab/zones";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
 import {
@@ -68,7 +68,7 @@ import { StatTable } from "./StatTable";
 import { StretchTable } from "./StretchTable";
 import { useLabFiles } from "./useLabFiles";
 import { useReference } from "./useReference";
-import { zoneInk, ZoneKey, ZoneText } from "./Zones";
+import { ZoneKey, ZoneText } from "./Zones";
 
 const SMALL_SAMPLE = 5;
 
@@ -356,32 +356,35 @@ function SampleRow({ lab, which, spec, onChange, sample }: { lab: Lab; which: "A
 function ChapterHead({ chapter, reading, compareLine }: { chapter: Chapter; reading: ReactNode; compareLine: string }) {
   const c = CHAPTERS.find((x) => x.key === chapter)!;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <h2 className="text-[30px] font-semibold text-ink">{c.question}</h2>
       <p className="text-[13px] text-slate">
         {compareLine}. {chapter === "marcador" ? "Las cifras de cada marcador son por 90 minutos jugados con él." : "Las cifras son por partido, si no se dice otra cosa."}
       </p>
+      <ZoneKey key={chapter} open={chapter === "resumen"} />
       <div className="flex flex-col gap-3 rounded-row bg-white px-5 py-4 text-[17px] leading-relaxed text-ink shadow-[var(--shadow-raised)] sm:px-6 sm:py-5">
         {reading}
       </div>
-      <ZoneKey />
     </div>
   );
 }
 
 const v = (key: string, t: Totals) => METRIC[key].get(t);
 
-/** A figure of the reading: bold, its zone beside it in the zone's own ink. */
-function Told({ m, t, r }: { m: LabMetric; t: Totals; r: Reading | null }) {
+/**
+ * A figure of the reading: bold, then `unit`, its zone in a pill. Where less is
+ * better the words say which side of the mean it is on: "Zona baja" beside
+ * goals conceded does not say whether the team concedes a lot or a little.
+ */
+function Told({ m, t, r, unit = "", words = true }: { m: LabMetric; t: Totals; r: Reading | null; unit?: string; words?: boolean }) {
   return (
     <>
-      <strong className="font-semibold">{fmt(m.unit, m.get(t))}</strong>
-      {r && !r.noisy && <span className="text-[15px]" style={{ color: zoneInk(r) }}> ({lower(zoneLabel(r))})</span>}
+      <strong className="font-semibold">{fmt(m.unit, m.get(t))}</strong>{unit}
+      {r && !r.noisy && words && m.better === "down" && r.band !== 0 && (r.value > r.mean ? ", más que la media" : ", menos que la media")}
+      {r && !r.noisy && <>{" "}<ZoneText r={r} className="relative -top-px" /></>}
     </>
   );
 }
-
-const lower = (x: string) => x[0].toLowerCase() + x.slice(1);
 
 /**
  * What a sample does best and worst: the metrics furthest from the mean, on
@@ -441,11 +444,11 @@ function Standouts({ t, reference, chapter, which }: { t: Totals; reference: Ref
 
 /** `refA` / `refB`: who each sample is compared with; null below the sample floor. */
 function ReadingText({ chapter, A, B, refA, refB }: { chapter: Chapter; A: Totals; B: Totals | null; refA: Reference | null; refB: Reference | null }) {
-  // Every figure carries its zone in brackets ("45.7% (en la media)"); none
+  // Every figure carries its zone ("45,7% [En la media]"); none
   // below the sample floor, nor for a metric that is mostly luck.
-  const placed = (key: string, t: Totals, ref: Reference | null) =>
-    <Told m={METRIC[key]} t={t} r={ref && readMetric(METRIC[key], t, ref.clubs)} />;
-  const fr = (key: string) => placed(key, A, refA);
+  const placed = (key: string, t: Totals, ref: Reference | null, unit = "") =>
+    <Told words={!B} unit={unit} m={METRIC[key]} t={t} r={ref && readMetric(METRIC[key], t, ref.clubs)} />;
+  const fr = (key: string, unit = "") => placed(key, A, refA, unit);
   if (B) {
     const keys: Record<Chapter, string[]> = {
       resumen: ["pts_pm", "xp_pm", "xgd_pm"], posesion: ["possession", "direct_speed", "passes_per_op"], defensa: ["def_line", "ppda", "xga_pm"],
@@ -464,8 +467,8 @@ function ReadingText({ chapter, A, B, refA, refB }: { chapter: Chapter; A: Total
       const d = v("pts_minus_xp", A) ?? 0;
       return (
         <p>
-          Suma {fr("pts_pm")} puntos por partido y sus ocasiones merecían {fr("xp_pm")}: {Math.abs(d) < 0.05 ? "lo que tocaba" : <><strong className="font-semibold">{dec(Math.abs(d), 2)}</strong> {d > 0 ? "más" : "menos"} de lo esperado</>}.
-          {" "}Su diferencia de xG es de {fr("xgd_pm")} por partido.
+          Suma {fr("pts_pm", " puntos por partido")} y sus ocasiones merecían {fr("xp_pm")}: {Math.abs(d) < 0.05 ? "lo que tocaba" : <><strong className="font-semibold">{dec(Math.abs(d), 2)}</strong> {d > 0 ? "más" : "menos"} de lo esperado</>}.
+          {" "}Su diferencia de xG es de {fr("xgd_pm", " por partido")}.
         </p>
       );
     }
@@ -474,19 +477,19 @@ function ReadingText({ chapter, A, B, refA, refB }: { chapter: Chapter; A: Total
       const top = ch.indexOf(Math.max(...ch));
       return (
         <p>
-          Tiene el balón el {fr("possession")} del tiempo, da {fr("passes_per_op")} pases por posesión en juego abierto y avanza a {fr("direct_speed")} hacia la portería. Su inclinación del campo es del {fr("field_tilt")}.
+          Tiene el balón el {fr("possession", " del tiempo")}, da {fr("passes_per_op", " pases por posesión en juego abierto")} y avanza a {fr("direct_speed", " hacia la portería")}. Su inclinación del campo es del {fr("field_tilt")}.
           {" "}Entra al último tercio sobre todo por {CHANNEL_NAME[top]}: el <strong className="font-semibold">{pct(ch[top], 0)}</strong> de las entradas.
         </p>
       );
     }
     case "defensa":
-      return <p>Defiende con sus acciones a {fr("def_line")} de su portería y sus centrales a {fr("cb_line")}. Su PPDA es de {fr("ppda")} y concede {fr("xga_pm")} xG por partido.</p>;
+      return <p>Defiende con sus acciones a {fr("def_line", " de su portería")} y sus centrales a {fr("cb_line")}. Su PPDA es de {fr("ppda")}. El xG que concede por partido es de {fr("xga_pm")}.</p>;
     case "transicion":
-      return <p>Tras perder el balón tarda una mediana de {fr("regain_secs")} en recuperarlo, y lo recupera en 5 s el {fr("counterpress_share")} de las veces. Lanza {fr("counters_pm")} contraataques por partido.</p>;
+      return <p>Tras perder el balón, la mediana para recuperarlo es de {fr("regain_secs")}. Lo recupera en 5 s el {fr("counterpress_share", " de las veces")}. Lanza {fr("counters_pm", " contraataques por partido")}.</p>;
     case "balon":
-      return <p>Genera {fr("sp_xg_pm")} xG por partido a balón parado y concede {fr("sp_xg_ag_pm")}. Lo suyo es el {fr("sp_share")} de todo su xG.</p>;
+      return <p>A balón parado genera {fr("sp_xg_pm", " xG por partido")} y concede {fr("sp_xg_ag_pm")}. Lo suyo es el {fr("sp_share", " de todo su xG")}.</p>;
     case "marcador":
-      return <p>Pasa el {fr("time_winning")} de los minutos ganando y el {fr("time_losing")} perdiendo.</p>;
+      return <p>Pasa el {fr("time_winning", " de los minutos ganando")} y el {fr("time_losing", " perdiendo")}.</p>;
   }
 }
 

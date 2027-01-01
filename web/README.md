@@ -94,7 +94,7 @@ web/
       pitch.ts                metres → SVG: the only conversion in the codebase
       scale.ts                linear scales, rolling means, area paths
       fixtures.ts             invented data for /demo, and nowhere else
-    format.ts                 every number (point decimal) and date (es-ES)
+    format.ts                 every number (comma decimal) and date, es-ES
     labels.ts                 every Spanish string
     routes.ts                 every URL the site can produce
     brand.ts                  the stadium photo and its credit
