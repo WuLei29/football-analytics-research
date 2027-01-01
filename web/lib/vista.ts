@@ -36,15 +36,19 @@ function readVista(): PlayerMapMode | null {
 }
 
 /** The modes a player's map offers: a goalkeeper gets the goal instead of
-    shots he does not take, first. The first one is the default. */
+    shots he does not take, first. */
 export const mapModes = (keeper: boolean): PlayerMapMode[] => (keeper ? KEEPER_MAP_MODES : PLAYER_MAP_MODES);
+
+/** What the map opens on. The pills follow the order of play, and its first step
+    is not everybody's: a striker would open on his defending. */
+const defaultMode = (keeper: boolean): PlayerMapMode => (keeper ? "porteria" : "pases");
 
 /** The address's mode as this player reads it: "tiros" and "porteria" are
     the same question asked of a forward and of a goalkeeper. */
 export function modeFor(vista: PlayerMapMode | null, keeper: boolean): PlayerMapMode {
   const modes = mapModes(keeper);
   if (vista === "tiros" || vista === "porteria") return keeper ? "porteria" : "tiros";
-  return vista && modes.includes(vista) ? vista : modes[0];
+  return vista && modes.includes(vista) ? vista : defaultMode(keeper);
 }
 
 function subscribe(callback: () => void) {
@@ -70,7 +74,7 @@ export function useVista(): PlayerMapMode | null {
 }
 
 export function setVista(mode: PlayerMapMode, keeper: boolean) {
-  write("vista", mode === mapModes(keeper)[0] ? null : mode);
+  write("vista", mode === defaultMode(keeper) ? null : mode);
 }
 
 /** The raw `?partidos=` value; parse it with `parseSelection`. */

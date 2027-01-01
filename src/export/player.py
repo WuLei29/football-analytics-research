@@ -56,6 +56,7 @@ from .config import (
     PLAYER_KPIS,
     PASS_GROUPS_DIRECTION_WEIGHT,
     PASS_GROUPS_MIN_COHERENCE,
+    PASS_GROUPS_MIN_SIZE,
     PASS_GROUPS_RESTARTS,
     PASS_GROUPS_SEED,
     PASS_GROUPS_SPEC,
@@ -77,10 +78,10 @@ from .match import (
 from .seasons import SeasonMeta
 from .squad import display_name
 
-# Bits of the compact pass row [x, y, end_x, end_y, flags, m, xt, minute, s].
-FLAG_COMPLETED, FLAG_PROGRESSIVE, FLAG_KEY_PASS, FLAG_ASSIST = 1, 2, 4, 8
+# Bits of the compact pass row [x, y, end_x, end_y, flags, m, xt, minute, s, vaep].
+FLAG_COMPLETED, FLAG_PROGRESSIVE, FLAG_KEY_PASS, FLAG_ASSIST, FLAG_RESTART = 1, 2, 4, 8, 16
 
-# Two more on a carry row, same shape: 10 m or more, 20 m or more.
+# Two more on a carry row (no vaep): 10 m or more, 20 m or more.
 FLAG_MEDIUM, FLAG_LONG = 4, 8
 
 # Bits of the reception row [x, y, flags, m, minute, s].
@@ -289,10 +290,11 @@ def pass_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | N
     flags = ((FLAG_COMPLETED if row["completed"] else 0)
              | (FLAG_PROGRESSIVE if row["progressive"] else 0)
              | (FLAG_KEY_PASS if row["key_pass"] else 0)
-             | (FLAG_ASSIST if row["assist"] else 0))
+             | (FLAG_ASSIST if row["assist"] else 0)
+             | (FLAG_RESTART if row["restart"] else 0))
     return [r_coord(row["x"]), r_coord(row["y"]),
             r_coord(row["end_x"]), r_coord(row["end_y"]), flags, m,
-            r_value(row["xt"]), as_int(row["minute"]), s]
+            r_value(row["xt"]), as_int(row["minute"]), s, r(row["vaep"], 3)]
 
 
 def pass_groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -312,7 +314,7 @@ def pass_groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
         result = group_passes(
             points, include[kind], GroupSpec(**spec), top=PASS_GROUPS_TOP,
             direction_weight=PASS_GROUPS_DIRECTION_WEIGHT,
-            min_coherence=PASS_GROUPS_MIN_COHERENCE,
+            min_coherence=PASS_GROUPS_MIN_COHERENCE, min_size=PASS_GROUPS_MIN_SIZE,
             seed=PASS_GROUPS_SEED, restarts=PASS_GROUPS_RESTARTS,
         )
         out[kind] = None if result is None else {
@@ -324,7 +326,7 @@ def pass_groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def carry_row(row: dict[str, Any], m: int, s: int | None) -> list[float | int | None]:
-    """[x, y, end_x, end_y, flags, m, xt, minute, s], a pass row's shape. The
+    """[x, y, end_x, end_y, flags, m, xt, minute, s], a pass row without the vaep. The
     length classes ship as flags: measured on the rounded coordinates, a carry
     of 10.02 m could fall out of "10 m o más"."""
     _, medium, long = CARRY_LENGTHS_M

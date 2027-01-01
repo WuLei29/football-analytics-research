@@ -402,10 +402,11 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   between heat and events. README-PLAYER "Review of 16 Oct 2026" and
   "Review of 17 Oct 2026".
   Since 30 Dec 2026 (`schema_version` 4, WEB_DATA §9.y): per-90 KPIs with the
-  cards' percentile, a goal view (`player/GoalView`; a goalkeeper opens on it),
+  cards' level, a goal view (`player/GoalView`; a goalkeeper opens on it),
   carries by length, danger against La Liga. Since 31 Dec 2026 a metric that is
-  mostly luck for the role has no percentile ("Muy variable"), and half-luck ones
-  no colour: `web/lib/player/trust.ts`, scores from 2025/26 by
+  mostly luck for the role is only a figure ("Muy variable"). Since 1 Jan 2027 the
+  others read as five levels by distance to the position's mean, not percentiles
+  (`web/lib/player/level.ts`): `web/lib/player/trust.ts`, scores from 2025/26 by
   `python -m src.export.player_reliability --write` (rerun when 2026/27 ends).
   **Screen 02 has the same map -> sequence click (22 Oct 2026)**: shots,
   progression and defensive actions carry `s` (index into the match file's

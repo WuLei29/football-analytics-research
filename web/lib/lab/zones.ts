@@ -49,7 +49,7 @@ export interface Reading {
 /** What a label and its bar need: a reading without the clubs, which only the dots of the lab's detail draw. */
 export type ZoneReading = Omit<Reading, "clubs">;
 
-function bandOf(distance: number): ZoneBand {
+export function bandOf(distance: number): ZoneBand {
   const size = Math.abs(distance) >= FAR ? 2 : Math.abs(distance) >= NEAR ? 1 : 0;
   return (distance < 0 ? -size || 0 : size) as ZoneBand;
 }

@@ -113,8 +113,9 @@ def full_season(half: float) -> float:
     return 2 * half / (1 + half)
 
 
-def measure(conn, splits: int) -> tuple[dict[tuple[str, str], float], dict[str, float]]:
-    """({(role, metric): score}, the take-on example for /metodologia)."""
+def measure(conn, splits: int) -> tuple[dict[tuple[str, str], float], dict[str, float], dict[str, float]]:
+    """({(role, metric): score}, {role: mean minutes of its players}, the
+    take-on example for /metodologia)."""
     metrics = sorted({m.key for cards in PLAYER_SPINE.values()
                       for _, ms in cards for m in ms if not m.out_of})
     spec = {(r["metric"], r["position_group"]): r for r in db.fetch_percentile_metrics(conn)}
@@ -174,6 +175,8 @@ def measure(conn, splits: int) -> tuple[dict[tuple[str, str], float], dict[str, 
             ok = ~(np.isnan(x) | np.isnan(y))
             if ok.sum() >= MIN_PLAYERS and x[ok].std() > 0 and y[ok].std() > 0:
                 seen[(group, key)].append(float(np.corrcoef(x[ok], y[ok])[0, 1]))
+    played = np.array([float(s["minutes_played"]) for s in seasons])
+    minutes = {group: float(played[role == group].mean()) for group in dict.fromkeys(g for g, _ in members)}
     unmeasured = [k for k, v in seen.items() if not v]
     if unmeasured:
         raise ValueError(f"no score for {unmeasured}")
@@ -186,7 +189,7 @@ def measure(conn, splits: int) -> tuple[dict[tuple[str, str], float], dict[str, 
     p = won.sum() / tried.sum()
     skill = np.var(won / tried, ddof=1) - np.mean(p * (1 - p) / tried)
     example = {"typical": float(np.median(tried)), "needed": float(p * (1 - p) / skill)}
-    return scores, example
+    return scores, minutes, example
 
 
 HEADER = f"""/**
@@ -199,19 +202,24 @@ HEADER = f"""/**
  * up to a season: near 1 the metric describes the player, near 0 the order is
  * luck. Measured on La Liga {SEASON_LABEL}, the last complete season, and used for
  * every season; run it again when 2026/27 is complete. FB is RB and LB together.
+ *
+ * `RELIABILITY_MINUTES` is the minutes those players averaged: a score is that of
+ * a season of that length, and `level.ts` steps it to the minutes at hand.
  */
 
 export const RELIABILITY: Record<string, Record<string, number>> = {{
 """
 
 
-def render(scores: dict[tuple[str, str], float]) -> str:
+def render(scores: dict[tuple[str, str], float], minutes: dict[str, float]) -> str:
     lines = []
     for group in dict.fromkeys(g for g, _ in scores):
         lines.append(f"  {group}: {{")
         lines += [f"    {key}: {s:.3f}," for (g, key), s in scores.items() if g == group]
         lines.append("  },")
-    return HEADER + "\n".join(lines) + "\n};\n"
+    means = ", ".join(f"{group}: {m:.0f}" for group, m in minutes.items())
+    return (HEADER + "\n".join(lines) + "\n};\n\n"
+            + f"export const RELIABILITY_MINUTES: Record<string, number> = {{ {means} }};\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     conn = db.connect()
     try:
-        scores, example = measure(conn, args.splits)
+        scores, minutes, example = measure(conn, args.splits)
     finally:
         conn.close()
     for (group, key), s in sorted(scores.items(), key=lambda kv: (kv[0][0], kv[1])):
@@ -231,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"wingers' take-ons: {example['typical']:.0f} a season, {example['needed']:.0f} for skill to weigh as much as luck")
     if args.write:
         OUT.parent.mkdir(parents=True, exist_ok=True)
-        OUT.write_text(render(scores), encoding="utf-8", newline="\n")
+        OUT.write_text(render(scores, minutes), encoding="utf-8", newline="\n")
         print(f"wrote {OUT}")
     return 0
 

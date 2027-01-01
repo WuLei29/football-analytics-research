@@ -677,7 +677,7 @@ export const demoPlayerFile: PlayerFile = (() => {
     const completed = random() < 0.8 ? 1 : 0;
     const prog = isProgressive(x, y, ex, ey) ? 2 : 0;
     // minute and chain (the last two) are filled once the chains exist.
-    return [r1(x), r1(y), r1(ex), r1(ey), completed | prog | flags, match, r3(random() * 0.05), null, null];
+    return [r1(x), r1(y), r1(ex), r1(ey), completed | prog | flags, match, r3(random() * 0.05), null, null, r3(random() * 0.05)];
   }
   const passes: PassRow[] = matches
     .flatMap((_, i) => Array.from({ length: 24 }, () => pass(i)))
@@ -685,7 +685,7 @@ export const demoPlayerFile: PlayerFile = (() => {
       Array.from({ length: 21 }, (_, i) => {
         const x = clamp(70 + random() * 30, 60, 102);
         const y = clamp(6 + random() * 14, 1, 30);
-        return [r1(x), r1(y), r1(92 + random() * 10), r1(26 + random() * 16), 1 | (i < 4 ? 8 : 4), m(), r3(random() * 0.1), null, null] as PassRow;
+        return [r1(x), r1(y), r1(92 + random() * 10), r1(26 + random() * 16), 1 | (i < 4 ? 8 : 4), m(), r3(random() * 0.1), null, null, r3(random() * 0.1)] as PassRow;
       }),
     )
     .sort((a, b) => a[5] - b[5]);
@@ -864,7 +864,11 @@ export const demoPlayerFile: PlayerFile = (() => {
   for (const s of shots) s.s = chainIn(matches.findIndex((mm) => mm.match_id === s.match_id));
 
   const metric = (key: string, value: number | null, percentile: number | null, decimals: 0 | 1 | 2 | 3 = 2, scale: "raw" | "pct" = "raw", higher = true) =>
-    ({ key, value, percentile, higher_is_better: higher, scale, decimals });
+    ({
+      key, value, percentile, higher_is_better: higher, scale, decimals,
+      // An invented league: a percentile of 50 sits on the mean.
+      ...(percentile === null || value === null ? {} : { versus: { z: (percentile - 50) / 26, mean: value * (1 - (higher ? 1 : -1) * (percentile - 50) / 200), minutes: 1900 } }),
+    });
 
   // The season KPIs are the formulas over every match, as the export checks.
   const kpi = (key: string, percentile: number | null, formula: KpiFormula, shape: Partial<PlayerKpi> = {}): PlayerKpi => {

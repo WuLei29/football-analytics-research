@@ -23,8 +23,8 @@
  * (across La Liga the sides go in twice as often as the centre; height adds
  * six points); the count before the percentage, no percentage under
  * MIN_FOR_SHARE shots, La Liga's beside it, and no verdict colour. The line
- * for the whole goal compares with La Liga's rate in the same thirds. That
- * line is where a PS-xG figure goes when there is a model (J3).
+ * for the whole goal says how far above or below La Liga's rate in the same
+ * thirds it is, in %, and only from SMALL shots (1 Jan 2027). That line is where a PS-xG figure goes when there is a model (J3).
  *
  * Marks follow the house grammar in one ink: filled when it came off. For a
  * shooter a goal is solid, a save half filled, the rest hollow, as on the
@@ -126,7 +126,7 @@ const isKind = (m: GoalMark, k: GoalKind) =>
 
 /** Fewer shots than this in a third and a percentage says nothing. */
 const MIN_FOR_SHARE = 5;
-/** Under this many in all, the note about small numbers. */
+/** Under this many in all, the note about small numbers and no % against La Liga. */
 const SMALL = 30;
 
 /** The goal in metres, and Opta's units. */
@@ -135,7 +135,7 @@ const H = 2.44;
 const LEFT_POST = 54.8;
 const M_PER_Y = W / (LEFT_POST - 45.2);
 const M_PER_Z = H / 38;
-const R = 0.13;
+const R = 0.09;
 
 /** Metres outside the goal, shortened to fit the margin: half of it at 2 m.
     A shot 15 m wide keeps its place beyond one 5 m wide, and none pile up. */
@@ -178,7 +178,7 @@ export function GoalView({
 
   // The margin around the goal, in metres, for the wide shots; a goalkeeper has none.
   const SIDE = keeper ? 0.9 : 1.6;
-  const r = compact ? 0.18 : R;
+  const r = compact ? 0.13 : R;
   const TOP = keeper ? 0.25 : 1.2;
   const box = { x: -SIDE, y: -TOP, w: W + 2 * SIDE, h: TOP + H + 0.35 };
   const place = (m: GoalMark) => {
@@ -200,7 +200,7 @@ export function GoalView({
   const total = thirds.reduce((a, t) => a + t.n, 0);
   const hits = thirds.reduce((a, t) => a + t.hits, 0);
   const expected = thirds.reduce((a, t) => a + t.n * t.league, 0);
-  const summary = G.summary(keeper, hits, num(total), dec(expected, 1));
+  const summary = G.summary(keeper, hits, num(total), Math.round(100 * (hits / expected - 1)));
   const title = G.title(keeper);
 
   return (
@@ -244,7 +244,7 @@ export function GoalView({
                   aria-label={matchExplorer.markLabel(m.title, m.line, m.s !== null)}
                   className={`outline-none ${m.s !== null ? "cursor-pointer" : ""}`}
                 >
-                  <circle cx={p.x} cy={p.y} r={2 * r} fill="transparent" />
+                  <circle cx={p.x} cy={p.y} r={2.8 * r} fill="transparent" />
                   <Dot x={p.x} y={p.y} r={r} result={m.result} keeper={keeper} />
                   {openedS !== null && m.s === openedS && (
                     <circle cx={p.x} cy={p.y} r={r + 0.1} fill="none" stroke="var(--color-ink)" strokeWidth={0.04} strokeDasharray="0.01 0.09" strokeLinecap="round" />
@@ -302,7 +302,7 @@ export function GoalView({
           <>
             <p className="text-[15px]">
               <span className="font-semibold">{summary.fact}</span>
-              {total >= MIN_FOR_SHARE && ` ${summary.versus}`}
+              {total >= SMALL && ` ${summary.versus}`}
             </p>
             {total < SMALL && <p className="mt-0.5 text-[13px] text-slate">{G.small}</p>}
           </>

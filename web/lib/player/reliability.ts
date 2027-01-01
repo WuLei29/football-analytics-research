@@ -8,6 +8,9 @@
  * up to a season: near 1 the metric describes the player, near 0 the order is
  * luck. Measured on La Liga 2025/26, the last complete season, and used for
  * every season; run it again when 2026/27 is complete. FB is RB and LB together.
+ *
+ * `RELIABILITY_MINUTES` is the minutes those players averaged: a score is that of
+ * a season of that length, and `level.ts` steps it to the minutes at hand.
  */
 
 export const RELIABILITY: Record<string, Record<string, number>> = {
@@ -188,3 +191,5 @@ export const RELIABILITY: Record<string, Record<string, number>> = {
     headed_shots_per_90: 0.794,
   },
 };
+
+export const RELIABILITY_MINUTES: Record<string, number> = { GK: 2929, CB: 2153, FB: 2082, MID: 2004, AM: 1744, W: 1837, ST: 1869 };

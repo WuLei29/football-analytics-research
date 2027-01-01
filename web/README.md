@@ -66,7 +66,7 @@ web/
     landing/                  SeasonFigures, SeasonReading, DepthIndex, LabTeaser, ChainPitch,
                               Thumbs, XgStroke
     season/                   screen 01: SeasonBoard + SeasonFilter (the match filter), KpiStrip, LeagueTable, FormStrip,
-                              SeasonTrend, TeamProfile (+ PercentileCard/Row),
+                              SeasonTrend, TeamProfile (+ PercentileCard),
                               PlayerLeaders
     matches/                  the match list: MatchIndex, MatchShots
     match/                    screen 02: MatchMap (the three event maps),

@@ -5,7 +5,7 @@ import numpy as np
 from src.export.pass_groups import GroupSpec, choose_k, coherence, group_passes
 
 SPEC = GroupSpec(min_passes=20, passes_per_group=20, k_range=(2, 6))
-KW = dict(top=5, direction_weight=2.0, min_coherence=0.75, seed=7, restarts=5)
+KW = dict(top=5, direction_weight=2.0, min_coherence=0.75, min_size=10, seed=7, restarts=5)
 
 
 def _blob(rng, n, start, vec, jitter=1.0):
@@ -49,6 +49,15 @@ def test_groups_found_sorted_and_aligned():
     assert first["end_x"] - first["x"] > 10
     assert second["end_y"] - second["y"] < -10
     assert sum(g["n"] for g in out["groups"]) == sum(o is not None and o >= 0 for o in out["of"])
+
+
+def test_a_lone_long_ball_is_not_a_type():
+    pts = np.vstack([_blob(np.random.default_rng(3), 40, (30, 20), (15, 0)), [[5, 34, 79, 34]]]).tolist()
+    two = GroupSpec(min_passes=20, passes_per_group=1000, k_range=(2, 2))
+    out = group_passes(pts, [True] * 41, two, **KW)
+    assert out is not None
+    # Left out, and still counted as an eligible pass that no group shows.
+    assert all(g["n"] >= 10 for g in out["groups"]) and out["of"][40] == -1
 
 
 def test_deterministic():

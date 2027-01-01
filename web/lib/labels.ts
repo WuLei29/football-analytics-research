@@ -97,7 +97,7 @@ export const landing = {
   chapters: {
     season: { title: "Temporada", dek: (seasons: number) => `Tabla, forma, xG y xT · ${seasons} temporadas` },
     match: { title: "Partido", dek: "Todos los partidos, con mapa de tiros y momentum" },
-    player: { title: "Jugador", dek: (n: number) => `${n} jugadores · percentiles por rol` },
+    player: { title: "Jugador", dek: (n: number) => `${n} jugadores · comparados por posición` },
     lab: { title: "Laboratorio", dek: "Elige los partidos, compara y busca jugadas" },
     method: { title: "Método", dek: "Cómo se calcula cada métrica" },
   },
@@ -1368,7 +1368,7 @@ export const spineMetricLabels: Record<string, string> = {
   passes_into_final_third_per_90: "Pases al último tercio /90",
   progressive_carries_per_90: "Conducciones progresivas /90",
   headed_shots_per_90: "Remates de cabeza /90",
-  aerials_won_att_third_per_90: "Aéreos ganados en campo rival /90",
+  aerials_won_att_third_per_90: "Aéreos ganados, último tercio /90",
   def_actions_final_third_per_90: "Acciones def. último tercio /90",
   progressive_carries_into_final_third_per_90: "Cond. prog. al último tercio /90",
   receptions_final_third_per_90: "Recepciones último tercio /90",
@@ -1395,7 +1395,78 @@ export const spineMetricLabels: Record<string, string> = {
   xg_overperformance_per_90: "Goles − xG (sin penaltis) /90",
 };
 
-/** The modes of the event map (`?vista=`), in pill order. */
+/** What each of them counts, for the card its name opens (football-metrics §3). */
+export const spineMetricDefs: Record<string, string> = {
+  save_pct: "De los tiros a puerta que recibe, los que para.",
+  goals_prevented_per_90: "Goles que evita según la calidad de los tiros que recibe. En negativo, encaja más de los esperados.",
+  saves_per_90: "Tiros a puerta que para.",
+  goals_conceded_per_90: "Goles que encaja con él en el campo.",
+  clean_sheet_rate: "De los partidos que juega enteros, los que acaba sin encajar.",
+  xg_faced_per_90: "Goles esperados de los tiros del rival con él en el campo.",
+  claims_per_90: "Veces que sale a atrapar un balón colgado al área.",
+  claim_rate: "De las veces que sale a atrapar un balón colgado, las que se queda con él.",
+  punches_per_90: "Balones que despeja con los puños.",
+  keeper_sweeper_actions_per_90: "Veces que deja la portería para llegar antes que un rival al balón.",
+  sweeper_avg_x: "A cuántos metros de su portería hace esas salidas, de media.",
+  padj_clearances_per_90: "Balones que aleja de la zona de peligro. Ajustado a la posesión, como si el rival tuviera el balón la mitad del tiempo.",
+  passes_per_90: "Pases que intenta, lleguen o no.",
+  gk_pass_completion_rate: "De sus pases, los que llegan a un compañero.",
+  long_pass_completion_rate: "De sus pases de 30 metros o más, los que llegan a un compañero.",
+  gk_long_ball_pct: "De todos sus pases, los que Opta marca como envío largo.",
+  progressive_passes_per_90: "Pases, lleguen o no, que acercan el balón a la portería rival al menos un 25 %.",
+  passes_received_per_90: "Pases de un compañero que recibe.",
+  vaep_per_90: "Lo que sus acciones acercan al equipo a marcar, menos lo que lo acercan a encajar, en goles.",
+  vaep_defensive_per_90: "La parte del VAEP que viene de alejar al rival del gol. En negativo, sus acciones arriesgan más de lo que protegen.",
+  vaep_offensive_per_90: "La parte del VAEP que viene de acercar al equipo al gol.",
+  vaep_no_shots_per_90: "Lo que sus acciones acercan al equipo a marcar, menos lo que lo acercan a encajar, en goles. Sin contar sus tiros.",
+  vaep_defensive_no_shots_per_90: "La parte del VAEP que viene de alejar al rival del gol. En negativo, sus acciones arriesgan más de lo que protegen. Sin tiros.",
+  vaep_offensive_no_shots_per_90: "La parte del VAEP que viene de acercar al equipo al gol. Sin contar sus tiros.",
+  errors_per_90: "Fallos que Opta marca como error.",
+  penalties_saved: "Penaltis que para, de los que le lanzan.",
+  padj_interceptions_per_90: "Pases del rival que corta. Ajustado a la posesión, como si el rival tuviera el balón la mitad del tiempo.",
+  shots_blocked_per_90: "Tiros del rival que bloquea antes de que lleguen a portería.",
+  padj_blocked_passes_per_90: "Pases del rival que tapa de cerca. Ajustado a la posesión, como si el rival tuviera el balón la mitad del tiempo.",
+  padj_ball_recoveries_per_90: "Balones sueltos que gana para su equipo. Ajustado a la posesión, como si el rival tuviera el balón la mitad del tiempo.",
+  padj_tackles_per_90: "Entradas en las que toca el balón. Ajustado a la posesión, como si el rival tuviera el balón la mitad del tiempo.",
+  ground_duel_win_rate: "De sus duelos defensivos en el suelo, aquellos en los que toca el balón. Pierde los que falla y los regates que le hacen.",
+  dribbled_past_per_90: "Veces que un rival le supera con un regate.",
+  aerials_won_per_90: "Duelos por alto que gana.",
+  aerial_win_rate: "De los duelos por alto que disputa, los que gana.",
+  fouls_committed_per_90: "Faltas que comete.",
+  pass_completion_rate: "De sus pases, los que llegan a un compañero.",
+  long_balls_per_90: "Envíos que Opta marca como largos, lleguen o no.",
+  long_ball_accuracy: "De esos envíos largos, los que llegan a un compañero.",
+  passes_into_final_third_per_90: "Pases que entran en el último tercio desde fuera, lleguen o no.",
+  progressive_carries_per_90: "Conducciones que acercan el balón a la portería rival al menos un 25 %.",
+  headed_shots_per_90: "Tiros con la cabeza.",
+  aerials_won_att_third_per_90: "Duelos por alto que gana en el último tercio, el más cercano a la portería rival.",
+  def_actions_final_third_per_90: "Entradas, intercepciones, despejes, pases bloqueados y recuperaciones en el último tercio.",
+  progressive_carries_into_final_third_per_90: "Conducciones progresivas que entran en el último tercio desde fuera.",
+  receptions_final_third_per_90: "Pases que recibe en el último tercio.",
+  take_on_success_rate: "De los regates que intenta, los que le salen.",
+  crosses_per_90: "Centros que pone, lleguen o no, con los de córner y falta.",
+  cross_completion_rate: "De sus centros, los que llegan a un compañero.",
+  passes_into_penalty_area_per_90: "Pases que entran en el área desde fuera, lleguen o no.",
+  xa_per_90: "Goles esperados de los tiros que salen de sus pases.",
+  shot_creating_actions_per_90: "Veces que una acción suya es una de las dos anteriores al tiro de un compañero.",
+  key_passes_per_90: "Pases tras los que un compañero tira y no marca. Las asistencias van aparte.",
+  through_balls_per_90: "Pases que Opta marca como filtrados, a la espalda de la defensa.",
+  npxg_per_90: "Goles esperados por la calidad de sus tiros, sin penaltis.",
+  xt_per_90: "Cuánto acercan el balón a zonas de gol sus pases y conducciones.",
+  take_ons_per_90: "Regates que intenta, le salgan o no.",
+  dispossessed_per_90: "Veces que un rival le quita el balón. No cuentan los pases fallados.",
+  goals_non_penalty_per_90: "Goles que marca, sin penaltis.",
+  carries_into_penalty_area_per_90: "Conducciones que entran en el área desde fuera.",
+  progressive_receptions_per_90: "Pases progresivos que recibe.",
+  shots_per_90: "Tiros que hace, vayan o no a puerta.",
+  touches_in_box_per_90: "Acciones con balón dentro del área rival.",
+  npxg_per_shot: "Calidad media de cada tiro: los goles esperados que vale, sin penaltis.",
+  receptions_in_box_per_90: "Pases que recibe dentro del área rival.",
+  fouls_won_per_90: "Faltas que le hacen.",
+  xg_overperformance_per_90: "Goles que marca de más, o de menos, que los esperados por sus tiros. Sin penaltis.",
+};
+
+/** The modes of the event map (`?vista=`). */
 export type PlayerMapMode =
   | "pases"
   | "progresivos"
@@ -1407,15 +1478,16 @@ export type PlayerMapMode =
   | "pases-clave"
   | "porteria";
 
+/** In the order of play (the author, 1 Jan 2027): defend, have the ball, pass, shoot. */
 export const PLAYER_MAP_MODES: PlayerMapMode[] = [
+  "defensivas",
+  "toques",
+  "recepciones",
   "pases",
   "progresivos",
   "conducciones",
-  "toques",
-  "recepciones",
-  "tiros",
-  "defensivas",
   "pases-clave",
+  "tiros",
 ];
 
 /** A goalkeeper takes no shots: the goal they defend comes first instead. */
@@ -1470,7 +1542,7 @@ export const player = {
     /** The button when exactly one match is selected: "J5 · L LEV 3–0". */
     one: (matchday: number, venue: string, abbr: string, gf: number, ga: number) =>
       `J${matchday} · ${venue} ${abbr} ${gf}–${ga}`,
-    scope: "Ficha, mapa y jugadas · los percentiles son siempre de toda la temporada",
+    scope: "Ficha, mapa y jugadas · los niveles son siempre de toda la temporada",
   },
 
   bio: {
@@ -1498,14 +1570,12 @@ export const player = {
     share: (n: string, of: string) => `${n} de ${of}`,
     adjusted: "ajustadas por posesión",
   },
-  /** The pill over a KPI figure: its place among the role's league peers. */
-  kpiPercentile: (p: number) => `Percentil ${p}`,
-  kpiUnranked: "Sin percentil todavía",
-  /** Under a filtered figure, where the percentile would be a season fact. */
-  kpiSeason: (value: string, p: number | null) =>
-    `Temporada: ${value}` + (p === null ? "" : ` · percentil ${p}`),
+  kpiUnranked: "Sin comparar todavía",
+  /** Under a filtered figure: the level is a season's. */
+  kpiSeason: (value: string, level: string | null) =>
+    `Temporada: ${value}` + (level === null ? "" : ` · ${level.toLowerCase()}`),
   /** The line under the four cards. */
-  kpiPeers: (group: string) => `Percentil: frente a los ${group.toLowerCase()} de LaLiga esta temporada.`,
+  kpiPeers: (group: string) => `La etiqueta los compara con los ${group.toLowerCase()} de La Liga esta temporada.`,
 
   /**
    * The caption of the event-map card, a sentence like the match page's
@@ -1526,8 +1596,8 @@ export const player = {
         return (capped ? `Los ${shown} más recientes de ${total} pases` : `${total} pases`);
       case "progresivos":
         return (capped
-          ? `Los ${shown} de más xT de ${total} pases progresivos`
-          : `${total} pases progresivos`);
+          ? `Los ${shown} de más VAEP de ${total} pases progresivos en juego abierto`
+          : `${total} pases progresivos en juego abierto`);
       case "conducciones":
         // Its own caption (`carries.caption`): it names the length.
         return `${total} conducciones`;
@@ -1589,11 +1659,13 @@ export const player = {
       keeper
         ? "La portería vista desde el campo, como la ve quien tira. En cada tercio, paradas de los tiros a puerta recibidos."
         : "La portería vista desde el campo, como la ve quien tira. En cada tercio, goles de sus tiros a puerta.",
-    /** The one figure with every shot behind it. `expected`: at the league's rate per third. */
-    summary: (keeper: boolean, n: number, shots: string, expected: string) =>
-      keeper
-        ? { fact: `${n} ${n === 1 ? "parada" : "paradas"} en ${shots} tiros a puerta.`, versus: `Con la media de LaLiga en cada tercio serían ${expected}.` }
-        : { fact: `${n} ${n === 1 ? "gol" : "goles"} en ${shots} tiros a puerta.`, versus: `Con el acierto medio de LaLiga en cada tercio serían ${expected}.` },
+    /** The one figure with every shot behind it. `diff`: % over La Liga's rate in the same thirds. */
+    summary: (keeper: boolean, n: number, shots: string, diff: number) => ({
+      fact: `${n} ${keeper ? (n === 1 ? "parada" : "paradas") : n === 1 ? "gol" : "goles"} en ${shots} tiros a puerta.`,
+      versus: diff === 0
+        ? "Lo mismo que la media de La Liga con tiros a los mismos tercios."
+        : `Un ${Math.abs(diff)}\u00a0% ${diff > 0 ? "más" : "menos"} que la media de La Liga con tiros a los mismos tercios.`,
+    }),
     small: "Pocos tiros: un gol más o menos cambia mucho el porcentaje.",
     /** What is not in the thirds, joined with " · ". */
     aside: {
@@ -1655,6 +1727,7 @@ export const player = {
     failed: "Fallado",
     carryLost: "Perdió el balón al final",
     xt: (value: string) => `xT ${value}`,
+    vaep: (value: string) => `VAEP ${value}`,
     reception: "Recepción",
     progressiveReception: "Recepción progresiva",
     inBox: "En el área",
@@ -1679,12 +1752,17 @@ export const player = {
       "Pasa el cursor por una acción, o entra en el mapa con Tab y recórrelo con las flechas; un clic o Intro abre su jugada.",
   },
 
-  percentileHeading: (group: string) => `Percentil vs LaLiga · ${group}`,
-  /** What a percentile is, said with the block's own peers. */
+  percentileHeading: (group: string) => `Comparado con La Liga · ${group}`,
+  /** What a label is, said with the block's own peers. */
   percentileCaption: (peerN: number | null, group: string, matches: number) =>
-    `Cada barra compara al jugador con los ${group.toLowerCase()} de LaLiga: percentil 80 quiere decir mejor que ` +
-    `el 80 % de ellos, y 50, justo en el medio. Entran los ${peerN === null ? "" : `${peerN} `}que han jugado al menos unos ` +
-    `${matches} partidos completos esta temporada. Valores por 90 minutos; en los de «menos es mejor» la barra ya está girada.`,
+    `Cada etiqueta dice lo lejos que está su cifra de la media de los ${group.toLowerCase()} de La Liga` +
+    `${peerN === null ? "" : `: ${peerN} jugadores`} con al menos unos ${matches} partidos completos esta temporada. No es un puesto: ` +
+    `muchos están casi empatados. En la barra, la raya es la media y, cuanto más llena, mejor. Con pocos minutos, la etiqueta ` +
+    `se acerca a la media. Cifras por 90 minutos; el nombre de cada métrica abre qué cuenta.`,
+  /** Before the five labels. */
+  levelScale: "De peor a mejor:",
+  /** In a metric's definition: the figure it is read against, and the place. */
+  versus: (mean: string, percentile: number) => `Media de su posición: ${mean}. Percentil ${percentile}.`,
   utilityChip: (pct: string, position: string) => `Polivalente · ${pct} % como ${position}`,
   percentileIneligible: (minutes: string, missing: string, matches: number) =>
     `Todavía pocos minutos: lleva ${minutes}' y le faltan ${missing}' para llegar a unos ${matches} partidos ` +
@@ -1696,18 +1774,18 @@ export const player = {
     heading: (position: string) => `Cuando juega de ${position.toLowerCase()}`,
     caption: (minutes: string, matches: number, group: string) =>
       `Solo sus ${minutes} minutos en esa posición (${matches} ${matches === 1 ? "partido" : "partidos"}), junto a la ` +
-      `media de los ${group.toLowerCase()} de LaLiga. Por 90 minutos. Son pocos partidos para un percentil: dan una idea, no una nota.`,
+      `media de los ${group.toLowerCase()} de LaLiga. Por 90 minutos. Son pocos partidos para una etiqueta: dan una idea, no una nota.`,
     league: (value: string) => `Media: ${value}`,
   },
   /** How far a metric can be trusted (`lib/player/trust.ts`): label, reasons, and the box under the cards. */
   trust: {
     noisy: "Muy variable",
     noisyNote:
-      "Muy variable: las diferencias entre jugadores dependen más de la suerte que de su habilidad. Mostramos la cifra, sin percentil.",
+      "Muy variable: las diferencias entre jugadores dependen más de la suerte que de su habilidad. Mostramos la cifra, sin nivel.",
     looseNote:
-      "Orientativo: esta métrica cambia bastante de unos partidos a otros. Por eso el percentil no lleva color.",
+      "Orientativo: esta métrica cambia bastante de unos partidos a otros.",
     clubNote: "Depende mucho del estilo del equipo.",
-    early: (matchday: number) => `La liga va por la jornada ${matchday}: los percentiles aún son provisionales.`,
+    early: (matchday: number) => `La liga va por la jornada ${matchday}: las comparaciones aún son provisionales.`,
     heading: "¿Qué significa «Muy variable»?",
     body:
       "Son métricas en las que las diferencias entre jugadores se deben más a la suerte que a su habilidad. Lo " +
@@ -1717,8 +1795,8 @@ export const player = {
     sourceUrl: "https://www.gradientsports.com/blog/luck-team-or-player-when-to-trust-a-football-metric",
     own: "; el cálculo es propio, con La Liga 2025/26.",
   },
-  /** Marks a row whose percentile was flipped because lower is better. */
-  lowerIsBetter: "(menos es mejor)",
+  /** In the definition of a metric whose reading is flipped. */
+  lowerIsBetter: "Menos es mejor.",
 
   sequencesHeading: (surname: string) => `Jugadas con ${surname}`,
   aggregates: {

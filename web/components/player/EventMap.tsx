@@ -41,7 +41,7 @@
  *   - colours by DESIGN.md's chart mapping: progressive passes solid team,
  *     the rest of the passes thin and headless in chalk, carries dotted team
  *     (the gold is retired), a failed action faint; key passes team and
- *     assists team, thicker, ending in a dot (they were gold); touches team
+ *     assists team, thicker, starting at a boot (they were gold); touches team
  *     dots; receptions team when progressive, slate otherwise, a ring in the
  *     box; shots `ShotMap`'s encoding in team; defensive actions team
  *     diamonds, filled when won, outline when lost; heat panel to team.
@@ -73,11 +73,17 @@
  *     progressive ones in team ink and the rest slate;
  *   - Tiros has a Campo / Portería switch, and a goalkeeper the Portería mode:
  *     both are `GoalView`, in this panel.
+ *
+ * 1 Jan 2027 (WEB_REVIEW_VF V16 to V23): shots on the attacking half only, at the
+ * width of the panel and attacking up (a shot from further back stretches it);
+ * an assist starts at a boot; Progresivos is open play by VAEP, no longer xT; a
+ * group says its completion from MIN_FOR_SHARE passes; the pills go defend,
+ * receive, pass, shoot, and the map still opens on the passes.
  */
 
 import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { dec, num, pct } from "@/lib/format";
+import { dec, num, pct, signed } from "@/lib/format";
 import {
   defensiveActionType,
   matchExplorer,
@@ -95,7 +101,7 @@ import { PITCH_VIEWBOX, project, zoneId, zoneRect, type Orientation } from "@/li
 import { heatOpacity, linear } from "@/lib/viz/scale";
 import { mapModes, modeFor, setVista, useVista } from "@/lib/vista";
 import type { GroupView, GroupsView, MapView } from "@/lib/data/playerFilter";
-import { CARRY_FLAG, PASS_FLAG, RX_FLAG, type GoalMap, type PassRow, type PlayerMatch, type ReceptionRow } from "@/lib/data/types";
+import { CARRY_FLAG, PASS_FLAG, RX_FLAG, type CarryRow, type GoalMap, type PassRow, type PlayerMatch, type ReceptionRow } from "@/lib/data/types";
 
 import { HoverCard } from "../viz/HoverCard";
 import { PitchLines } from "../viz/Pitch";
@@ -117,7 +123,7 @@ type Geometry =
       width: number;
       dotted?: boolean;
       failed?: boolean;
-      /** An assist: thicker, ending in a dot. */
+      /** An assist: thicker, starting at a boot. */
       assist?: boolean;
     }
   | { kind: "dot"; x: number; y: number; r: number; quiet?: boolean; ring?: boolean }
@@ -172,6 +178,13 @@ const groupPath = (o: Orientation, g: { x: number; y: number; ex: number; ey: nu
 /** A single action's head, in metres. */
 const EVENT_HEAD = { length: 1.5, half: 0.55 };
 
+/** A badge with a boot, where an assist starts: its radius, in metres. */
+const BOOT_R = 1.9;
+/** Fewer passes than this in a group and its completion says nothing. */
+const MIN_FOR_SHARE = 5;
+/** The halfway line, where the shot map starts. */
+const HALFWAY = 52.5;
+
 /** The carries' minimum length: the pills, and the flag each one reads. */
 const CARRY_MIN = [
   { metres: 5, flag: 0 },
@@ -209,8 +222,8 @@ function useNarrow(): boolean {
 }
 
 /** The floating card on the mark under the pointer: a zone's centre, else the mark. */
-function EventCard({ o, item }: { o: Orientation; item: Item }) {
-  const [vx, vy, vw, vh] = PITCH_VIEWBOX[o].split(" ").map(Number);
+function EventCard({ o, viewBox, item }: { o: Orientation; viewBox: string; item: Item }) {
+  const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   let p: { x: number; y: number };
   if (item.g.kind === "zone") {
     const r = zoneRect(o, item.g.zone);
@@ -231,7 +244,7 @@ function anchor(o: Orientation, g: Geometry): { x: number; y: number; r: number 
     const mid = groupPath(o, g).mid;
     return { ...mid, r: 2.2 };
   }
-  const r = g.kind === "shot" ? shotRadius(g.xg) + 0.9 : g.kind === "arrow" ? 1.3 : 1.5;
+  const r = g.kind === "shot" ? shotRadius(g.xg) + 0.9 : g.kind === "arrow" ? (g.assist ? BOOT_R + 0.6 : 1.3) : 1.5;
   return { ...p, r };
 }
 
@@ -254,8 +267,16 @@ export function EventMap({
   openedS?: number | null;
   onOpenSequence: (s: number) => void;
 }) {
-  const o: Orientation = useNarrow() ? "vertical" : "horizontal";
+  const narrow = useNarrow();
   const mode = modeFor(useVista(), keeper);
+  // The shots' half pitch stands upright at any width: 68 m across the panel.
+  const o: Orientation = narrow || mode === "tiros" ? "vertical" : "horizontal";
+  const viewBox = useMemo(() => {
+    if (mode !== "tiros") return PITCH_VIEWBOX[o];
+    const from = view.shots.reduce((x, s) => Math.min(x, s.x - 3), HALFWAY);
+    const [x, y, w] = PITCH_VIEWBOX.vertical.split(" ").map(Number);
+    return `${x} ${y} ${w} ${105 - from - y + 1}`;
+  }, [mode, o, view.shots]);
   const c = view.counts;
   const H = copy.hover;
 
@@ -295,7 +316,10 @@ export function EventMap({
           ? H.progressivePass
           : H.pass;
     // A failed action earns 0 xT by construction; the line says "Fallado".
-    const result = done ? [H.completed, r[6] === null ? null : H.xt(dec(r[6], 3))] : [H.failed];
+    // Progresivos is ranked by VAEP, so that is what it prints, failed or not.
+    const byVaep = mode === "progresivos";
+    const model = byVaep ? (r[9] === null ? null : H.vaep(signed(r[9], 3))) : done && r[6] !== null ? H.xt(dec(r[6], 3)) : null;
+    const result = [done ? H.completed : H.failed, model];
     // Legend filter: progressive or the rest; key pass or assist; failed.
     const cats = [
       isProgressive(r) ? "progressive" : "rest",
@@ -304,7 +328,7 @@ export function EventMap({
     ];
     return { g, title, line: [context(r[5], r[7]), ...result.filter(Boolean)].join(" · "), s: r[8], cats };
   };
-  const arrowOf = (r: PassRow, extra: Partial<Extract<Geometry, { kind: "arrow" }>>): Geometry => ({
+  const arrowOf = (r: PassRow | CarryRow, extra: Partial<Extract<Geometry, { kind: "arrow" }>>): Geometry => ({
     kind: "arrow",
     x: r[0],
     y: r[1],
@@ -609,7 +633,7 @@ export function EventMap({
       {goalOpen ? (
         <GoalView
           keeper={keeper}
-          compact={o === "vertical"}
+          compact={narrow}
           league={goalLeague}
           at={`${mode}:${view.shots.length}:${view.faced?.length ?? 0}`}
           openedS={openedS}
@@ -621,10 +645,10 @@ export function EventMap({
       ) : (
       <>
       <div className="mt-4 flex-1">
-        <div className={o === "vertical" ? "relative mx-auto w-full max-w-[360px]" : "relative"}>
+        <div className={narrow && mode !== "tiros" ? "relative mx-auto w-full max-w-[360px]" : "relative"}>
         <svg
           ref={svgRef}
-          viewBox={PITCH_VIEWBOX[o]}
+          viewBox={viewBox}
           width="100%"
           role="group"
           aria-label={copy.mapLabel(title, items.length)}
@@ -657,7 +681,7 @@ export function EventMap({
         </svg>
         {grouped && !openGroup && groupSet && <GroupLabels o={o} items={items} groups={groupSet.groups} />}
         {/* The pointer's card (1 Nov 2026); the keyboard reads the readout below. */}
-        {hot && !live.keyboard && <EventCard o={o} item={hot} />}
+        {hot && !live.keyboard && <EventCard o={o} viewBox={viewBox} item={hot} />}
         </div>
       </div>
 
@@ -722,7 +746,7 @@ function GroupLabels({ o, items, groups }: { o: Orientation; items: Item[]; grou
   });
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      {placed.map((p, i) => (
+      {placed.map((p, i) => groups[i].members.length >= MIN_FOR_SHARE && (
         <span
           key={groups[i].rank}
           className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-1.5 py-px text-[12px] leading-[17px] font-semibold tabular-nums"
@@ -798,17 +822,34 @@ const MarkLayer = memo(function MarkLayer({
 
 type Point = { x: number; y: number };
 
-/** Shaft and head of one action. The quiet passes and the assists have no
-    head: direction is noise in hundreds of them, and an assist ends in a dot. */
+/** A football boot in a 24 x 24 box: the sole's studs, then the upper. */
+const BOOT = "M4 18.6h2.6v2.2H4zM9 18.6h2.6v2.2H9zM16.5 18.6h2.6v2.2h-2.6zM3.2 4.2 8.6 3.4c.5 2.8 2 4.7 4.6 5.8l5.6 2.4c2.1.9 3.2 2.4 3.2 4.6v1.2H3.4C2.3 13 3.9 8.6 3.2 4.2z";
+
+/** The mark of an assist: a boot in a white badge. */
+function Boot({ x, y, r }: { x: number; y: number; r: number }) {
+  const k = (1.25 * r) / 24;
+  return (
+    <>
+      <circle cx={x} cy={y} r={r} fill="white" stroke="var(--color-team)" strokeWidth={r * 0.14} />
+      <path d={BOOT} fill="var(--color-team)" transform={`translate(${x - 12.4 * k} ${y - 12.2 * k}) scale(${k})`} />
+    </>
+  );
+}
+
+/** Shaft and head of one action. The quiet passes have no head: direction is
+    noise in hundreds of them. An assist's shaft starts at the edge of its boot. */
 function EventArrow({ from, to, g, width, ink }: { from: Point; to: Point; g: Extract<Geometry, { kind: "arrow" }>; width: number; ink?: string }) {
   const color = ink ?? (g.tone === "rest" ? "var(--color-slate)" : "var(--color-team)");
-  const headed = !g.assist && (g.tone === "team" || g.dotted || ink !== undefined);
+  const headed = g.tone === "team" || g.dotted || ink !== undefined;
   const scale = Math.max(1, width / 0.45);
   const head = headed ? arrowHead(from, to, { length: EVENT_HEAD.length * scale, half: EVENT_HEAD.half * scale }) : null;
   const end = head?.base ?? to;
+  const back = g.assist ? BOOT_R / (Math.hypot(to.x - from.x, to.y - from.y) || 1) : 0;
+  // A pass shorter than the badge keeps its head over it.
+  const start = back < 0.8 ? { x: from.x + (to.x - from.x) * back, y: from.y + (to.y - from.y) * back } : end;
   return (
     <>
-      <line x1={from.x} y1={from.y} x2={end.x} y2={end.y} stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={g.dotted && ink === undefined ? "0.05 0.95" : undefined} />
+      <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={g.dotted && ink === undefined ? "0.05 0.95" : undefined} />
       {head && <path d={head.d} fill={color} />}
     </>
   );
@@ -848,8 +889,8 @@ function Mark({ o, g, opened }: { o: Orientation; g: Geometry; opened: boolean }
           <g opacity={opened ? 1 : rest ? (g.failed ? 0.18 : g.dotted ? 0.55 : 0.4) : g.failed ? 0.32 : g.dotted ? 0.95 : 0.75}>
             <EventArrow from={from} to={to} g={g} width={g.width * (opened ? 1.8 : 1)} />
           </g>
-          {g.assist && <circle cx={to.x} cy={to.y} r={0.8} fill="var(--color-team)" />}
-          {opened && <circle cx={from.x} cy={from.y} r={1.3} fill="none" stroke="var(--color-ink)" strokeWidth={0.35} strokeDasharray="0.1 0.7" strokeLinecap="round" />}
+          {g.assist && <Boot x={from.x} y={from.y} r={BOOT_R} />}
+          {opened && <circle cx={from.x} cy={from.y} r={g.assist ? BOOT_R + 0.6 : 1.3} fill="none" stroke="var(--color-ink)" strokeWidth={0.35} strokeDasharray="0.1 0.7" strokeLinecap="round" />}
         </>
       );
     }
@@ -970,12 +1011,9 @@ function Key({
       {child}
     </svg>
   );
-  const line = (opts: { dash?: string; opacity?: number; color?: string; dot?: boolean } = {}) =>
+  const line = (opts: { dash?: string; opacity?: number; color?: string } = {}) =>
     sw(
-      <>
-        <line x1="1" y1="6" x2="19" y2="6" stroke={opts.color ?? "var(--color-team)"} strokeOpacity={opts.opacity ?? 1} strokeWidth="2" strokeLinecap="round" strokeDasharray={opts.dash} />
-        {opts.dot && <circle cx="19" cy="6" r="2.4" fill="var(--color-team)" />}
-      </>,
+      <line x1="1" y1="6" x2="19" y2="6" stroke={opts.color ?? "var(--color-team)"} strokeOpacity={opts.opacity ?? 1} strokeWidth="2" strokeLinecap="round" strokeDasharray={opts.dash} />,
       22,
     );
   const dot = (fill: string, opacity = 1, ring = false) =>
@@ -1007,7 +1045,7 @@ function Key({
     : mode === "pases" ? [k(line(), V.progressivePass, "progressive"), k(line({ color: "var(--color-slate)", opacity: 0.6 }), L.restPasses, "rest"), failed]
     : mode === "progresivos" ? [k(line(), V.progressivePass, "done"), failed, k(null, L.progressiveRule)]
     : mode === "conducciones" ? [k(line({ dash: "0.1 3.5" }), copy.carries.progressive, "progressive"), k(line({ dash: "0.1 3.5", color: "var(--color-slate)", opacity: 0.6 }), copy.carries.rest, "rest"), k(null, L.progressiveRule)]
-    : mode === "pases-clave" ? [k(line(), L.keyPass, "key"), k(line({ dot: true }), L.assist, "assist")]
+    : mode === "pases-clave" ? [k(line(), L.keyPass, "key"), k(<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" className="mr-1.5 inline-block shrink-0"><Boot x={9} y={9} r={8} /></svg>, L.assist, "assist")]
     : mode === "toques" ? (heat ? [heatRamp] : [k(dot("var(--color-team)", 0.5), L.touchDot)])
     : mode === "recepciones"
       ? [

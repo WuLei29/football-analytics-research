@@ -193,14 +193,14 @@ export const methodology = {
   compare: {
     heading: "Cómo se compara",
     body: [
-      "Los percentiles de un jugador lo miden contra los de su mismo rol en La Liga: portero, central, lateral derecho e izquierdo, mediocentro, mediapunta, extremo y delantero. Hace falta haber jugado al menos el 25 % de los minutos de su equipo.",
+      "Cada jugador se compara con los de su misma posición en La Liga, por la distancia de cada cifra a la media de todos ellos: portero, central, lateral derecho e izquierdo, mediocentro, mediapunta, extremo y delantero. Hace falta haber jugado al menos el 25 % de los minutos de su equipo.",
       "Las cifras «por 90» son por cada 90 minutos jugados. La posesión se mide con el reloj: el tiempo que cada equipo tiene el balón, no los pases que da.",
     ],
     trustHeading: "Cuándo fiarse de una cifra",
     // The take-ons example is printed by `python -m src.export.player_reliability` (2025/26).
     trust: [
       "No todas las métricas dicen lo mismo de un jugador. Cuántos regates intenta es un rasgo suyo; cuántos le salen depende mucho de la suerte. Un extremo intenta unos 63 por temporada, y harían falta unos 140 para que la habilidad pesara lo mismo que la suerte.",
-      "Para distinguirlas, partimos en dos mitades al azar los partidos de cada jugador, 1.000 veces, y miramos si las dos cuentan lo mismo. Si apenas coinciden, la métrica aparece como «Muy variable», sin percentil. Si coinciden a medias, la barra va sin color.",
+      "Para distinguirlas, partimos en dos mitades al azar los partidos de cada jugador, 1.000 veces, y miramos si las dos cuentan lo mismo. Si apenas coinciden, la métrica aparece como «Muy variable», sin nivel. Si coinciden a medias, la cifra se acerca más a la media antes de darle un nivel.",
       "El planteamiento sigue la investigación de Gradient Sports. Los resultados son propios, con La Liga 2025/26, y se usan también para la temporada en curso.",
     ],
   },
