@@ -27,6 +27,7 @@ import { cache } from "react";
 import {
   SCHEMA_VERSION,
   type Envelope,
+  type LabLeagueMatches,
   type LeagueTable,
   type Manifest,
   type MatchFile,
@@ -138,6 +139,9 @@ export const getPlayer = cache((team: string, season: string, playerId: number) 
 /** The lab: one club's matches as sums, and the league's (§10c). Only the
     landing's teaser reads it here; the lab fetches it (`useLabFiles`). */
 export const getTeamLab = cache((team: string) => readData<TeamLab>(`teams/${team}/lab.json`));
+
+/** Every club's sums match by match (§10c). Screen 01 cuts out its own (`seasonLab`). */
+export const getLabMatches = cache((season: string) => readData<LabLeagueMatches>(`league/${season}/lab-matches.json`));
 
 /** /metodologia: the VAEP model's facts, its tests and one move (§10b). */
 export const getVaepModel = cache(() => readData<VaepModel>("model/vaep.json"));

@@ -203,10 +203,13 @@ def _triples(flows: pd.DataFrame) -> list[int]:
     return flows[["from_zone", "to_zone", "n"]].to_numpy().ravel().tolist()
 
 
-def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.DataFrame]) -> None:
-    """Sums built from events must land on gold's own totals, or nothing is written."""
+def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.DataFrame],
+               table: list[dict[str, Any]]) -> None:
+    """Sums built from events must land on gold's own totals, and on the figures
+    Temporada prints under the same name, or nothing is written."""
     d, tm = bag.data, frames["team_matches"]
     ev = frames["events"]
+    temporada = {c: sum(float(row[c]) for row in table) for c in ("progressive_passes", "xg_set_piece", "xg_open_play")}
     shots = (ev["event_type"].isin(lab_totals.SHOTS) & ~ev["own_goal"]).sum()
     pairs = {
         "pass length bins = passes": (d["lenBins"].sum(), tm["passes"].sum()),
@@ -226,6 +229,11 @@ def _reconcile(season: SeasonMeta, bag: lab_totals.Bag, frames: dict[str, pd.Dat
         "xG for = xG against": (d["xg"].sum(), d["xga"].sum()),
         "corners with a delivery = corner plays": (d["corners"][:, 0, 0].sum(),
                                                    (frames["plays"]["play_type"] == "corner").sum()),
+        "progressive passes = Temporada": (d["prog"].sum(), temporada["progressive_passes"]),
+        "set-piece xG = Temporada": (d["sp"][:, :4, 2].sum(), temporada["xg_set_piece"]),
+        "open-play xG = Temporada": (
+            d["playTypeXg"][:, [i for i, t in enumerate(lab_totals.PLAY_TYPES)
+                                if t not in lab_totals.SET_PIECES]].sum(), temporada["xg_open_play"]),
     }
     for name, (got, want) in pairs.items():
         gap = abs(float(got) - float(want))
@@ -275,10 +283,10 @@ def build(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: datetim
             continue
         goals = frames["goals"] = lab_totals.goal_lists(frames["events"], tm)
         bag = lab_totals.season_bag(frames)
-        _reconcile(season, bag, frames)
+        table = db.fetch_league_table(conn, cs_id)
+        _reconcile(season, bag, frames, table)
         row_of = {k: i for i, k in enumerate(bag.index)}
 
-        table = db.fetch_league_table(conn, cs_id)
         writer.write(f"league/{season.slug}/lab-matches.json", {
             "clubs": [t["team_abbreviation"] for t in table],
             **league_rows(tm, table),

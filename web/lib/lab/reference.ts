@@ -96,7 +96,7 @@ const plus = (a: unknown, b: unknown): unknown =>
   Array.isArray(a) ? a.map((v, i) => plus(v, (b as unknown[])[i])) : (a as number) + (b as number);
 
 /** The sum of the given rows of every column, in the shape of the columns. */
-function sumRows(columns: LabColumns, rows: number[]): unknown {
+export function sumRows(columns: LabColumns, rows: number[]): unknown {
   if (Array.isArray(columns)) return rows.map((i) => columns[i]).reduce(plus);
   return Object.fromEntries(Object.entries(columns).map(([k, c]) => [k, sumRows(c, rows)]));
 }

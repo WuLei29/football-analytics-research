@@ -1,9 +1,12 @@
 """Screen 01's match filter (src/export/season_filter.py)."""
 
+import re
+
 import pytest
 
-from src.export.config import NamedPeriod, PROFILE_METRICS, SEASON_FORMULAS
+from src.export.config import NamedPeriod, PROFILE_METRICS, PROJECT_ROOT, SEASON_FORMULAS
 from src.export.season_filter import check_teams, evaluate, presets
+from src.export.season_reliability import IN_THE_LAB, METRICS
 
 COACHES = [
     NamedPeriod("Manolo González", ("2025-26", 1), ("2026-27", 10)),
@@ -46,3 +49,15 @@ def test_every_profile_metric_has_a_formula():
 def test_a_missing_club_raises():
     with pytest.raises(ValueError, match="clubs"):
         check_teams({1: []}, [{"team_id": 2}], "2026-27")
+
+
+def _site(name):
+    return (PROJECT_ROOT / "web/lib/season" / name).read_text(encoding="utf-8")
+
+
+def test_every_figure_of_the_page_has_a_reliability():
+    # A figure reads the lab's score or this export's, never neither.
+    lab_key = re.search(r"const LAB_KEY.*?\{(.*?)\n\};", _site("readings.ts"), re.S).group(1)
+    assert set(re.findall(r"^  (\w+):", lab_key, re.M)) - {"points"} == IN_THE_LAB
+    scored = set(re.findall(r'^  "?(\w+)"?: (?:null|\{)', _site("reliability.ts"), re.M))
+    assert scored == set(METRICS)

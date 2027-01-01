@@ -329,13 +329,16 @@ def _passing(bag: Bag, tm: pd.DataFrame, ev: pd.DataFrame) -> None:
         ("passes", "passes"), ("passesCompleted", "passes_completed"),
         ("len.short", "passes_short"), ("len.medium", "passes_medium"), ("len.long", "passes_long"),
         ("dir.forward", "passes_forward"), ("dir.sideways", "passes_sideways"), ("dir.backward", "passes_backward"),
-        ("prog", "progressive_passes"), ("crosses", "crosses"),
+        ("crosses", "crosses"),
         ("f3Touches", "touches_final_third"), ("f3TouchesOpp", "touches_final_third_opp"),
         ("seqDistance", "sequence_distance_total"), ("seqProgression", "field_progression_total"),
     ]:
         bag.put(key, tm[col].to_numpy())
 
     p = ev[ev["event_type"] == "Pass"]
+    # Without the goalkeeper's, as in Temporada (db.SITE_COLUMNS).
+    p = p.assign(progressive=p["progressive"].astype(bool) & ~p["keeper"].astype(bool))
+    bag.count("prog", p[p["progressive"]])
     length = _bin(p["length"], [0, 15, 30])
     dx = p["end_x"] - p["x"]
     direction = np.where(dx > 2, 0, np.where(dx < -2, 2, 1))

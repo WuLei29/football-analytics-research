@@ -46,7 +46,9 @@ import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Pitch } from "@/components/viz/Pitch";
 import { PlayTypeIcon } from "./PlayTypeIcon";
 
-import { ClubStrip, DetailContext, DetailNote, ZoneBar, ZoneMeter, ZoneText } from "./Zones";
+import { ZoneBar } from "@/components/viz/ZoneMarks";
+
+import { ClubStrip, DetailContext, DetailNote, ZoneMeter, ZoneText } from "./Zones";
 
 // ─── context ────────────────────────────────────────────────────────────────
 

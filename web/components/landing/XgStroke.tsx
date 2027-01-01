@@ -12,7 +12,8 @@
  *        §6). Not the `rolling` series: that starts at matchday 5, and early
  *        in a season it would be a stroke of two points.
  *
- * Server component: nothing here moves.
+ * Nothing here moves; `XgStrokeReader` lays the cursor over the "wide" one, at
+ * the points of `strokePoints`.
  */
 
 import { useId } from "react";
@@ -32,6 +33,20 @@ const SIZES = {
   thumb: { w: 112, h: 32, stroke: 1.5, dot: 2.75 },
 } as const;
 
+/** Where each match falls, in the drawing's units. */
+export function strokePoints(values: number[], size: keyof typeof SIZES) {
+  const { w, h, dot } = SIZES[size];
+  // Symmetric around zero, never flatter than ±1 xG, so a quiet start does not
+  // look like a wild one.
+  const extent = Math.max(1, ...values.map((v) => Math.abs(v)));
+  const pad = dot + 1;
+  const points = values.map((v, i) => ({
+    x: values.length === 1 ? w / 2 : pad + (i * (w - 2 * pad)) / (values.length - 1),
+    y: h / 2 - (v / extent) * (h / 2 - pad),
+  }));
+  return { w, h, dot, points };
+}
+
 export function XgStroke({
   values,
   title,
@@ -43,19 +58,11 @@ export function XgStroke({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const { w, h, stroke, dot } = SIZES[size];
+  const { stroke } = SIZES[size];
+  const { w, h, dot, points } = strokePoints(values, size);
   const ink = useId();
   if (values.length === 0) return null;
 
-  // Symmetric around zero, never flatter than ±1 xG, so a quiet start does not
-  // look like a wild one.
-  const extent = Math.max(1, ...values.map((v) => Math.abs(v)));
-  const pad = dot + 1;
-  const x = (i: number) =>
-    values.length === 1 ? w / 2 : pad + (i * (w - 2 * pad)) / (values.length - 1);
-  const y = (v: number) => h / 2 - (v / extent) * (h / 2 - pad);
-
-  const points = values.map((v, i) => ({ x: x(i), y: y(v) }));
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   const last = values.length - 1;
 
@@ -71,7 +78,7 @@ export function XgStroke({
       <path d={divergingAreaPath(points, h / 2, -1)} fill="var(--color-rival)" fillOpacity={0.22} />
       <line x1={0} y1={h / 2} x2={w} y2={h / 2} stroke="var(--color-chalk)" strokeWidth={1} />
       <path d={d} fill="none" stroke={`url(#${ink})`} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={x(last)} cy={y(values[last])} r={dot} fill={values[last] >= 0 ? "var(--color-good)" : "var(--color-rival)"} />
+      <circle cx={points[last].x} cy={points[last].y} r={dot} fill={values[last] >= 0 ? "var(--color-good)" : "var(--color-rival)"} />
     </svg>
   );
 }

@@ -10,6 +10,24 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 2: Inicio and Temporada
+
+`WEB_REVIEW_VF.md` §5 (V3, V8 to V11, D2). Gold and silver untouched; table, overview, filter and lab files re-exported.
+
+- **Two cards** (`season/SeasonStandouts`): the six best and six worst of the lab's 33 metrics, over the chosen
+  matches, with a line that says how many really stand out. 2026/27: none of the best six, all of the worst six;
+  2025/26 has only five above the mean. They sit under the four profile cards, which stay open (the author, after seeing
+  the 24 metrics folded).
+- **Labels instead of places** on the KPIs and the 24 metrics, the same as the lab's (`lib/season/readings.ts`);
+  `lib/rank.ts` is gone. Goals: r 0.81. "Muy variable": set-piece goals (0.19), tackle success (-0.02), take-on success (0.12
+  without Barcelona and Real Madrid). Possession, crosses and attempted progressive passes are traits of style here too.
+- **Progressive passes without the goalkeeper's**, in Temporada and the lab (WEB_DATA §5.2): a match, 2025/26 98.5 -> 80.8
+  (3rd in both), 2026/27 96.0 -> 79.5 (3rd -> 5th); completed 41.0 -> 35.2 and 40.8 -> 34.5. The player box: Edu Expósito, not the
+  two goalkeepers.
+- **Set-piece and open-play xG** by tipo de jugada in Temporada, as the lab had it: set-piece goals 10 -> 12 and 3 -> 2.
+- **Trend**: bars and lines in one chart, level with the league table.
+- **Landing**: a cursor on the xG stroke names each match (`landing/XgStrokeReader`).
+
 ## 1 Jan 2027 — Second review, stage 1: one language for the labels
 
 `WEB_REVIEW_VF.md` §5 (V2, V28 to V31, V45). Site only: no export, metric or data change.

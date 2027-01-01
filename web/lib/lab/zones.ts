@@ -46,6 +46,9 @@ export interface Reading {
   clubs: { abbr: string; v: number }[];
 }
 
+/** What a label and its bar need: a reading without the clubs, which only the dots of the lab's detail draw. */
+export type ZoneReading = Omit<Reading, "clubs">;
+
 function bandOf(distance: number): ZoneBand {
   const size = Math.abs(distance) >= FAR ? 2 : Math.abs(distance) >= NEAR ? 1 : 0;
   return (distance < 0 ? -size || 0 : size) as ZoneBand;
@@ -58,9 +61,15 @@ export function readAgainst(
   const clubs = reference.filter((c): c is { abbr: string; v: number } => c.v !== null && Number.isFinite(c.v));
   if (value === null || !Number.isFinite(value) || clubs.length === 0) return null;
   const mean = clubs.reduce((s, c) => s + c.v, 0) / clubs.length;
-  const base = { value, mean, better: metric.better, noisy: metric.noisy, clubs };
+  return { ...readFrom(metric, value, matches, mean), clubs };
+}
+
+/** The same against a mean already taken. `known`: the metric's reliability, when it is not one of the lab's. */
+export function readFrom(
+  metric: { key: string; better: Direction; noisy: boolean }, value: number, matches: number, mean: number, known = RELIABILITY[metric.key],
+): ZoneReading {
+  const base = { value, mean, better: metric.better, noisy: metric.noisy };
   if (metric.noisy) return { ...base, distance: 0, band: 0, middle: null };
-  const known = RELIABILITY[metric.key];
   if (!known) throw new Error(`"${metric.key}" has no reliability: run npm run lab:reliability -- --write`);
   const { r, s } = known;
   const weight = matches / (matches + (HALF * (1 - r)) / r);
@@ -77,4 +86,4 @@ export const zoneLabel = (r: Pick<Reading, "band" | "better" | "noisy">): string
   (r.noisy ? NOISY_LABEL : (r.better === null ? TRAIT : TABLE)[r.band + 2]);
 
 /** How much of the bar is filled, %: half is the mean, full is two deviations better. */
-export const barFill = (r: Reading): number => Math.max(4, Math.min(100, 50 + 25 * r.distance));
+export const barFill = (r: ZoneReading): number => Math.max(4, Math.min(100, 50 + 25 * r.distance));

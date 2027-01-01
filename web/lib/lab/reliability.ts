@@ -33,7 +33,7 @@ export const RELIABILITY: Record<string, { r: number; s: number }> = {
   "median_pass_len": { r: 0.896, s: 0.74754 },
   "long_share": { r: 0.945, s: 3.0554 },
   "switches_pm": { r: 0.806, s: 2.5340 },
-  "prog_pm": { r: 0.808, s: 6.9528 },
+  "prog_pm": { r: 0.678, s: 4.6819 },
   "crosses_pm": { r: 0.692, s: 2.7653 },
   "buildup_reach_f3": { r: 0.826, s: 4.6809 },
   "buildup_shot": { r: 0.770, s: 1.5439 },

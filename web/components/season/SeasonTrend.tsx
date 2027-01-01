@@ -2,16 +2,14 @@
 
 /**
  * SeasonTrend — screen 01's trend chart: xG created and xG conceded as two
- * lines on one axis, each match's difference as a bar under them, and a readout
- * of the match under the cursor.
+ * lines over each match's difference as a bar, and a readout of the match under
+ * the cursor.
  *
- * Renders: a key (green line, xG for; red dashed line, xG against; what the
- * area means), the chart from zero with a tick ladder and a matchday strip in HTML
- * at a real 12 px, and a readout card naming the selected match: opponent,
- * venue, score, its xG both ways and the mean at that point. The area between
- * the lines is green where the team creates more and red where it concedes
- * more, split where the lines cross. Under it, on the same matchdays, one bar
- * per match: xG for minus xG against, green above zero and red below.
+ * Renders: a key, one plot with one xG axis and one zero line (bars, green above
+ * zero and red below; over them the green line, xG for, and the red dashed
+ * one, xG against), a matchday strip in HTML at a real 12 px, and a readout
+ * card naming the selected match: opponent, venue, score, its xG both ways and
+ * the mean at that point.
  * Props: `matches` — the ones to draw, in season order; `window` — the rolling
  *        window (5); `team` — the club's name, for the key.
  * Data:  `overview.json` -> `matches[]` (md/WEB_DATA.md §6), from
@@ -23,9 +21,13 @@
  * points, so the lines join the matches themselves and the key says so.
  *
  * The bars are what the mean hides: single matches, and the first four of the
- * season, which have no mean (the author, 29 Dec 2026, who asked for them
- * back). They have a strip of their own because a difference goes below zero
- * and the lines do not.
+ * season, which have no mean. From 29 Dec 2026 they had a strip of their own
+ * under the lines; the author asked for one chart again on 1 Jan 2027
+ * (WEB_REVIEW_VF V8). The area between the lines went with the strip: the bars
+ * say the same and both together hid the lines.
+ *
+ * The plot takes the height its parent leaves (the card ends level with the
+ * league table), never under 220px; strokes do not scale.
  *
  * Interaction: hover or tap a match column to read it; or Tab to the chart
  * and use ← → (Home / End) to walk the season. The latest match is selected
@@ -33,22 +35,14 @@
  * readout is `aria-live`, so a screen reader hears each match as it moves.
  *
  * Green for and red against, as in the form strip above it and not the team's
- * blue: blue and red side by side are the colours of Espanyol's rival (the
- * author, 29 Dec 2026). The line against is dashed too, so the pair does not
- * depend on telling green from red.
- *
- * Until 29 Dec 2026 it drew the difference alone: the bars, their rolling mean
- * and an xG / xT switch. The author's review: nobody could tell what the area
- * was, and a difference hides whether a run is attack or defence. The plot
- * stretches to a fixed CSS height with non-scaling strokes, so it is tall
- * enough on a phone.
+ * blue: blue beside red is Barça's pair (the author, 29 Dec 2026).
  */
 
 import { useState, type KeyboardEvent } from "react";
 
 import { dec, signed } from "@/lib/format";
 import { matchList, season as copy } from "@/lib/labels";
-import { betweenAreaPaths, linePath, rollingMean, symmetricTicks, zeroTicks } from "@/lib/viz/scale";
+import { linePath, rollingMean, spanTicks } from "@/lib/viz/scale";
 import type { OverviewMatch } from "@/lib/data/types";
 
 export interface TrendRow {
@@ -66,13 +60,11 @@ export interface TrendRow {
 const MIN_FOR_MEAN = 10;
 
 const W = 600;
-const H = 220;
-const TOP = 12;
-/** The strip of bars: its height and the room above its tallest one. */
-const BH = 80;
-const BAR_PAD = 6;
+const H = 300;
 const FOR = "var(--color-good)";
 const AGAINST = "var(--color-rival)";
+/** The bars' opacity: the lines read over them. */
+const BAR = 0.32;
 
 /** Two values and their difference: "1.37 – 0.92 (+0.45)". */
 function Pair({ a, b }: { a: number; b: number }) {
@@ -97,23 +89,17 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
   const rollFor = series((m) => m.xgFor);
   const rollAgainst = series((m) => m.xgAgainst);
 
-  const { ticks, max, decimals } = zeroTicks(Math.max(...rollFor.map((v) => v ?? 0), ...rollAgainst.map((v) => v ?? 0)));
-  const yAt = (v: number) => H - (v / max) * (H - TOP);
+  const net = matches.map((m) => m.xgFor - m.xgAgainst);
+
+  const drawn = [...rollFor, ...rollAgainst, ...net].map((v) => v ?? 0);
+  const { ticks, decimals } = spanTicks(Math.min(0, ...drawn), Math.max(0, ...drawn));
+  const [low, high] = [ticks[0], ticks[ticks.length - 1]];
+  const yAt = (v: number) => ((high - v) / (high - low)) * H;
   const step = W / matches.length;
   const xAt = (i: number) => step * (i + 0.5);
+  const barW = Math.min(step * 0.5, 20);
 
-  // The bars: each match on its own.
-  const net = matches.map((m) => m.xgFor - m.xgAgainst);
-  const bars = symmetricTicks(Math.max(...net.map(Math.abs)));
-  const barY = (v: number) => BH / 2 - (v / bars.max) * (BH / 2 - BAR_PAD);
-  const barW = Math.min(step * 0.36, 14);
-
-  const points = matches.flatMap((_, i) => {
-    const a = rollFor[i];
-    const b = rollAgainst[i];
-    return a === null || b === null ? [] : [{ x: xAt(i), a: yAt(a), b: yAt(b) }];
-  });
-  const area = betweenAreaPaths(points);
+  const line = (values: (number | null)[]) => linePath(values.flatMap((v, i) => (v === null ? [] : [{ x: xAt(i), y: yAt(v) }])));
 
   const labelEvery = matches.length > 12 ? 5 : 1;
   const lastIndex = matches.length - 1;
@@ -122,22 +108,6 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
   const selFor = rollFor[selected];
   const selAgainst = rollAgainst[selected];
   const mean = (get: (m: TrendRow) => number) => matches.reduce((s, m) => s + get(m), 0) / matches.length;
-
-  // Hit columns: the whole height of each match, for pointer and tap.
-  const hitColumns = (height: number) =>
-    matches.map((_, i) => (
-      <rect
-        key={`hit-${i}`}
-        x={xAt(i) - step / 2}
-        y={0}
-        width={step}
-        height={height}
-        fill="transparent"
-        className="cursor-pointer"
-        onMouseEnter={() => setSelected(i)}
-        onClick={() => setSelected(i)}
-      />
-    ));
 
   const onKey = (e: KeyboardEvent) => {
     const next =
@@ -148,7 +118,7 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
   };
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] font-medium">
         {([[copy.trendFor, FOR], [copy.trendAgainst, AGAINST]] as const).map(([name, color]) => (
           <span key={name} className="flex items-center gap-2">
@@ -158,6 +128,13 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
             {name}
           </span>
         ))}
+        <span className="flex items-center gap-2">
+          <svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">
+            <rect x="1" y="1" width="6" height="8" fill={FOR} fillOpacity={BAR} />
+            <rect x="9" y="6" width="6" height="7" fill={AGAINST} fillOpacity={BAR} />
+          </svg>
+          {copy.trendBarsKey}
+        </span>
       </div>
       <p className="mt-1.5 text-[13px] text-slate">{copy.trendLegend(byMatch ? null : window, team)}</p>
 
@@ -166,35 +143,44 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
         role="group"
         aria-label={copy.trendChartLabel(matches.length)}
         onKeyDown={onKey}
-        className="relative mt-5 rounded-row pl-9 outline-offset-4"
+        className="relative mt-4 flex min-h-[220px] flex-1 rounded-row pl-9 outline-offset-4"
       >
-        <div className="relative">
+        <div className="relative flex-1">
           {ticks.map((t) => (
             <span
               key={t}
               aria-hidden="true"
-              className="absolute -left-9 w-6 -translate-y-1/2 text-right text-[12px] text-slate tabular-nums"
+              className="absolute -left-9 w-7 -translate-y-1/2 text-right text-[12px] text-slate tabular-nums"
               style={{ top: pct(yAt(t), H) }}
             >
-              {dec(t, decimals)}
+              {t < 0 ? signed(t, decimals) : dec(t, decimals)}
             </span>
           ))}
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[200px] w-full lg:h-[230px]" aria-hidden="true">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
+            {/* The selected match: a soft column behind everything. */}
+            <rect x={xAt(selected) - step / 2} y={0} width={step} height={H} fill="var(--color-spot)" />
             {ticks.map((t) => (
               <line key={t} x1={0} y1={yAt(t)} x2={W} y2={yAt(t)} stroke={t === 0 ? "var(--color-slate)" : "var(--color-chalk)"} strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ))}
-            {/* The selected match: a soft column behind the lines. */}
-            <rect x={xAt(selected) - step / 2} y={0} width={step} height={H} fill="var(--color-spot)" />
-            <path d={area.over} fill={FOR} fillOpacity={0.16} />
-            <path d={area.under} fill={AGAINST} fillOpacity={0.16} />
-            {(["b", "a"] as const).map((key) => (
+            {net.map((v, i) => (
+              <rect
+                key={i}
+                x={xAt(i) - barW / 2}
+                y={Math.min(yAt(v), yAt(0))}
+                width={barW}
+                height={Math.max(Math.abs(yAt(v) - yAt(0)), 1)}
+                fill={v >= 0 ? FOR : AGAINST}
+                fillOpacity={i === selected ? 0.75 : BAR}
+              />
+            ))}
+            {([[rollAgainst, AGAINST], [rollFor, FOR]] as const).map(([values, color]) => (
               <path
-                key={key}
-                d={linePath(points.map((p) => ({ x: p.x, y: p[key] })))}
+                key={color}
+                d={line(values)}
                 fill="none"
-                stroke={key === "a" ? FOR : AGAINST}
-                strokeWidth={2.25}
-                strokeDasharray={key === "b" ? "5 5" : undefined}
+                stroke={color}
+                strokeWidth={2.5}
+                strokeDasharray={color === AGAINST ? "5 5" : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
@@ -202,43 +188,22 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
             ))}
             {/* The selected match on both lines: zero-length round caps, which
                 stay circles when the plot stretches. */}
-            {selFor !== null && selAgainst !== null && (
-              [[selAgainst, AGAINST], [selFor, FOR]] as const
-            ).map(([v, color]) => (
+            {([[selAgainst, AGAINST], [selFor, FOR]] as const).map(([v, color]) => v !== null && (
               <line key={color} x1={xAt(selected)} y1={yAt(v)} x2={xAt(selected)} y2={yAt(v)} stroke={color} strokeWidth={9} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             ))}
-            {hitColumns(H)}
-          </svg>
-        </div>
-
-        <p className="mt-4 mb-1 text-[13px] text-slate">{copy.trendBars}</p>
-        <div className="relative">
-          {/* Zero and the two ends: 80 px have no room for more. */}
-          {[bars.max, 0, -bars.max].map((t) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className="absolute -left-9 w-6 -translate-y-1/2 text-right text-[12px] text-slate tabular-nums"
-              style={{ top: pct(barY(t), BH) }}
-            >
-              {t === 0 ? dec(0, bars.decimals) : signed(t, bars.decimals)}
-            </span>
-          ))}
-          <svg viewBox={`0 0 ${W} ${BH}`} preserveAspectRatio="none" className="block h-[80px] w-full" aria-hidden="true">
-            <rect x={xAt(selected) - step / 2} y={0} width={step} height={BH} fill="var(--color-spot)" />
-            {net.map((v, i) => (
+            {matches.map((_, i) => (
               <rect
-                key={i}
-                x={xAt(i) - barW / 2}
-                y={Math.min(barY(v), BH / 2)}
-                width={barW}
-                height={Math.max(Math.abs(barY(v) - BH / 2), 0.5)}
-                fill={v >= 0 ? FOR : AGAINST}
-                fillOpacity={i === selected ? 1 : 0.6}
+                key={`hit-${i}`}
+                x={xAt(i) - step / 2}
+                y={0}
+                width={step}
+                height={H}
+                fill="transparent"
+                className="cursor-pointer"
+                onMouseEnter={() => setSelected(i)}
+                onClick={() => setSelected(i)}
               />
             ))}
-            <line x1={0} y1={BH / 2} x2={W} y2={BH / 2} stroke="var(--color-slate)" strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-            {hitColumns(BH)}
           </svg>
         </div>
       </div>
@@ -258,16 +223,17 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
       </div>
 
       {/* The readout: the selected match, in words and figures. */}
-      <div aria-live="polite" className="mt-5 grid gap-4 rounded-row bg-spot px-5 py-4 sm:grid-cols-[1.2fr_1.1fr_1.1fr]">
+      <div aria-live="polite" className="mt-4 grid gap-x-4 gap-y-3 rounded-row bg-spot px-5 py-3 sm:grid-cols-[1.4fr_1.1fr_1.1fr]">
         <div>
-          <p className="text-[13px] text-spot-text">{copy.trendMatchday(sel.matchday)}</p>
+          {/* The result goes up here so the longest club still fits on one line:
+              a second one would move the page under the cursor. */}
+          <p className="text-[13px] text-spot-text">{copy.trendMatchday(sel.matchday)} · {copy.resultWord[sel.result]}</p>
           <p className="text-[17px] font-semibold">
             {sel.opponent}{" "}
             <span className="font-normal text-spot-text">
               {sel.isHome ? matchList.homeShort : matchList.awayShort}
             </span>{" "}
-            · <span className="whitespace-nowrap">{sel.goalsFor}–{sel.goalsAgainst}</span>{" "}
-            <span className="text-[14px] font-medium text-spot-text">{copy.resultWord[sel.result]}</span>
+            · <span className="whitespace-nowrap">{sel.goalsFor}–{sel.goalsAgainst}</span>
           </p>
         </div>
         <div>
@@ -285,7 +251,6 @@ export function SeasonTrend({ matches, window, team }: { matches: TrendRow[]; wi
           )}
         </div>
       </div>
-      <p className="mt-2 text-[13px] text-slate">{copy.trendHint}</p>
     </div>
   );
 }

@@ -9,9 +9,8 @@
  * the site does not build.
  *
  * Compared with what (the author, 29 Dec 2026; md/WEB_DATA.md §6.1): the table
- * is of the same matchdays; the other figures are placed against the whole
- * season of the other clubs, at home or away when that is the choice; the
- * leaders are of the chosen matches alone.
+ * is of the same matchdays; the leaders are of the chosen matches alone; the
+ * figures are read against the clubs' whole season (`lib/season/readings.ts`).
  */
 
 import type {
@@ -19,7 +18,6 @@ import type {
   OverviewKpi,
   OverviewLeaders,
   ProfileMetric,
-  ProfileValue,
   SeasonFilterFile,
   SeasonFormula,
 } from "@/lib/data/types";
@@ -38,9 +36,10 @@ export const WHOLE_SEASON: SeasonSelection = { preset: null, days: null, venue: 
 
 /** The blocks of the page, for the season or for a selection. */
 export interface SeasonView {
-  kpis: OverviewKpi[];
+  kpis: Omit<OverviewKpi, "rank" | "peer_n">[];
   table: LeagueTableRow[];
-  profile: Record<string, ProfileValue>;
+  /** Each profile metric's figure, as printed. */
+  profile: Record<string, number | null>;
   leaders: OverviewLeaders[];
 }
 
@@ -111,8 +110,16 @@ const round = (v: number, decimals: number) => {
   return out === 0 ? 0 : out; // never -0
 };
 
+/** The club's matches of a selection: `[matchday, 1 home / 0 away, one value per column...]`. */
+export function rowsOf(file: SeasonFilterFile, selection: SeasonSelection): number[][] {
+  const list = daysOf(file, selection);
+  const days = list && new Set(list);
+  const { venue } = selection;
+  return file.matches.filter(([day, home]) => (!days || days.has(day)) && (venue === "all" || (home === 1) === (venue === "home")));
+}
+
 /** sum(num) / sum(den), or per match with no `den`. Null when there is nothing to divide by. */
-function evaluate(rows: number[][], formula: SeasonFormula, columns: string[]): number | null {
+export function evaluate(rows: number[][], formula: SeasonFormula, columns: string[]): number | null {
   const total = (part: Record<string, number>) =>
     Object.entries(part).reduce((sum, [c, w]) => {
       const i = columns.indexOf(c) + 2; // after matchday and venue
@@ -121,10 +128,6 @@ function evaluate(rows: number[][], formula: SeasonFormula, columns: string[]): 
   const den = formula.den ? total(formula.den) : rows.length;
   return den ? total(formula.num) / den : null;
 }
-
-/** 1 = best; ties share a place. `peers` are the other clubs. */
-const placeOf = (value: number, peers: number[], lowerIsBetter = false) =>
-  1 + peers.filter((x) => (lowerIsBetter ? x < value : x > value)).length;
 
 /** The standings of some matches: every club's, at home, away or both. */
 function standings(file: SeasonFilterFile, clubs: LeagueTableRow[], days: Set<number> | null, venue: Venue): LeagueTableRow[] {
@@ -177,17 +180,13 @@ export function seasonView(
   metrics: ProfileMetric[],
   teamId: number,
   selection: SeasonSelection,
-): (SeasonView & { played: number }) | null {
-  const list = daysOf(file, selection);
-  const days = list && new Set(list);
-  const { venue } = selection;
-  const rows = file.matches.filter(([day, home]) => (!days || days.has(day)) && (venue === "all" || (home === 1) === (venue === "home")));
+): SeasonView | null {
+  const rows = rowsOf(file, selection);
   const n = rows.length;
   if (n === 0) return null;
 
-  const placed = n >= file.min_matches;
-  const reference = file.reference[venue];
-  const table = standings(file, whole.table, days, venue);
+  const list = daysOf(file, selection);
+  const table = standings(file, whole.table, list && new Set(list), selection.venue);
   const me = table.find((t) => t.team_id === teamId)!;
 
   const share = (key: string, of: string) => {
@@ -196,22 +195,19 @@ export function seasonView(
     return b ? round((100 * a) / b, 1) : 0;
   };
 
-  const kpis = whole.kpis.map((kpi): OverviewKpi => {
+  const kpis = whole.kpis.map((kpi) => {
     const second = (value: number) => kpi.secondary && { key: kpi.secondary.key, value };
     if (kpi.key === "points") {
-      return { ...kpi, value: me.points, rank: placed ? me.position : null, secondary: second(round(me.points / n, 1)) };
+      return { ...kpi, value: me.points, secondary: second(round(me.points / n, 1)) };
     }
     const spec = file.kpis.find((k) => k.key === kpi.key)!;
     const formula = file.formulas[kpi.key];
     const rate = evaluate(rows, formula, file.columns) ?? 0;
-    // The card prints a count's total and ranks it per match.
+    // The card prints a count's total.
     const value = spec.scale === "pct" ? rate * 100 : formula.den ? rate : rate * n;
-    // Rounded as the peers in the file are, or a tie would not be one.
-    const comparable = spec.scale === "pct" ? round(value, spec.decimals) : round(rate, 4);
     return {
       ...kpi,
       value: round(value, spec.decimals),
-      rank: placed ? placeOf(comparable, reference[kpi.key]) : null,
       secondary:
         kpi.secondary?.key === "set_piece_goal_share"
           ? second(share("set_piece_goals_for", "goals_for"))
@@ -220,14 +216,9 @@ export function seasonView(
   });
 
   const profile = Object.fromEntries(
-    metrics.map((m): [string, ProfileValue] => {
+    metrics.map((m): [string, number | null] => {
       const raw = evaluate(rows, file.formulas[m.key], file.columns);
-      if (raw === null) return [m.key, { v: null, p: null, rank: null }];
-      const v = round(m.scale === "pct" ? raw * 100 : raw, m.decimals);
-      if (!placed) return [m.key, { v, p: null, rank: null }];
-      const peers = reference[m.key];
-      const atOrBelow = 1 + peers.filter((x) => (m.invert ? x >= v : x <= v)).length;
-      return [m.key, { v, p: Math.round((100 * atOrBelow) / (peers.length + 1)), rank: placeOf(v, peers, m.invert) }];
+      return [m.key, raw === null ? null : round(m.scale === "pct" ? raw * 100 : raw, m.decimals)];
     }),
   );
 
@@ -260,7 +251,7 @@ export function seasonView(
       .map(({ minutes: _minutes, raw, ...row }) => ({ ...row, value: round(raw, m.per_90 ? 2 : 0) })),
   }));
 
-  return { kpis, table, profile, leaders, played: n };
+  return { kpis, table, profile, leaders };
 }
 
 /** Over every match, the sums above must be the published season. Throws when not. */
@@ -273,7 +264,7 @@ export function assertWhole(file: SeasonFilterFile, whole: SeasonView, metrics: 
     throw new Error(`filter.json (${file.season}) no reproduce la temporada: ${what} es ${a} y se publica ${b}.`);
   };
   ours.kpis.forEach((k, i) => check(k.key, k.value, whole.kpis[i].value, Number.isInteger(k.value) ? 0 : 0.1));
-  metrics.forEach((m) => check(m.key, ours.profile[m.key].v, whole.profile[m.key]?.v ?? null, 10 ** -m.decimals));
+  metrics.forEach((m) => check(m.key, ours.profile[m.key], whole.profile[m.key] ?? null, 10 ** -m.decimals));
   for (const row of ours.table) {
     const published = whole.table.find((t) => t.team_id === row.team_id)!;
     for (const key of ["position", "played", "points", "goals_for", "goals_against"] as const) check(`${row.name}, ${key}`, row[key], published[key], 0);

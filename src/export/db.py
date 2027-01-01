@@ -164,19 +164,61 @@ TABLE_COLUMNS = [
 ]
 
 
+# Team columns the site counts its own way, in Temporada and in the lab alike (the
+# author, 1 Jan 2027; WEB_DATA §5.2). gold keeps its columns as they are:
+#
+#   progressive passes   without the goalkeeper's, 17-18% of Espanyol's: mostly
+#                        long balls, a third of them completed
+#   xG and goals at set pieces, xG in open play   by the tipo de jugada of the
+#                        play (gold.plays), not by Opta's mark on the shot. Open
+#                        play is every other type, counter-attacks included
+_KEEPER_SPLIT = ("progressive_passes", "progressive_passes_completed")
+SITE_COLUMNS = {
+    **{c: f"tms.{c} - COALESCE(gk.{c}, 0)" for c in _KEEPER_SPLIT},
+    "xg_set_piece": "COALESCE(pl.xg_set_piece, 0)",
+    "xg_open_play": "COALESCE(pl.xg_open_play, 0)",
+    "set_piece_goals_for": "COALESCE(pl.set_piece_goals_for, 0)",
+}
+_SET_PIECES = "play_type IN ('corner', 'free_kick', 'direct_free_kick', 'throw_in')"
+SITE_MATCHES = f"""gold.team_match_stats tms
+            LEFT JOIN (SELECT match_id, team_id, {", ".join(f"sum({c})::int AS {c}" for c in _KEEPER_SPLIT)}
+                       FROM gold.player_match_stats WHERE position_group = 'GK'
+                       GROUP BY 1, 2) gk USING (match_id, team_id)
+            LEFT JOIN (SELECT match_id, team_id,
+                              sum(xg) FILTER (WHERE {_SET_PIECES}) AS xg_set_piece,
+                              sum(goal_count) FILTER (WHERE {_SET_PIECES})::int AS set_piece_goals_for,
+                              sum(xg) FILTER (WHERE NOT {_SET_PIECES}
+                                              AND play_type <> 'penalty') AS xg_open_play
+                       FROM gold.plays GROUP BY 1, 2) pl USING (match_id, team_id)"""
+
+
+def _with_site_columns(conn, cs_id: int, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`rows` (one per club, with `team_id`) with the season totals of the
+    SITE_COLUMNS they hold in place of gold's."""
+    cols = ", ".join(f"sum({sql}) AS {c}" for c, sql in SITE_COLUMNS.items())
+    ours = {row["team_id"]: row for row in _rows(
+        conn,
+        f"""SELECT team_id, {cols} FROM {SITE_MATCHES}
+            WHERE tms.competition_season_id = %(cs_id)s GROUP BY team_id""",
+        {"cs_id": cs_id},
+    )}
+    return [{k: ours[row["team_id"]][k] if k in SITE_COLUMNS else v for k, v in row.items()}
+            for row in rows]
+
+
 def fetch_league_table(conn, cs_id: int) -> list[dict[str, Any]]:
     """One row per club: standings columns plus the 24 profile metrics (§5.1)."""
     metric_cols = [m.key for m in PROFILE_METRICS]
     assert_columns_exist(conn, "gold.team_season_stats", TABLE_COLUMNS + metric_cols)
     cols = ", ".join(TABLE_COLUMNS + metric_cols)
-    return _rows(
+    return _with_site_columns(conn, cs_id, _rows(
         conn,
         f"""SELECT {cols}
             FROM gold.team_season_stats
             WHERE competition_season_id = %(cs_id)s
             ORDER BY league_position""",
         {"cs_id": cs_id},
-    )
+    ))
 
 
 # ---------------------------------------------------------------------------
@@ -207,19 +249,20 @@ def fetch_team_season(conn, cs_id: int, team_id: int) -> dict[str, Any]:
             f"gold.team_season_stats has no row for team {team_id} "
             f"in competition_season {cs_id}"
         )
-    return row
+    return _with_site_columns(conn, cs_id, [{"team_id": team_id, **row}])[0]
 
 
 def fetch_kpi_column(conn, cs_id: int, column: str) -> list[dict[str, Any]]:
-    """Every club's value of one KPI, for the rank chips (§6)."""
+    """Every club's value of one KPI, for the ranks (§6)."""
     assert_columns_exist(conn, "gold.team_season_stats", [column])
-    return _rows(
+    rows = _with_site_columns(conn, cs_id, _rows(
         conn,
-        f"""SELECT team_id, {column} AS value
+        f"""SELECT team_id, {column}
             FROM gold.team_season_stats
             WHERE competition_season_id = %(cs_id)s""",
         {"cs_id": cs_id},
-    )
+    ))
+    return [{"team_id": row["team_id"], "value": row[column]} for row in rows]
 
 
 TEAM_MATCHES_SQL = """
@@ -298,6 +341,7 @@ _SEASON_MATCH_DERIVED = {
     "line_x": "defensive_line_height::float8 * defensive_actions",
     "line_actions": "CASE WHEN defensive_line_height IS NOT NULL "
                     "THEN defensive_actions ELSE 0 END",
+    **SITE_COLUMNS,
 }
 
 
@@ -312,8 +356,8 @@ def fetch_season_matches(conn, cs_id: int, columns: list[str]) -> list[dict[str,
         f"""SELECT match_id, matchday, team_id, opponent_team_id, is_home, points,
                    goals_for, goals_against, xg_for, xg_against,
                    {cols}
-            FROM gold.team_match_stats
-            WHERE competition_season_id = %(cs_id)s
+            FROM {SITE_MATCHES}
+            WHERE tms.competition_season_id = %(cs_id)s
             ORDER BY matchday, match_id, is_home DESC""",
         {"cs_id": cs_id},
     )
@@ -1772,12 +1816,15 @@ SELECT e.event_id, e.match_id, e.team_id, e.player_id, e.period,
        gold.zone_id(e.x, e.y)                              AS zone_id,
        gold.action_length(e.x, e.y, e.end_x, e.end_y)      AS length,
        gold.is_progressive(e.x, e.y, e.end_x, e.end_y)     AS progressive,
+       COALESCE(pms.position_group = 'GK', FALSE)          AS keeper,
        COALESCE({_has(2)}, FALSE)   AS is_cross,
        gold.is_own_goal(e.raw_data) AS own_goal,
        COALESCE({_has(124)}, FALSE) AS goal_kick,
        COALESCE({_has(6)} OR {_has(107)} OR {_has(124)} OR {_has(5)} OR {_has(279)}, FALSE) AS restart
 FROM silver.events e
 JOIN silver.matches m USING (match_id)
+LEFT JOIN gold.player_match_stats pms
+       ON pms.match_id = e.match_id AND pms.player_id = e.player_id AND pms.team_id = e.team_id
 WHERE m.competition_season_id = %(cs_id)s
   AND m.status = 'completed'
   AND e.team_id IS NOT NULL

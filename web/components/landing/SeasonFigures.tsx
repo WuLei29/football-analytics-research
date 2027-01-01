@@ -3,7 +3,7 @@
  *
  * Renders: a raised white card: the season's name, position, points and xG
  * difference as light figures, the match-by-match xG stroke across the whole
- * card, and the record in one line.
+ * card, which names each match under the cursor, and the record in one line.
  * Props: `overview`.
  * Data:  `overview.json` -> `record`, `kpis`, `matches` (md/WEB_DATA.md §6).
  *
@@ -16,12 +16,14 @@ import type { Overview } from "@/lib/data/types";
 import { orEmpty, signed } from "@/lib/format";
 import { landing } from "@/lib/labels";
 
-import { XgStroke } from "./XgStroke";
+import { XgStrokeReader } from "./XgStrokeReader";
 
 export function SeasonFigures({ overview }: { overview: Overview }) {
   const { record, season } = overview;
   const xg = overview.kpis.find((k) => k.key === "xg_difference") ?? null;
-  const xgSeries = overview.matches.map((m) => m.xg_for - m.xg_against);
+  // Only what the cursor prints: the whole rows would travel with the page.
+  const matches = overview.matches.map(({ matchday, opponent_short_name, is_home, goals_for, goals_against, result, xg_for, xg_against }) =>
+    ({ matchday, opponent_short_name, is_home, goals_for, goals_against, result, xg_for, xg_against }));
 
   const figures = [
     { value: orEmpty(record.league_position, (v) => `${v}º`), label: landing.figurePosition },
@@ -47,7 +49,7 @@ export function SeasonFigures({ overview }: { overview: Overview }) {
           ))}
         </dl>
         <figure className="mt-6 sm:max-lg:mt-0">
-          <XgStroke size="wide" className="w-full" values={xgSeries} title={landing.trendTitle(xgSeries.length)} />
+          <XgStrokeReader matches={matches} title={landing.trendTitle(matches.length)} />
           <figcaption className="mt-2 text-[14px] text-slate">{landing.trendCaption}</figcaption>
         </figure>
       </div>

@@ -255,7 +255,8 @@ class ProfileMetric:
     decimals: int = 1
     invert: bool = False    # percentile and rank reversed (lower is better)
     # A trait of style: it has a place in the league (1 = highest value) and no
-    # verdict, so the page draws it in a neutral colour.
+    # verdict, so the page draws it in a neutral colour. The lab's `better: null`
+    # (web/lib/lab/metrics.ts): a metric both pages print is a trait in both.
     neutral: bool = False
 
 
@@ -271,7 +272,7 @@ PROFILE_METRICS: list[ProfileMetric] = [
     ProfileMetric("tackle_success_rate",          "defensive",   "rate", scale="pct"),
     ProfileMetric("fouls_committed",              "defensive",   "count", invert=True),
     # -- Possession ---------------------------------------------------------
-    ProfileMetric("possession_pct",               "possession",  "rate", scale="pct"),
+    ProfileMetric("possession_pct",               "possession",  "rate", scale="pct", neutral=True),
     # Where a club passes is its style, not a merit (the author, 29 Dec 2026).
     ProfileMetric("pass_share_def_third",         "possession",  "rate", scale="pct", neutral=True),
     ProfileMetric("pass_share_mid_third",         "possession",  "rate", scale="pct", neutral=True),
@@ -279,9 +280,11 @@ PROFILE_METRICS: list[ProfileMetric] = [
     ProfileMetric("touches_in_box",               "possession",  "count"),
     ProfileMetric("field_tilt",                   "possession",  "rate", scale="pct"),
     # -- Progression --------------------------------------------------------
-    ProfileMetric("progressive_passes",           "progression", "count"),
+    # Attempts without the goalkeeper's (db.SITE_COLUMNS): playing long adds to
+    # them too, so a trait. The completed ones go with a better xG difference.
+    ProfileMetric("progressive_passes",           "progression", "count", neutral=True),
     ProfileMetric("progressive_passes_completed", "progression", "count"),
-    ProfileMetric("crosses",                      "progression", "count"),
+    ProfileMetric("crosses",                      "progression", "count", neutral=True),
     ProfileMetric("progressive_carries",          "progression", "count"),
     ProfileMetric("take_ons",                     "progression", "count"),
     ProfileMetric("take_on_success_rate",         "progression", "rate", scale="pct"),
@@ -351,7 +354,8 @@ class LeaderMetric:
 LEADER_METRICS: list[LeaderMetric] = [
     LeaderMetric("goals"),
     LeaderMetric("vaep_no_shots_per_90", gated=True, exclude_gk=True),
-    LeaderMetric("progressive_passes"),
+    # A goalkeeper headed this box in both seasons, on long balls (1 Jan 2027).
+    LeaderMetric("progressive_passes", exclude_gk=True),
     LeaderMetric("carries_into_final_third"),
 ]
 LEADER_ROWS = 6

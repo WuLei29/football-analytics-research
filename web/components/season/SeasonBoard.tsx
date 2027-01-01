@@ -6,10 +6,11 @@
  *
  * Renders: the filter (`SeasonFilter`) and a line saying what is being compared
  * with what; the five figures; the league table beside the spot panel (form
- * strip and trend chart); the team profile; the player leaders.
+ * strip and trend chart); the team profile; the best and worst; the player leaders.
  * Props: the published club and season; `whole`, the blocks for the season so
  *        far; `file`, the matches the filter sums; `matches`, the season's,
- *        for the form strip and the trend.
+ *        for the form strip and the trend; `lab`, the lab's sums of the club's
+ *        matches, for the labels and the two cards (null before the first match).
  * Data:  `overview.json`, `league/{season}/table.json` and `filter.json`
  *        (md/WEB_DATA.md §5, §6, §6.1), joined by the page.
  *
@@ -19,7 +20,7 @@
  * sums do not give the published season.
  *
  * The author's rules (29 Dec 2026): the table is of the chosen matchdays, the
- * figures and the profile are placed against the other clubs' whole season,
+ * figures and the profile are read against the clubs' whole season,
  * and the leaders are of the choice alone. There is no switch for the
  * reference here; that belongs to the lab. A table of some matchdays qualifies
  * nobody, so its Europe and relegation marks go.
@@ -36,13 +37,16 @@ import { KpiStrip } from "@/components/season/KpiStrip";
 import { LeagueTable } from "@/components/season/LeagueTable";
 import { PlayerLeaders } from "@/components/season/PlayerLeaders";
 import { SeasonFilter } from "@/components/season/SeasonFilter";
+import { SeasonStandouts } from "@/components/season/SeasonStandouts";
 import { SeasonTrend } from "@/components/season/SeasonTrend";
 import { TeamProfile } from "@/components/season/TeamProfile";
 import { Arrow } from "@/components/shell/Arrow";
+import { ZoneKey } from "@/components/viz/ZoneMarks";
 import { daysOf, fromQuery, isWhole, runs, seasonView, toQuery, WHOLE_SEASON, type SeasonSelection, type SeasonView } from "@/lib/data/seasonFilter";
 import { num } from "@/lib/format";
 import { season as copy, matchList } from "@/lib/labels";
 import { routes } from "@/lib/routes";
+import { seasonReadings, type SeasonLab } from "@/lib/season/readings";
 import type { OverviewMatch, ProfileMetric, SeasonFilterFile } from "@/lib/data/types";
 
 const FORM_CELLS = 10;
@@ -54,6 +58,7 @@ export function SeasonBoard({
   complete,
   whole,
   file,
+  lab,
   matches,
   metrics,
   window: rollingWindow,
@@ -66,6 +71,7 @@ export function SeasonBoard({
   complete: boolean;
   whole: SeasonView;
   file: SeasonFilterFile;
+  lab: SeasonLab | null;
   matches: OverviewMatch[];
   metrics: ProfileMetric[];
   window: number;
@@ -96,6 +102,7 @@ export function SeasonBoard({
     [file, whole, metrics, team.team_id, selection],
   );
   const view = isSeason ? whole : filtered;
+  const readings = useMemo(() => lab && seasonReadings(file, lab, metrics, selection), [file, lab, metrics, selection]);
   const { venue } = selection;
   const days = daysOf(file, selection);
   const shown = matches.filter((m) => (!days || days.includes(m.matchday)) && (venue === "all" || m.is_home === (venue === "home")));
@@ -148,12 +155,13 @@ export function SeasonBoard({
             <h2 id="cifras" className="sr-only">
               {copy.figuresHeading}
             </h2>
-            <KpiStrip kpis={view.kpis} />
+            <KpiStrip kpis={view.kpis} readings={readings} />
+            {readings && <div className="mt-4"><ZoneKey open={false} /></div>}
           </section>
 
           {/* --- Table beside the spot panel ---------------------------------- */}
           <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
-            <section aria-labelledby="tabla" className="rounded-panel bg-panel p-6 sm:p-8">
+            <section aria-labelledby="tabla" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
               <h2 id="tabla" className="text-[22px] font-semibold tracking-[-0.02em]">
                 {copy.tableHeading}
               </h2>
@@ -164,7 +172,8 @@ export function SeasonBoard({
                     ? copy.tableCaption(competition)
                     : copy.tableCaptionRunning(competition)}
               </p>
-              <div className="mt-5">
+              {/* The rows share whatever height the other column asks for. */}
+              <div className="mt-5 flex-1">
                 <LeagueTable rows={view.table} highlight={team.team_id} season={season} zones={isSeason} />
               </div>
               {isSeason && <p className="mt-4 text-[13px] text-slate">{copy.zoneLegend}</p>}
@@ -198,9 +207,10 @@ export function SeasonBoard({
                 {shown.length > 0 && <p className="mt-3 text-[13px] text-slate">{copy.formLegend}</p>}
               </div>
 
-              <div className="flex-1 rounded-row bg-white p-4 sm:p-5">
+              {/* Takes what is left of the league table's height. */}
+              <div className="flex flex-1 flex-col rounded-row bg-white p-4 sm:p-5">
                 <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{copy.rollingHeading}</h3>
-                <div className="mt-3">
+                <div className="mt-3 flex flex-1 flex-col">
                   {/* Keyed by the choice: a new one starts on its own latest match. */}
                   <SeasonTrend
                     key={shown.map((m) => m.matchday).join()}
@@ -228,11 +238,21 @@ export function SeasonBoard({
               {copy.profileHeading}
               {name && <ChoiceTag name={name} />}
             </h2>
-            <p className="mt-1 max-w-[80ch] text-[15px] text-slate">
-              {isSeason ? copy.profileCaption : copy.profileCaptionFilter(venue)}
-            </p>
+            <p className="mt-1 max-w-[80ch] text-[15px] text-slate">{copy.profileCaption(readings !== null)}</p>
             <div className="mt-5">
-              <TeamProfile metrics={metrics} values={view.profile} peers={view.table.length} />
+              <TeamProfile metrics={metrics} values={view.profile} readings={readings} />
+            </div>
+          </section>
+
+          {/* --- Best and worst ------------------------------------------------ */}
+          <section aria-labelledby="mejor-peor" className="mt-10 lg:mt-14">
+            <h2 id="mejor-peor" className="text-[22px] font-semibold tracking-[-0.02em]">
+              {copy.standouts.heading}
+              {name && <ChoiceTag name={name} />}
+            </h2>
+            {readings && <p className="mt-1 max-w-[80ch] text-[15px] text-slate">{copy.standouts.caption(readings.of, venue)}</p>}
+            <div className="mt-5">
+              <SeasonStandouts readings={readings} min={file.min_matches} />
             </div>
           </section>
 

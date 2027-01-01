@@ -116,7 +116,7 @@ match rows. Ratios are STORED GENERATED columns over the summed inputs.
 | Metric | Definition |
 |---|---|
 | `passes`, `passes_completed` | `Pass`; completed = `outcome='success'` |
-| **progressive** (pass and carry) | `gold.is_progressive`: end point at least **25% closer** to goal centre (105, 34) than the start. **Same rule for passes and carries.** Picked over "≥10 m upfield", which rewards sideways balls near the touchline. `progressive_passes` counts attempts, `_completed` the successful ones. |
+| **progressive** (pass and carry) | `gold.is_progressive`: end point at least **25% closer** to goal centre (105, 34) than the start. **Same rule for passes and carries.** Picked over "≥10 m upfield", which rewards sideways balls near the touchline. `progressive_passes` counts attempts, `_completed` the successful ones. **A team's figure on the site (Temporada, lab) leaves out the goalkeeper's**; gold does not (WEB_DATA §5.2). |
 | `passes_into_final_third` | `x < 70 → end_x ≥ 70` |
 | `passes_forward` / `_backward` | `end_x − x > 2` / `< −2` |
 | `switches` | `|end_y − y| ≥ 30` |

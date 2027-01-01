@@ -1,54 +1,40 @@
 /**
- * TeamProfile — the four panels of screen 01's profile: Defensa, Posesión,
- * Progresión, Finalización, six metrics each. Pizarra world.
+ * TeamProfile — the 24 metrics of screen 01's profile, in four panels: Defensa,
+ * Posesión, Progresión, Finalización.
  *
- * Renders: four panels (one column on a phone, two at sm, four at xl). Each
- * is an 18px title and six rows: the metric (its definition opens on hover,
- * tap or focus) and its value on the first line, then a round-capped track
- * and the club's place in the league ("6.º") on the second.
- * Props: `metrics` (the 24 descriptors, in the design order) and `values` (one
- * club's `{v, p, rank}` per key).
- * Data:  `league/{season}/table.json` -> `profile` (md/WEB_DATA.md §5.1),
- *        computed by the export from `gold.team_season_stats`.
+ * Renders: four panels (one column on a phone, two from sm, four from xl). Each
+ * is an 18px title and six rows: the metric (its definition opens on hover, tap or
+ * focus), then its value with the label at the right, over the bar.
+ * Props: `metrics` (the 24 descriptors, in the design order), `values` (each
+ *        one's figure as printed) and `readings`, how far each is from the
+ *        league's mean, or null with too few matches: then only the figures.
+ * Data:  `league/{season}/table.json` -> `profile` (md/WEB_DATA.md §5.1), or its
+ *        sums over the chosen matches; `lib/season/readings.ts`.
  *
- * Three rules the data carries and this component only renders:
+ * Two rules the data carries and this component only renders:
  *
  *   - **The values are per match** (`kind: "count"` was divided by matches
  *     played), so a club with 3 matches compares with one that has 38 on the
- *     same footing (WEB_PLAN.md §9.5). The caption above the cards says so.
+ *     same footing (WEB_PLAN.md §9.5). The caption above says so.
  *   - **The shares are already scaled**: `possession_pct` is 41.7 (§5.1).
  *     `scale: "pct"` is what tells this component to print a % sign.
- *   - **1.º is always the best**, including on fouls, where the export
- *     inverted the order. There is no `invert` branch here. `neutral` metrics
- *     (the defensive line) have a place and no verdict: 1.º is the highest.
  *
- * A null percentile is a real state, not a bug: the export drops it when the
- * 20 clubs show no variance on a metric, because a full green bar on a column
- * where everyone scores the same is a lie (§5.1).
+ * Revised 1 Jan 2027 (WEB_REVIEW_VF V9): the lab's label and bar instead of the
+ * club's place, which made neighbours look far apart. A full bar is always the
+ * better end; on a style trait (blue), the higher one.
  *
- * Changed from the handoff (24 Oct 2026, DESIGN.md "Chart colour mapping"):
- * the tiers keep the handoff's green / amber / red (top ≥ 70, bottom < 45;
- * the author found them clearer than blue / slate / red, 24 Oct 2026), on a
- * chalk track drawn as a marker stroke;
- * no ink rule under the title and no "VS LA LIGA" caption, which the section
- * line already says. The thresholds are unchanged.
- *
- * Revised 29 Dec 2026 (the author): the place in the league instead of the
- * percentile, in the colours of the KPI chips (`rankTier`: 6 / 8 / 6 clubs),
- * and a definition on every metric. The bar is still the percentile.
- *
- * `PercentileCard` and `PercentileRow` below are the same drawing for screen
- * 03 (`components/player/PlayerPercentiles.tsx`), moved to Pizarra with it
- * on 24 Oct 2026 (README-PLAYER §4: "same construction as the Team profile").
+ * `PercentileCard` and `PercentileRow` below are screen 03's
+ * (`components/player/PlayerPercentiles.tsx`): players keep their percentile.
  */
 
 import type { ReactNode } from "react";
 
 import { DefinedTerm } from "@/components/viz/DefinedTerm";
+import { ZoneBar, ZonePill } from "@/components/viz/ZoneMarks";
 import { dec } from "@/lib/format";
 import { label, metricDefs, metricLabels, metricUnits, profileCardLabels, season as copy } from "@/lib/labels";
-import { rankTier } from "@/lib/rank";
-import type { ProfileCard, ProfileMetric, ProfileValue } from "@/lib/data/types";
+import type { ProfileCard, ProfileMetric } from "@/lib/data/types";
+import type { SeasonReadings } from "@/lib/season/readings";
 
 /** Pizarra tiers: the handoff's thresholds and its green / amber / red. */
 function tierColor(p: number): string {
@@ -62,61 +48,50 @@ function tierText(p: number): string {
   return p >= 45 && p < 70 ? "var(--color-fair)" : tierColor(p);
 }
 
-const TIER_FILL = { good: "var(--color-good)", fair: "var(--color-fair-fill)", bad: "var(--color-bad)" };
-const TIER_TEXT = { ...TIER_FILL, fair: "var(--color-fair)" };
-
 const CARDS: ProfileCard[] = ["defensive", "possession", "progression", "finishing"];
 
 export function TeamProfile({
   metrics,
   values,
-  peers = 20,
+  readings,
 }: {
   metrics: ProfileMetric[];
-  values: Record<string, ProfileValue>;
-  /** Clubs in the league, for the colour of a place. */
-  peers?: number;
+  values: Record<string, number | null>;
+  readings: SeasonReadings | null;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {CARDS.map((card) => (
         <article key={card} className="rounded-panel bg-panel p-6">
           <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{profileCardLabels[card]}</h3>
-          <dl className="mt-5 flex flex-col gap-4">
+          <dl className="mt-5 flex flex-col gap-5">
             {metrics
               .filter((m) => m.card === card)
               .map((metric) => {
-                const { v, p, rank } = values[metric.key] ?? { v: null, p: null, rank: null };
-                const tier = rank === null || metric.neutral ? null : rankTier(rank, peers);
+                const v = values[metric.key] ?? null;
+                const r = readings?.byKey[metric.key] ?? null;
                 const unit = metric.scale === "pct" ? "%" : metricUnits[metric.key];
                 return (
                   <div key={metric.key}>
-                    <div className="flex items-baseline justify-between gap-3 text-[14px]">
-                      <dt className="text-slate">
-                        <DefinedTerm label={label(metricLabels, metric.key)}>
-                          <span>{label(metricDefs, metric.key)}</span>
-                          {(metric.neutral || metric.invert) && (
-                            <span className="text-[12px] font-medium text-ink">
-                              {metric.neutral ? copy.profileNeutral : copy.profileInvert}
-                            </span>
-                          )}
-                        </DefinedTerm>
-                      </dt>
-                      <dd className="shrink-0 font-medium text-ink tabular-nums">
+                    <dt className="text-[14px] text-slate">
+                      <DefinedTerm label={label(metricLabels, metric.key)}>
+                        <span>{label(metricDefs, metric.key)}</span>
+                        {(metric.neutral || metric.invert) && (
+                          <span className="text-[12px] font-medium text-ink">
+                            {metric.neutral ? copy.profileNeutral : copy.lessIsBetter}
+                          </span>
+                        )}
+                      </DefinedTerm>
+                    </dt>
+                    <dd className="mt-1 flex items-center justify-between gap-3">
+                      <span className="text-[17px] font-medium tabular-nums">
                         {v === null
                           ? copy.percentileEmpty
                           : `${dec(v, metric.decimals as 0 | 1 | 2 | 3)}${unit ? ` ${unit}` : ""}`}
-                      </dd>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-3">
-                      <Track percentile={p} color={tier ? TIER_FILL[tier] : "var(--color-slate)"} />
-                      <dd
-                        className="w-[4ch] text-right text-[13px] font-medium tabular-nums"
-                        style={{ color: tier ? TIER_TEXT[tier] : "var(--color-slate)" }}
-                      >
-                        {rank === null ? copy.percentileEmpty : copy.place(rank)}
-                      </dd>
-                    </div>
+                      </span>
+                      {readings && v !== null && <ZonePill r={r} />}
+                    </dd>
+                    {readings && <dd className="mt-2"><ZoneBar r={r} /></dd>}
                   </div>
                 );
               })}

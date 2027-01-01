@@ -10,10 +10,12 @@
  *      changes, all in `SeasonBoard`: the five figures as raised cards;
  *   4. the league table beside the light-blue spot panel, "partido a
  *      partido": the form strip and the trend chart, each on a white card;
- *   5. the team profile (24 rows with the club's place) and the player leaders;
+ *   5. the team profile (24 rows), the six best and the six worst metrics, and
+ *      the player leaders;
  *   6. the numbered exits and the footer.
  * Data:  `manifest.json`, `overview.json`, `filter.json`,
- *        `league/{season}/table.json` and `squad.json` (md/WEB_DATA.md §2.1).
+ *        `league/{season}/table.json` and `lab-matches.json` (the club's rows and
+ *        the league's means, cut out here) and `squad.json` (md/WEB_DATA.md §2.1).
  *        All read at build time and shipped with the page. The heading is
  *        always the whole season's.
  *
@@ -35,6 +37,7 @@ import { BoardFooter } from "@/components/shell/BoardFooter";
 import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import {
+  getLabMatches,
   getLeagueTable,
   getManifest,
   getOverview,
@@ -48,6 +51,7 @@ import { dataThrough } from "@/lib/data/status";
 import { longDate } from "@/lib/format";
 import { season as copy, landing, site } from "@/lib/labels";
 import { siteLevels } from "@/lib/levels";
+import { assertSameAsLab, seasonLab } from "@/lib/season/readings";
 
 /**
  * Every published (club, season) pair becomes one static page. The manifest is
@@ -93,8 +97,18 @@ export default async function SeasonPage({ params }: PageProps) {
 
   // The filter sums matches in the page: over all of them it must give what is
   // published, or the build stops here.
-  const whole = { kpis: overview.kpis, table: table.table, profile: profileValues, leaders: overview.leaders };
+  const whole = {
+    kpis: overview.kpis,
+    table: table.table,
+    profile: Object.fromEntries(Object.entries(profileValues).map(([key, { v }]) => [key, v])),
+    leaders: overview.leaders,
+  };
   assertWhole(filter, whole, table.profile.metrics, team.team_id);
+
+  // The labels and the two cards read the lab's sums of the club's matches.
+  const abbr = table.table.find((row) => row.team_id === team.team_id)!.abbr;
+  const lab = overview.matches.length > 0 ? seasonLab(await getLabMatches(season), abbr) : null;
+  if (lab) assertSameAsLab(filter, lab, table.profile.metrics);
 
   const { record } = overview;
   const played = overview.season.matches_played;
@@ -155,6 +169,7 @@ export default async function SeasonPage({ params }: PageProps) {
             complete={table.league_complete}
             whole={whole}
             file={filter}
+            lab={lab}
             matches={overview.matches}
             metrics={table.profile.metrics}
             window={overview.rolling.window}

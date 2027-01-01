@@ -120,7 +120,8 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `player/EventMap` | Screen 03's modes in one SVG (passes, progressive, carries, touches, receptions, shots, defensive, key passes), heat / events switch, groups / every-pass switch for passes and progressive (12 Nov 2026), every mark, heat zone and group a button | 03 |
 | `landing/ChainPitch` | Latest match's shots on a panel; a shot draws its possession | landing |
 | `landing/LabTeaser` | Two lab samples on La Liga's range, six metrics, with preset pills; data from `lib/lab/teaser.ts` | landing (the spot) |
-| `lab/Zones` | `ZoneBar` + `ZoneText`, always a pill (distance to the league's mean), `ClubStrip` (the 20 clubs, behind "Ver detalle"), `ZoneKey`; from a `Reading` of `lib/lab/zones.ts` | laboratorio (equipo, comparar) |
+| `viz/ZoneMarks` | `ZonePill`, `ZoneBar`, `ZoneKey` (distance to the league's mean); from a `ZoneReading` of `lib/lab/zones.ts` | temporada, laboratorio |
+| `lab/Zones` | `ZoneText`, the pill inside the lab; `ClubStrip` (the 20 clubs, behind "Ver detalle") | laboratorio (equipo, comparar) |
 | `lab/StretchTable` | La Liga over a sample's own matchdays and venue (Pts, xP, DG, xGD); not `season/LeagueTable`, which is the season's | laboratorio (block 0.2) |
 | `lab/StatTable` | any table of the lab: a table from md, labelled blocks on a phone (never `overflow-x-auto`); one line per sample | laboratorio (4.2, 4.4, 4.8, 5.2, 5.10, 5.11) |
 | `lab/PlayTypeIcon` | a 20px drawing per tipo de jugada, always beside its name | laboratorio (1.13, 2.5) |
@@ -131,9 +132,9 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |
 | `match/SideSwitch`, `match/XtSurface` | Espanyol / rival pills and `RivalInk` over a one-team chart; the xT surface with them | 02 |
 | `matches/MatchShots` | Static shot pitch (one labelled image) | match list |
-| `landing/Thumbs`, `landing/XgStroke` | Small real drawings for index rows | landing, match list |
+| `landing/Thumbs`, `landing/XgStroke` | Small real drawings for index rows; `XgStrokeReader` adds a cursor to the wide one | landing, match list |
 
-Non-pitch blocks: `season/TeamProfile` (percentile cards; its `PercentileCard`
+Non-pitch blocks: `season/SeasonStandouts` (the six best and six worst), `season/TeamProfile` (the 24 metrics with zone labels; its `PercentileCard`
 / `PercentileRow` also build screen 03's `PlayerPercentiles`), `KpiStrip`,
 `PlayerLeaders`, `FormStrip`, `LeagueTable`, `SeasonBoard` (screen 01 for
 any choice of matches; the controls are `SeasonFilter`, the sums `lib/data/seasonFilter.ts`), `SeasonTrend` (interactive trend
@@ -397,10 +398,9 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 **Radar**: v1 only (PyPizza). v2 replaces it with percentile cards. Don't
 reintroduce it unless asked.
 
-**Season trend** (`SeasonTrend`): xG for and against as two lines, the area
-between them in the colour of whoever creates more (`betweenAreaPaths`). Green
-for, red dashed against, never blue beside red. Under them, one bar per match
-(the difference), from matchday 1. It
+**Season trend** (`SeasonTrend`): xG for and against as two lines over one bar
+per match (the difference), one plot and one zero line. Green
+for, red dashed against, never blue beside red. It
 takes the mean itself, from the chosen matches only; under 10
 matches it draws the matches. **Momentum**
 (`Momentum`), **Split stat bars** (`MatchTotals`), **KPI figures**

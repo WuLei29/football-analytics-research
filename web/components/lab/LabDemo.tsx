@@ -53,7 +53,8 @@ import {
 import type { TeamLab, TeamVaep } from "@/lib/data/types";
 import { hasOwnMatchdays, type Against, type Reference } from "@/lib/lab/reference";
 import { valueSample } from "@/lib/lab/vaep";
-import { type Reading } from "@/lib/lab/zones";
+import { bySide, candidates } from "@/lib/lab/standouts";
+import type { Reading, ZoneReading } from "@/lib/lab/zones";
 import { DOCKED_NAV_HEIGHT, routes } from "@/lib/routes";
 
 import {
@@ -68,7 +69,9 @@ import { StatTable } from "./StatTable";
 import { StretchTable } from "./StretchTable";
 import { useLabFiles } from "./useLabFiles";
 import { useReference } from "./useReference";
-import { ZoneKey, ZoneText } from "./Zones";
+import { ZoneKey, ZonePill } from "@/components/viz/ZoneMarks";
+
+import { ZoneText } from "./Zones";
 
 const SMALL_SAMPLE = 5;
 
@@ -376,52 +379,21 @@ const v = (key: string, t: Totals) => METRIC[key].get(t);
  * better the words say which side of the mean it is on: "Zona baja" beside
  * goals conceded does not say whether the team concedes a lot or a little.
  */
-function Told({ m, t, r, unit = "", words = true }: { m: LabMetric; t: Totals; r: Reading | null; unit?: string; words?: boolean }) {
+function Told({ m, t, r, unit = "", words = true }: { m: LabMetric; t: Totals; r: ZoneReading | null; unit?: string; words?: boolean }) {
   return (
     <>
       <strong className="font-semibold">{fmt(m.unit, m.get(t))}</strong>{unit}
       {r && !r.noisy && words && m.better === "down" && r.band !== 0 && (r.value > r.mean ? ", más que la media" : ", menos que la media")}
-      {r && !r.noisy && <>{" "}<ZoneText r={r} className="relative -top-px" /></>}
+      {r && !r.noisy && <>{" "}<ZonePill r={r} className="relative -top-px" /></>}
     </>
   );
 }
 
-/**
- * What a sample does best and worst: the metrics furthest from the mean, on
- * each side, of a chapter or of all of them. Only with a verdict, only outside
- * "Media tabla", and one per `TOPIC`, or three ways of counting the same shots
- * would fill the line. Over all the chapters, without the shots by tipo de
- * jugada nor the xG of each phase: too small a thing to sum up a team.
- */
+/** What a sample does best and worst, only outside "Media tabla" (lib/lab/standouts.ts). */
 function standouts(t: Totals, ref: Reference, chapter: Chapter | null, most: number) {
-  const read = METRICS
-    .filter((m) => m.better !== null && !m.part && !isNoisy(m) && (chapter ? m.chapter === chapter : m.chapter !== "resumen" && m.chapter !== "marcador" && !MINOR.test(m.key)))
-    .flatMap((m) => { const r = readMetric(m, t, ref.clubs); return r && r.band !== 0 ? [{ m, r }] : []; });
-  const pick = (side: 1 | -1) => {
-    const seen = new Set<string>();
-    return read
-      .filter(({ r }) => Math.sign(r.distance) === side)
-      .sort((x, y) => side * (y.r.distance - x.r.distance))
-      .filter(({ m }) => { const topic = topicOf(m.key); return !seen.has(topic) && !!seen.add(topic); })
-      .slice(0, most);
-  };
-  return { best: pick(1), worst: pick(-1) };
+  const read = candidates(chapter).flatMap((m) => { const r = readMetric(m, t, ref.clubs); return r && r.band !== 0 ? [{ m, r }] : []; });
+  return { best: bySide(read, 1).first.slice(0, most), worst: bySide(read, -1).first.slice(0, most) };
 }
-
-const MINOR = /^shots_(?!ag)|^phase_xg_/;
-
-/** Metrics that say nearly the same thing count as one in `standouts`. */
-const TOPIC: [string, RegExp][] = [
-  ["fases", /^(phase_|settled_|fast_|unsettled_|buildup_)/],
-  ["tiros", /^open_xg|^shots_(?!ag|corner|free|throw|direct_free|penalty)/],
-  ["entradas", /^(ft_entries|entries_|box_entries_pm|field_tilt)/],
-  ["concede", /^(xga_pm|shots_ag|box_entries_ag)/],
-  ["presion", /^(ppda|high_to|opp_build)/],
-  ["recuperar", /^(regain_secs|counterpress)/],
-  ["contras", /^(counter|regain_shot)/],
-  ["estrategia", /^(sp_xg_pm|corners_pm)|^shots_(corner|free|throw|direct_free|penalty)/],
-];
-const topicOf = (key: string) => TOPIC.find(([, re]) => re.test(key))?.[0] ?? key;
 
 /** "Lo que mejor hace" / "Lo que peor", under the reading. */
 function Standouts({ t, reference, chapter, which }: { t: Totals; reference: Reference | null; chapter: Chapter | null; which?: "A" | "B" }) {

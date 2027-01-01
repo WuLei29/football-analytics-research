@@ -71,8 +71,8 @@ export function LeagueTable({
   return (
     /* The wrapper cancels the panel's side padding by 12px so the team band
        reaches a little past the text on both sides, as a marker would. */
-    <div className="-mx-3">
-      <table className="w-full border-separate border-spacing-0 tabular-nums">
+    <div className="-mx-3 h-full">
+      <table className="h-full w-full border-separate border-spacing-0 tabular-nums">
         <thead>
           <tr>
             <th className={`${th} pl-3 text-left`}>{columns.position}</th>
