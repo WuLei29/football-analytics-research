@@ -10,6 +10,18 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 5: Discurso
+
+`WEB_REVIEW_VF.md` §5 (V1, V4, V5, V7, D1). Texts only: no export, metric or data change. V6 (the method, with a real case) is left for an article.
+
+- **The name** (V1): "Espanyol Analytics" is now "El mágico en datos" (`site.name`). The home tab and the link preview say
+  "El mágico en datos · Cómo juega el Espanyol" (`site.title`).
+- **Mission** (V4): on the landing and `/metodologia`, what is under the site: the database, the author's models, the metrics.
+- **Football and data engineering** (V5): one sentence in the mission. No SkillCorner figures, by the author's decision.
+- **Why labels** (V7), in "Cómo se compara": places against distances, with the points of 2025/26 (10th to 18th, 4; 1st to
+  3rd, 22) read from `model/vaep.json`, and the two scales. Credit to Marc Lamberts for the scales and to Gradient Sports for
+  telling luck from skill; the names, the cuts, the two-halves test and the pull to the mean as calculated here are ours.
+
 ## 1 Jan 2027 — Second review, stage 3, second half: Jugadores
 
 `WEB_REVIEW_VF.md` §5 (V16 to V25, D3). Gold and silver untouched; the 51 player files re-exported. Nothing in them

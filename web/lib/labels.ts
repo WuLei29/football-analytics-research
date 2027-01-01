@@ -15,8 +15,10 @@
  * ------------------------------------------------------------------------ */
 
 export const site = {
-  /** Used in <title>, the masthead, and the Open Graph card. */
-  name: "Espanyol Analytics",
+  /** Used in <title>, the masthead, and the Open Graph card (the author's choice, 1 Jan 2027). */
+  name: "El mágico en datos",
+  /** The home tab and the link preview: the name alone does not say "Espanyol" to a search. */
+  title: "El mágico en datos · Cómo juega el Espanyol",
   /** The one-line description under the title and in page metadata. */
   tagline: "Cómo juega el RCD Espanyol, qué hace bien, qué hace mal y por qué, con datos de cada partido.",
 } as const;
@@ -156,8 +158,8 @@ export const landing = {
   authorBody: [
     "La misión es abrir la plataforma a todos los aficionados del Espanyol, una de las aficiones más exigentes " +
       "con su equipo, para que puedan dar un paso más en su seguimiento, antes y después de cada partido.",
-    "Los datos son de eventos, desde la temporada 2025/2026. Los modelos de xG y VAEP son propios, y también " +
-      "la base de datos, las secuencias y estas visualizaciones.",
+    "Lo que ves es la última capa. Debajo hay una base de datos propia con los partidos de La Liga desde 2025/2026, " +
+      "modelos de xG y VAEP entrenados para este proyecto y métricas propias. Está hecha para crecer.",
   ],
   missionLink: "Leer la misión completa",
   repoLink: "El código, en GitHub",

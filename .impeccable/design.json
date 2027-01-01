@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-10-24T00:00:00Z",
-  "title": "Design System: Espanyol Analytics",
+  "title": "Design System: El mágico en datos",
   "extensions": {
     "colorMeta": {
       "board": {
@@ -337,7 +337,7 @@
       "kind": "nav",
       "refersTo": "nav-pill",
       "description": "One opaque floating pill: name, built sections, season pill. No blur, no shadow.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-name\" href=\"#\">Espanyol Analytics</a><a class=\"ds-nav-link\" href=\"#\">Temporada</a><a class=\"ds-nav-link\" href=\"#\">Partidos</a><a class=\"ds-nav-season\" href=\"#\">2026/27</a></nav>",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-name\" href=\"#\">El mágico en datos</a><a class=\"ds-nav-link\" href=\"#\">Temporada</a><a class=\"ds-nav-link\" href=\"#\">Partidos</a><a class=\"ds-nav-season\" href=\"#\">2026/27</a></nav>",
       "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; background: #f4f5f2; border-radius: 999px; padding: 6px 6px 6px 20px; font-family: var(--font-board, 'Hanken Grotesk', system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav a { text-decoration: none; } .ds-nav-name { color: #17181c; font-weight: 600; letter-spacing: -0.01em; margin-right: 12px; } .ds-nav-link { color: #5a5f66; padding: 8px 12px; border-radius: 999px; transition: background-color 150ms, color 150ms; } .ds-nav-link:hover { background: #e3e6e0; color: #17181c; } .ds-nav-season { margin-left: 8px; background: #123e8c; color: #fff; font-weight: 600; padding: 8px 16px; border-radius: 999px; transition: background-color 150ms; } .ds-nav-season:hover { background: #17181c; } .ds-nav a:focus-visible { outline: 2px solid #123e8c; outline-offset: 3px; }"
     },
     {

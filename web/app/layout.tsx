@@ -34,14 +34,14 @@ const hanken = Hanken_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: site.name,
+    default: site.title,
     template: `%s · ${site.name}`,
   },
   description: site.tagline,
   // Open Graph matters here: most traffic arrives from a shared link
   // (WEB_PLAN.md §3.3, point 8). The generated share images are Phase 6.
   openGraph: {
-    title: site.name,
+    title: site.title,
     description: site.tagline,
     locale: "es_ES",
     type: "website",

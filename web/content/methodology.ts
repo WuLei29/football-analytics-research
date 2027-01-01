@@ -73,7 +73,7 @@ export const methodology = {
     ["limites", "Límites"],
   ] as const,
 
-  /** The author's own text (29 Dec 2026). The landing carries it in short. */
+  /** The author's own text (29 Dec 2026; the data engineering, 1 Jan 2027). The landing carries it in short. */
   mission: {
     heading: "Para qué existe esta página",
     lead:
@@ -89,10 +89,13 @@ export const methodology = {
         "datos. Es un ente vivo que irá creciendo, pero ya permite analizar a fondo cualquier período de partidos " +
         "del Espanyol, comparar períodos entre sí (por ejemplo, Manolo y Sarabia, o la primera vuelta y la segunda " +
         "de 2025/2026) y buscar secuencias para entender cómo crea peligro el equipo.",
-      "La plataforma cuenta con datos de eventos desde la temporada 2025/2026, modelos propios de xG y VAEP, y la " +
-        "comparación de sus métricas con los 20 equipos de La Liga. Por ahora son métricas generales. Próximamente, " +
-        "a la par que descubrimos con datos el Espanyol de Sarabia, iremos creando las nuestras y definiendo la " +
-        "idiosincrasia de este equipo.",
+      "Detrás hay dos oficios que aquí van juntos: saber de fútbol, para hacer la pregunta adecuada, y la " +
+        "ingeniería de datos, para poder contestarla.",
+      "Hoy, con IA, hacer una web es fácil. Lo difícil es lo que hay debajo: ordenar las acciones de cada partido, " +
+        "comprobarlas y convertirlas en métricas de las que fiarse. Esa es la base de este proyecto. Cubre La Liga " +
+        "2025/2026 entera y la 2026/2027 a medida que avanza, con modelos propios de xG y VAEP.",
+      "Por ahora las métricas son generales. A la par que descubrimos con datos el Espanyol de Sarabia, iremos " +
+        "creando las nuestras y definiendo la idiosincrasia de este equipo.",
     ],
     labLink: "Abrir el laboratorio",
   },
@@ -192,16 +195,26 @@ export const methodology = {
   },
   compare: {
     heading: "Cómo se compara",
+    whyHeading: "Por qué etiquetas, y no puestos ni percentiles",
+    /** Points between places of a finished season: `check.clubs` of `model/vaep.json`. */
+    why: (season: string, middle: number, top: number) => [
+      `Un puesto solo dice el orden. En ${season}, del 10.º al 18.º había ${middle} puntos; del 1.º al 3.º, ${top}. ` +
+        "Con los percentiles pasa lo mismo. Por eso cada etiqueta dice lo lejos que está una cifra de la media. " +
+        "La cifra está siempre a la vista.",
+      "Marc Lamberts explica las distintas escalas y sus límites. Los nombres y los cortes son nuestros.",
+    ],
+    /** The two scales; the labels themselves come from `lib/lab/zones.ts` and `lib/player/level.ts`. */
+    scales: { clubs: "Clubes", players: "Jugadores" },
     body: [
       "Cada jugador se compara con los de su misma posición en La Liga, por la distancia de cada cifra a la media de todos ellos: portero, central, lateral derecho e izquierdo, mediocentro, mediapunta, extremo y delantero. Hace falta haber jugado al menos el 25 % de los minutos de su equipo.",
       "Las cifras «por 90» son por cada 90 minutos jugados. La posesión se mide con el reloj: el tiempo que cada equipo tiene el balón, no los pases que da.",
     ],
-    trustHeading: "Cuándo fiarse de una cifra",
+    trustHeading: "«Muy variable»: cuándo fiarse de una cifra",
     // The take-ons example is printed by `python -m src.export.player_reliability` (2025/26).
     trust: [
       "No todas las métricas dicen lo mismo de un jugador. Cuántos regates intenta es un rasgo suyo; cuántos le salen depende mucho de la suerte. Un extremo intenta unos 63 por temporada, y harían falta unos 140 para que la habilidad pesara lo mismo que la suerte.",
-      "Para distinguirlas, partimos en dos mitades al azar los partidos de cada jugador, 1.000 veces, y miramos si las dos cuentan lo mismo. Si apenas coinciden, la métrica aparece como «Muy variable», sin nivel. Si coinciden a medias, la cifra se acerca más a la media antes de darle un nivel.",
-      "El planteamiento sigue la investigación de Gradient Sports. Los resultados son propios, con La Liga 2025/26, y se usan también para la temporada en curso.",
+      "Para distinguirlas, partimos en dos mitades al azar los partidos de cada jugador, 1.000 veces, y miramos si las dos cuentan lo mismo. Si apenas coinciden, la métrica aparece como «Muy variable», sin nivel. Si coinciden a medias, la cifra se acerca más a la media antes de darle un nivel. Con los clubes hacemos lo mismo.",
+      "La idea de separar la suerte de la habilidad es de Gradient Sports. El nombre, la prueba de las dos mitades y los resultados son propios. También acercamos a la media las muestras cortas, con un cálculo nuestro.",
     ],
   },
   data: {

@@ -1,4 +1,4 @@
-# `web/` — Espanyol Analytics
+# `web/` — El mágico en datos
 
 The public site. It is a **Next.js static export**: `next build` turns the JSON
 files in `public/data/` into a folder of plain HTML, CSS and JS. There is no

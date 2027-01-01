@@ -28,17 +28,25 @@ import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
 import { ClubScatter } from "@/components/viz/ClubScatter";
 import { VizDefs } from "@/components/viz/VizDefs";
+import { ZonePill } from "@/components/viz/ZoneMarks";
 import { methodology as copy } from "@/content/methodology";
 import { getHomeSeason, getManifest, getSquad, getTeam, getVaepModel } from "@/lib/data/load";
 import { dec, num, signed } from "@/lib/format";
 import { PLAY_TYPE_ORDER, sequenceKind, sequencePhase } from "@/lib/labels";
+import { zoneLabel, type ZoneBand, type ZoneReading } from "@/lib/lab/zones";
 import { siteLevels } from "@/lib/levels";
+import { levelLabel } from "@/lib/player/level";
 import { routes } from "@/lib/routes";
 
 import { Anatomy } from "./Anatomy";
 
 /** The zone and tempo grid (`phases-of-play`), own goal to theirs. */
 const PHASES = ["buildup", "fast_buildup", "midblock", "fast_midblock", "attacking", "fast_attacking"];
+
+/** One reading per label, worst to best: only the band counts here. */
+const SCALE = ([-2, -1, 0, 1, 2] satisfies ZoneBand[]).map(
+  (band): ZoneReading => ({ value: 0, mean: 0, better: "up", noisy: false, distance: band, band, middle: null }),
+);
 
 export const metadata = { title: copy.title, description: copy.description };
 
@@ -52,6 +60,8 @@ export default async function MethodologyPage() {
   const seasonName = (slug: string) => slug.replace("-", "/");
 
   const exits = siteLevels(team, season, squad);
+
+  const points = check.clubs.map((c) => c.points).sort((a, b) => b - a);
 
   const facts: [string, string][] = [
     [num(training.matches), v.ownFacts.matches],
@@ -203,6 +213,22 @@ export default async function MethodologyPage() {
         </Section>
 
         <Section id="comparar" heading={copy.compare.heading}>
+          <div>
+            <SubHeading>{copy.compare.whyHeading}</SubHeading>
+            <div className="mt-3">
+              <Prose paragraphs={copy.compare.why(seasonName(check.season), points[9] - points[17], points[0] - points[2])} />
+            </div>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            {([[copy.compare.scales.clubs, zoneLabel], [copy.compare.scales.players, levelLabel]] as const).map(([name, label]) => (
+              <div key={name} className="rounded-panel bg-panel p-5 sm:p-7">
+                <h4 className="text-[18px] font-semibold tracking-[-0.01em]">{name}</h4>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {SCALE.map((r) => <li key={r.band}><ZonePill r={r} label={label(r)} /></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
           <Prose paragraphs={copy.compare.body} columns />
           <div>
             <SubHeading>{copy.compare.trustHeading}</SubHeading>

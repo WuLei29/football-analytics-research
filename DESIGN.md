@@ -1,5 +1,5 @@
 ---
-name: Espanyol Analytics
+name: El mágico en datos
 description: The coach's tactics board that RCD Espanyol's seasons are drawn on. An independent analysis built from raw Opta events.
 colors:
   board: "#f4f5f2"
@@ -168,7 +168,7 @@ components:
     textColor: "{colors.team}"
 ---
 
-# Design System: Espanyol Analytics
+# Design System: El mágico en datos
 
 ## Overview
 
