@@ -38,7 +38,7 @@ MIN_MATCHES = 10    # a half shorter than this says nothing
 
 # Mirrors LAB_KEY in web/lib/season/readings.ts.
 IN_THE_LAB = {"xg_difference", "possession_pct", "defensive_line_height", "aerial_win_rate",
-              "field_tilt", "progressive_passes", "crosses", "xg_set_piece", "xg_open_play"}
+              "field_tilt", "progressive_passes", "crosses", "xg_set_piece", "xg_open_play", "touches_in_box"}
 METRICS = [k for k in SEASON_FORMULAS if k not in IN_THE_LAB]
 
 

@@ -384,7 +384,11 @@ export type Venue = "all" | "home" | "away";
 export interface SampleSpec {
   /** One or more season slugs; the sample is read across all of them. */
   seasons: string[];
-  /** A preset key (`all`, `first`, `second`, `last5`, `last10`, `period:<label>`) or `custom`. */
+  /**
+   * `all`, `last5`, `last10`, `period:<label>`, `custom`; `first:<season>` and
+   * `second:<season>`, the vueltas of a complete season; `first` and `second`,
+   * the halves of the one chosen season while it is being played.
+   */
   preset: string;
   venue: Venue;
   /** Match ids, used only when `preset` is `custom`. */
@@ -404,27 +408,37 @@ function periodMatches(lab: Lab, p: Lab["periods"][number], pool: LabMatch[]): L
   return pool.filter((m) => at(m.season, m.md) >= lo && at(m.season, m.md) <= hi);
 }
 
-/** The chosen seasons a preset has matches in: a coach of one season is not read against two. */
+/** "first:2025-26" -> that season and which half; null for any other preset. */
+function vueltaOf(preset: string): { half: "first" | "second"; season: string } | null {
+  const [half, season] = preset.split(":");
+  return season && (half === "first" || half === "second") ? { half, season } : null;
+}
+
+/** The seasons a preset has matches in: a coach of one season is not read against two, and a vuelta brings its own season. */
 export function presetSeasons(lab: Lab, spec: SampleSpec): string[] {
+  const vuelta = vueltaOf(spec.preset);
+  if (vuelta) return [vuelta.season];
   if (!spec.preset.startsWith("period:")) return spec.seasons;
   const ms = resolveSample(lab, { ...spec, venue: "all" });
   return spec.seasons.filter((s) => ms.some((m) => m.season === s));
 }
 
-const isComplete = (lab: Lab, seasons: string[]) => seasons.length === 1 && !!lab.seasons.find((s) => s.slug === seasons[0])?.complete;
-
 export function presetOptions(lab: Lab, seasons: string[]): { key: string; label: string }[] {
   const pool = selectionMatches(lab, seasons);
   const half = Math.ceil(pool.length / 2);
-  const whole = isComplete(lab, seasons);
+  const only = seasons.length === 1 ? lab.seasons.find((s) => s.slug === seasons[0]) : undefined;
   return [
     { key: "all", label: "Todos los partidos" },
-    ...(seasons.length === 1
+    ...(only && !only.complete
       ? [
-          { key: "first", label: whole ? "Primera vuelta" : `Primeros ${half} partidos` },
-          { key: "second", label: whole ? "Segunda vuelta" : `Los ${pool.length - half} siguientes` },
+          { key: "first", label: `Primeros ${half} partidos` },
+          { key: "second", label: `Los ${pool.length - half} siguientes` },
         ]
       : []),
+    // Always offered (1 Jan 2027): behind "one season only" nobody found them.
+    ...lab.seasons.filter((s) => s.complete).flatMap((s) => (["first", "second"] as const).map((h) => ({
+      key: `${h}:${s.slug}`, label: `${h === "first" ? "Primera" : "Segunda"} vuelta${s === only ? "" : ` ${s.label}`}`,
+    }))),
     { key: "last5", label: "Últimos 5" },
     { key: "last10", label: "Últimos 10" },
     ...lab.periods.filter((p) => periodMatches(lab, p, pool).length > 0).map((p) => ({ key: `period:${p.label}`, label: p.label })),
@@ -433,14 +447,15 @@ export function presetOptions(lab: Lab, seasons: string[]): { key: string; label
 }
 
 export function resolveSample(lab: Lab, spec: SampleSpec): LabMatch[] {
-  const all = selectionMatches(lab, spec.seasons);
+  const vuelta = vueltaOf(spec.preset);
+  const all = selectionMatches(lab, vuelta ? [vuelta.season] : spec.seasons);
   const half = Math.ceil(all.length / 2);
+  let ms: LabMatch[];
   // A vuelta is matchdays 1-19, not the first 19 played: a postponed match
   // belongs to its matchday. A season in progress has no vuelta: split by order.
-  const whole = isComplete(lab, spec.seasons);
-  let ms: LabMatch[];
-  if (spec.preset === "first") ms = whole ? all.filter((m) => m.md <= half) : all.slice(0, half);
-  else if (spec.preset === "second") ms = whole ? all.filter((m) => m.md > half) : all.slice(half);
+  if (vuelta) ms = all.filter((m) => m.md <= half === (vuelta.half === "first"));
+  else if (spec.preset === "first") ms = all.slice(0, half);
+  else if (spec.preset === "second") ms = all.slice(half);
   else if (spec.preset === "last5") ms = all.slice(-5);
   else if (spec.preset === "last10") ms = all.slice(-10);
   else if (spec.preset.startsWith("period:")) {
@@ -457,7 +472,8 @@ export function resolveSample(lab: Lab, spec: SampleSpec): LabMatch[] {
     all; a hand-picked list gains every match of a season just added. */
 export function withSeasons(lab: Lab, spec: SampleSpec, seasons: string[]): SampleSpec {
   const ordered = lab.seasons.map((s) => s.slug).filter((s) => seasons.includes(s));
-  const keep = presetOptions(lab, ordered).some((o) => o.key === spec.preset);
+  const vuelta = vueltaOf(spec.preset);
+  const keep = vuelta ? ordered.join() === vuelta.season : presetOptions(lab, ordered).some((o) => o.key === spec.preset);
   const pool = selectionMatches(lab, ordered);
   const ids = new Set(pool.map((m) => m.id));
   const added = pool.filter((m) => !spec.seasons.includes(m.season)).map((m) => m.id);
@@ -502,7 +518,7 @@ export function comparisonPresets(lab: Lab): ComparisonPreset[] {
     return { ...spec, seasons: presetSeasons(lab, spec) };
   };
   return [
-    ...(whole ? [{ key: "vueltas" as const, label: `Primera vs segunda vuelta ${whole.label}`, a: sampleOf([whole.slug], "first"), b: sampleOf([whole.slug], "second") }] : []),
+    ...(whole ? [{ key: "vueltas" as const, label: `Primera vs segunda vuelta ${whole.label}`, a: sampleOf([whole.slug], `first:${whole.slug}`), b: sampleOf([whole.slug], `second:${whole.slug}`) }] : []),
     { key: "campo", label: "En casa vs fuera", a: sampleOf(slugs, "all", "home"), b: sampleOf(slugs, "all", "away") },
     ...(latest ? [{ key: "temporadas" as const, label: `${seasonLabel(latest)} vs ${seasonLabel(previous)}`, a: sampleOf([latest]), b: sampleOf([previous]) }] : []),
     ...(now ? [{ key: "entrenadores" as const, label: `${now.label} vs ${before.label}`, a: during(now), b: during(before) }] : []),

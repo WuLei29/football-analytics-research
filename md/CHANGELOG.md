@@ -10,6 +10,27 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 4: Laboratorio
+
+`WEB_REVIEW_VF.md` §5 (V27, V32 to V44, V46, V47). Gold and silver untouched; one export, `--only lab,vaep`, and nothing in
+the files changed but the new fields and the value map without the goalkeeper. Definitions and scores: `DATA_LAB.md` §9.10.
+
+- **Value by tipo de jugada only** (V32): VAEP **per match** of each type, with its icon, plays per match and the gain per 100
+  plays as detail. Steadier than the old per-100 figure: positional 0.62 -> 0.89, set pieces 0.17 -> 0.59. The block by kind
+  of action is gone (the author), and with it the rivals' VAEP (`a`, `an`) from the files.
+- **Value of defending per 100 actions** (V41), no longer per match: interceptions 0.68 -> 0.56 from 2025/26 to 2026/27. Tackles: no zone (0.20).
+- **Value map without the goalkeeper** (V33): centre of the own box 0.75 -> 0.11 and 0.97 -> 0.11 per 10 matches.
+- **New metrics**: touches in the rival's box (V38, 0.89), own errors that end in a shot or goal (V44, 0.24: a count, no zone),
+  six traits by scoreline (V47): a zone in 15 of 18, from 270 minutes; xGD only when drawing. Their league mark is now the
+  mean club, not the league added up (2026/27, xGD ahead: +0.52 -> +0.14).
+- **Style map** (V39): passes per possession against seconds from winning the ball to the shot, with the shots behind each
+  point. Passes and direct speed said the same (correlation -0.93).
+- **Phases** (V34 to V36): the flow's readout gives the count ("De esas 21: 8"); what follows each phase opens on % to a shot, xG behind a button.
+- **Best and worst in every chapter but Marcador** (V40); high regains in a sentence, the repeated map out of Transición
+  (V42); losses in one sentence (V43); first goal with the flow's cursor and keyboard (V46); both halves of 2025/26 always
+  in the match menu (V27); no "media X" on the scatters (V37).
+- **Temporada**, through the lab's metrics: in 2026/27's six worst, box touches replace aerial duels; 2025/26 the same.
+
 ## 1 Jan 2027 — Second review, stage 3, first half: Partidos
 
 `WEB_REVIEW_VF.md` §5 (V12, V14, V15, V26). Gold and silver untouched; the 55 match files re-exported, and nothing

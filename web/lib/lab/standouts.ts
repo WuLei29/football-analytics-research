@@ -26,7 +26,7 @@ export const candidates = (chapter: Chapter | null = null): LabMetric[] =>
 const TOPIC: [string, RegExp][] = [
   ["fases", /^(phase_|settled_|fast_|unsettled_|buildup_)/],
   ["tiros", /^open_xg|^shots_(?!ag|corner|free|throw|direct_free|penalty)/],
-  ["entradas", /^(ft_entries|entries_|box_entries_pm|field_tilt)/],
+  ["entradas", /^(ft_entries|entries_|box_entries_pm|box_touches|field_tilt)/],
   ["concede", /^(xga_pm|shots_ag|box_entries_ag)/],
   ["presion", /^(ppda|high_to|opp_build)/],
   ["recuperar", /^(regain_secs|counterpress)/],

@@ -65,10 +65,10 @@ function compile(file) {
 }
 
 const load = (file) => import(pathToFileURL(path.join(tmp, compile(path.join(WEB, file)))).href);
-let METRICS, isNoisy, VALUE_GROUPS, DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, LOSS_FIGURES, playMeans, overMean;
+let METRICS, isNoisy, DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, SET_PIECE_ROWS, LOSS_FIGURES, perHundred, perMatch;
 try {
   ({ METRICS, isNoisy } = await load("lib/lab/metrics.ts"));
-  ({ VALUE_GROUPS, DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, LOSS_FIGURES, playMeans, overMean } = await load("lib/lab/vaep.ts"));
+  ({ DEFEND_GROUPS, DEFEND_TOTAL, PLAY_ROWS, SET_PIECE_ROWS, LOSS_FIGURES, perHundred, perMatch } = await load("lib/lab/vaep.ts"));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
@@ -115,22 +115,16 @@ function build(leaves, rows) {
 }
 
 const { families, play_types: playTypes } = JSON.parse(fs.readFileSync(path.join(WEB, "public/data/teams/espanyol/vaep.json"), "utf8"));
-const familySum = (g, row) => g.families.reduce((s, f) => s + row[families.indexOf(f)], 0);
 // Block 0.8's rows, and the three kinds of set piece it opens into.
-const PLAYS = [...PLAY_ROWS, ...PLAY_ROWS.find((p) => p.key === "set_piece").types.map((t) => ({ key: t, types: [t], steady: false }))];
+const PLAYS = [...PLAY_ROWS, ...SET_PIECE_ROWS];
 const TESTS = [
   ...METRICS.map((m) => ({ key: m.key, noisy: isNoisy(m), get: ({ t }) => m.get(t) })),
-  ...VALUE_GROUPS.flatMap((g) => ["f", "a"].map((side) => ({
-    key: `0.7 ${g.key} ${side === "f" ? "for" : "against"}`,
-    noisy: g.noisy?.includes(side) ?? false,
-    get: ({ v, t }) => familySum(g, v[side]) / t.matches,
-  }))),
-  ...[...DEFEND_GROUPS, DEFEND_TOTAL].map((g) => ({ key: `2.7 ${g.key}`, noisy: g.noisy ?? false, get: ({ v, t }) => familySum(g, v.f) / t.matches })),
+  ...[...DEFEND_GROUPS, DEFEND_TOTAL].map((g) => ({ key: `2.7 ${g.key}`, noisy: g.noisy ?? false, get: ({ v }) => perHundred(v.f, v.fn, g.families.map((f) => families.indexOf(f))) })),
   ...Object.entries(LOSS_FIGURES).map(([key, of]) => ({ key: `3.5 ${key}`, noisy: false, get: ({ v, t }) => of(v.loss, t.matches) })),
   { key: "1.10 final third", noisy: false, get: ({ v, t }) => v.f3 / t.matches },
   ...PLAYS.map((p) => ({
     key: `0.8 ${p.key}`, noisy: !p.steady,
-    get: ({ v }, { means }) => overMean(v.types, p.types.map((t) => playTypes.indexOf(t)), means),
+    get: ({ v, t }) => perMatch(v.types, p.types.map((x) => playTypes.indexOf(x)), t.matches),
   })),
 ];
 
@@ -149,12 +143,11 @@ function openSeason(slug) {
     homeM: by(1, () => 1), homePts: by(1, (i) => lab.t.pts[i]), homeXgd: by(1, xgd),
     awayM: by(0, () => 1), awayPts: by(0, (i) => lab.t.pts[i]), awayXgd: by(0, xgd),
   };
-  const [t, v] = [flatten({ ...lab.t, ...venue }), flatten({ f: vaep.f, a: vaep.a, loss: vaep.loss, f3: vaep.f3, types: vaep.types })];
+  const [t, v] = [flatten({ ...lab.t, ...venue }), flatten({ f: vaep.f, fn: vaep.fn, loss: vaep.loss, f3: vaep.f3, types: vaep.types })];
   const clubs = lab.clubs.map((abbr, c) => ({ abbr, rows: lab.club.flatMap((x, i) => (x === c ? [i] : [])) }));
-  const means = playMeans([build(v, vaep.club.map((_, i) => i)).types]);
   const values = (rows) => {
     const sums = { t: build(t, rows), v: build(v, rows.map((r) => toVaep[r])) };
-    return TESTS.map((x) => x.get(sums, { means }));
+    return TESTS.map((x) => x.get(sums));
   };
   const matches = mean(clubs.map((c) => c.rows.length));
   return { slug, home: lab.home, clubs, values, matches };

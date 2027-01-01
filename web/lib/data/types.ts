@@ -1063,7 +1063,7 @@ export interface VaepPlayTypes {
   v: number[];
 }
 
-/** Thirty figures per key, in `ZONE_IDS` order. */
+/** Thirty figures per key, in `ZONE_IDS` order. `play_*` leave the goalkeeper out. */
 export interface VaepZones {
   play_n: number[];
   play_v: number[];
@@ -1078,11 +1078,9 @@ export interface VaepMatch {
   match_id: number;
   matchday: number;
   is_home: boolean;
-  /** VAEP and actions per family, in `families` order: own, then the rival's. */
+  /** VAEP and actions per family, in `families` order. */
   f: number[];
   fn: number[];
-  a: number[];
-  an: number[];
   loss: VaepLoss;
   types: VaepPlayTypes;
   zones: VaepZones;
@@ -1096,7 +1094,7 @@ export interface VaepClub {
   crest: string | null;
   matches: number;
   f: number[];
-  a: number[];
+  fn: number[];
   loss: VaepLoss;
   /** VAEP of the "play" actions (`play_v`) that start in the final third. */
   f3: number;
@@ -1288,6 +1286,10 @@ export interface LabTotals {
   entriesShotBy: { short: number; long: number; carry: number };
   boxEntries: { pass: number; cross: number; carry: number };
   boxEntriesShot: { pass: number; cross: number; carry: number };
+  /** Touches in the rival's box, as in `gold.team_match_stats.touches_in_box`. */
+  boxTouches: number;
+  /** Own errors Opta marks as leading to [a shot, a goal]: one or the other. */
+  errors: number[];
   /** Open-play possessions (any length) and those with a direct-long-play phase. */
   opSeqs: number;
   directLongSeqs: number;
@@ -1538,7 +1540,7 @@ export interface TeamLab extends Envelope {
 
 /**
  * The sums a ranked metric may read: what `league/{season}/lab-matches.json`
- * ships per club and match (`st` with its minutes only; `VENUE_KEYS` are
+ * ships per club and match (`st` with `STATE_RANK_KEYS` only; `VENUE_KEYS` are
  * formed from the rest and `home`, in lib/lab/reference.ts). Mirrors RANK_KEYS in
  * src/export/lab_totals.py; `LabMetric.get` takes `LabRankTotals`, so a metric
  * that reads anything else does not compile.
@@ -1548,7 +1550,7 @@ export const RANK_KEYS = [
   "passes", "passesCompleted", "len", "lenBins", "switches", "prog", "crosses",
   "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
   "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
-  "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
+  "entriesXg", "entryCh", "boxEntries", "boxTouches", "errors", "opSeqs", "directLongSeqs", "goalKicks",
   "goalKicksShort", "buildup", "flow", "unsettled", "phaseSec", "phaseVia",
   "playTypeShots", "playTypeXg", "ppdaPasses", "ppdaActs",
   "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
@@ -1559,11 +1561,16 @@ export const RANK_KEYS = [
   "ptsGainedLosing", "leadMinutes", "leadSpells",
 ] as const satisfies readonly (keyof LabTotals)[];
 
+/** Of each scoreline, what block 5.7's zones read. Mirrors STATE_RANK_KEYS in src/export/lab_totals.py. */
+export const STATE_RANK_KEYS = [
+  "min", "xg", "xga", "shots", "seqN", "startXSum", "f3N", "passN", "longN", "lineSum", "lineN",
+] as const satisfies readonly (keyof LabStateTotals)[];
+
 /** The sums at home and away: block 0.6. */
 export const VENUE_KEYS = ["homeM", "homePts", "homeXgd", "awayM", "awayPts", "awayXgd"] as const satisfies readonly (keyof LabTotals)[];
 
 export type LabRankTotals = Pick<LabTotals, (typeof RANK_KEYS)[number] | (typeof VENUE_KEYS)[number]> & {
-  st: Record<"w" | "d" | "l", Pick<LabStateTotals, "min">>;
+  st: Record<"w" | "d" | "l", Pick<LabStateTotals, (typeof STATE_RANK_KEYS)[number]>>;
 };
 
 /** Whose row each index of a league match-by-match file is. */
@@ -1587,7 +1594,7 @@ export interface LabLeagueMatches extends LeagueRows {
 /** `league/{season}/vaep-matches.json`: the same rows, in the shape of `VaepClub`. */
 export interface VaepLeagueMatches extends LeagueRows {
   f: number[][];
-  a: number[][];
+  fn: number[][];
   loss: number[][];
   f3: number[];
   types: { n: number[][]; v: number[][] };

@@ -141,6 +141,22 @@ export function MetricName({ m, className = "" }: { m: LabMetric; className?: st
   );
 }
 
+/** One of a few views of the same chart. */
+export function Pills<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 self-start rounded-pill bg-panel-deep p-1">
+      {options.map(([k, text]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
+          className={`rounded-pill px-3 py-1 text-[13px] font-semibold ${value === k ? "bg-team text-white" : "text-team hover:bg-chalk"}`}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ─── figure cards ───────────────────────────────────────────────────────────
 
 /** "pequeña" / "grande" beside a difference, against what separates two clubs (`gapSize`). */
@@ -751,9 +767,10 @@ export function ZoneCompare({ title, a, b, layers, allNoun = "los eventos de la 
  */
 export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, invertY = false, quadrants, crests = false }: {
   title: string;
-  league: { x: number; y: number; club: string; crest: string | null }[];
-  a: { x: number; y: number } | null;
-  b?: { x: number; y: number } | null;
+  /** `note`: what a figure rests on ("90 tiros"), said beside it. */
+  league: { x: number; y: number; note?: string; club: string; crest: string | null }[];
+  a: { x: number; y: number; note?: string } | null;
+  b?: { x: number; y: number; note?: string } | null;
   xLabel: string;
   yLabel: string;
   xFmt: (v: number) => string;
@@ -792,6 +809,7 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
   const mx = league.reduce((s, p) => s + p.x, 0) / league.length;
   const my = league.reduce((s, p) => s + p.y, 0) / league.length;
   const C = 4.6;
+  const noted = (p: { note?: string }) => (p.note ? ` (${p.note})` : "");
   return (
     <figure className="flex grow flex-col">
       <figcaption className="mb-2 text-[14px] font-medium text-ink">{title}</figcaption>
@@ -799,12 +817,9 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
       <span className="rotate-180 text-center [writing-mode:vertical-rl]">{yLabel} {invertY ? "(arriba, menos)" : "→"}</span>
       <div ref={box} className="relative aspect-[100/66] w-full self-stretch">
       <svg viewBox={`0 0 100 ${H}`} className="absolute inset-0 h-full w-full rounded-row bg-white" role="img" aria-label={title}>
-        <line x1={sx(mx)} y1="3" x2={sx(mx)} y2={H - 3} stroke="var(--color-chalk)" strokeWidth="0.3" strokeDasharray="1 1" />
-        <line x1="5" y1={sy(my)} x2="95" y2={sy(my)} stroke="var(--color-chalk)" strokeWidth="0.3" strokeDasharray="1 1" />
-        <g fontSize="2.6" fill="var(--color-slate)">
-          <text x={sx(mx) + 1} y={H - 3}>media {xFmt(mx)}</text>
-          <text x="95" y={sy(my) - 1} textAnchor="end">media {yFmt(my)}</text>
-        </g>
+        {/* The means, unnamed on the plot (1 Jan 2027): the caption says what the lines are. */}
+        <line x1={sx(mx)} y1="3" x2={sx(mx)} y2={H - 3} stroke="var(--color-slate)" strokeOpacity="0.45" strokeWidth="0.25" strokeDasharray="1 1" />
+        <line x1="5" y1={sy(my)} x2="95" y2={sy(my)} stroke="var(--color-slate)" strokeOpacity="0.45" strokeWidth="0.25" strokeDasharray="1 1" />
         {quadrants && (
           <g fontSize="2.6" fill="var(--color-slate)">
             <text x="9" y="6">{quadrants[0]}</text>
@@ -817,7 +832,7 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
           <>
             {league.map((p) => (
               <g key={p.club}>
-                <title>{`${p.club}: ${xFmt(p.x)} · ${yFmt(p.y)}`}</title>
+                <title>{`${p.club}: ${xFmt(p.x)} · ${yFmt(p.y)}${noted(p)}`}</title>
                 <image href={p.crest ?? undefined} x={sx(p.x) - C / 2} y={sy(p.y) - C / 2} width={C} height={C} />
               </g>
             ))}
@@ -843,13 +858,14 @@ export function Scatter({ title, league, a, b, xLabel, yLabel, xFmt, yFmt, inver
       </div>
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink">
         {([["A", a], ["B", b]] as const).map(([which, p]) => p && (
-          <span key={which}><span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{b ? which : "Espanyol"}</span> {xFmt(p.x)} {xLabel} · {yFmt(p.y)} {yLabel}</span>
+          <span key={which}><span className="font-semibold" style={{ color: which === "A" ? A_COLOR : B_COLOR }}>{b ? which : "Espanyol"}</span> {xFmt(p.x)} {xLabel} · {yFmt(p.y)} {yLabel}{noted(p)}</span>
         ))}
       </p>
       <p className="text-[12px] text-slate">
         {crests
           ? `Los ${league.length + 1} clubes por su escudo; el del Espanyol, sobre el anillo azul. Los demás, con toda la temporada. Pasa el ratón por un escudo para ver sus cifras.`
           : `Puntos grises: los otros ${league.length} clubes, con toda la temporada.`}
+        {" "}Las líneas discontinuas son la media de los demás clubes.
       </p>
     </figure>
   );
@@ -1232,7 +1248,7 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
         : links[i].from === focus.id || links[i].to === focus.id;
   const describe = (l: FlowLink) => {
     const out = node(l.from).v;
-    return `${fullName(node(l.from))} → ${fullName(node(l.to))}: ${per100(l.v)} de cada 100 posesiones; ${pct((100 * l.v) / (out || 1), 0)} de «${fullName(node(l.from))}»`;
+    return `${fullName(node(l.from))} → ${fullName(node(l.to))}: ${per100(l.v)} de ${per100(out)}, de cada 100 posesiones; el ${pct((100 * l.v) / (out || 1), 0)}`;
   };
   const move = (i: number) => {
     const j = (i + links.length) % links.length;
@@ -1299,10 +1315,11 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
     const inflow = target ? links.filter((l) => l.to === target.id).reduce((a, l) => a + l.v, 0) : 0;
     return {
       title: incoming ? `${fullName(here)}: de dónde vienen` : `${fullName(here)}: adónde van`,
-      lead: `${per100(here.v)} de cada 100 posesiones${incoming ? "" : ". De ellas:"}`,
+      lead: `${per100(here.v)} de cada 100 posesiones. De esas ${per100(here.v)}${incoming ? ", vienen" : ""}:`,
       rows: rows.map((l) => ({
         key: `${l.from}-${l.to}`,
         name: fullName(node(incoming ? l.from : l.to)),
+        n: per100(l.v),
         share: (100 * l.v) / total,
         on: marked === l,
       })),
@@ -1358,11 +1375,12 @@ function FlowChart({ flow, color }: { flow: PhaseFlow; color: string }) {
             <p className="text-slate">{readout.lead}</p>
             <ul className="flex flex-col gap-1">
               {readout.rows.map((r) => (
-                <li key={r.key} className={`grid grid-cols-[minmax(0,13rem)_1fr_3rem] items-center gap-2 ${r.on ? "font-semibold text-ink" : "text-slate"}`}>
+                <li key={r.key} className={`grid grid-cols-[minmax(0,13rem)_1fr_1.75rem_3rem] items-center gap-2 ${r.on ? "font-semibold text-ink" : "text-slate"}`}>
                   <span className="truncate">{r.name}</span>
                   <span className="h-1.5 rounded-pill bg-chalk">
                     <span className="block h-full rounded-pill" style={{ width: `${r.share}%`, background: r.on || !readout.rows.some((x) => x.on) ? color : `color-mix(in srgb, ${color} 40%, white)` }} />
                   </span>
+                  <span className="text-right text-[15px] font-semibold tabular-nums text-ink">{r.n}</span>
                   <span className="text-right tabular-nums">{pct(r.share, 0)}</span>
                 </li>
               ))}
@@ -1491,10 +1509,10 @@ function SamplePair({ a, b }: { a: ReactNode; b: ReactNode | null }) {
 }
 
 /** The gap to the other sample, on a tile: "+2,1 pp vs B". */
-function TileDelta({ d, vs, color }: { d: number | null; vs: "A" | "B"; color?: string }) {
+function TileDelta({ d, vs, color, unit = "pct" }: { d: number | null; vs: "A" | "B"; color?: string; unit?: "pct" | "dec2" }) {
   if (d === null) return null;
-  if (Math.abs(d) < 0.05) return <span className="text-[12px] leading-tight">igual que {vs}</span>;
-  return <span className="text-[12px] leading-tight" style={{ color }}><span className="font-semibold">{fmtDelta("pct", d)}</span> vs {vs}</span>;
+  if (Math.abs(d) < (unit === "pct" ? 0.05 : 0.005)) return <span className="text-[12px] leading-tight">igual que {vs}</span>;
+  return <span className="text-[12px] leading-tight" style={{ color }}><span className="font-semibold">{fmtDelta(unit, d)}</span> vs {vs}</span>;
 }
 
 /** A tile's zone: label over bar, on white so it reads on any shade. */
@@ -1502,14 +1520,14 @@ function PhaseZone({ m, which }: { m: LabMetric; which: "A" | "B" }) {
   const r = useReading(m, which);
   return (
     <span className="flex flex-col gap-1.5 rounded-[10px] bg-white px-1.5 pt-1 pb-2 sm:px-2">
-      <ZoneText r={r} which={which} noisy={isNoisy(m)} className="max-w-full self-start px-2 whitespace-normal" />
+      <ZoneText r={r} which={which} noisy={isNoisy(m)} className="max-w-full self-start px-2 max-sm:px-1.5 max-sm:whitespace-normal" />
       <ZoneBar r={r} />
     </span>
   );
 }
 
 /** The same metrics with the league's clubs, under the tiles, when the detail is open. */
-function PhaseDetail({ metric }: { metric: "phase_time" | "phase_shot" }) {
+function PhaseDetail({ metric }: { metric: "phase_time" | "phase_shot" | "phase_xg" }) {
   const { compare } = useLab();
   if (!useContext(DetailContext)) return null;
   return (
@@ -1590,61 +1608,48 @@ export function PhaseGrid({ a, b }: { a: number[]; b?: number[] }) {
   );
 }
 
+const PHASE_VIEWS = [["phase_shot", "% que acaba en tiro"], ["phase_xg", "xG cada 100"]] as const;
+
 /**
- * Block 1.15, second grid (16 Dec 2026, the author): what follows each
- * phase. Same 3 × 2 layout as `PhaseGrid`, so the thirds line up: each tile
- * is the share of the possessions passing through that phase that end in a
- * shot (with its zone: more is better), with their xG per 100
- * possessions under it. Over each third, which tempo pays more in xG (until
- * 31 Dec 2026 that tile was also white and the others grey, and nobody read
- * it; now all are white). Not a heat: the final third is always the
- * richest, and the shade would only repeat the pitch. In a comparison, a
- * grid per sample, as in `PhaseGrid`.
+ * Block 1.15, second grid: what follows each phase. Same 3 × 2 layout as
+ * `PhaseGrid`, so the thirds line up. Opens on the share of the possessions
+ * through a phase that end in a shot, which tells clubs apart better than
+ * their xG, behind the other button (1 Jan 2027, the author: both figures and
+ * a "+0,16 xG" over each third were too much at once). Not a heat: the final
+ * third is always the richest, and the shade would only repeat the pitch. In
+ * a comparison, a grid per sample, as in `PhaseGrid`.
  */
-export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["phaseVia"] }) {
-  const rate = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.shot[i]) / v.n[i] : null);
-  const xg100 = (v: Totals["phaseVia"], i: number) => (v.n[i] ? (100 * v.xg[i]) / v.n[i] : null);
-  /** Settled minus fast, xG per 100 possessions, in third c. */
-  const edge = (v: Totals["phaseVia"], c: number) => {
-    const s = xg100(v, 2 * c);
-    const f = xg100(v, 2 * c + 1);
-    return s === null || f === null ? null : s - f;
+export function PhaseValueGrid({ a, b }: { a: Totals; b?: Totals | null }) {
+  const [view, setView] = useState<(typeof PHASE_VIEWS)[number][0]>("phase_shot");
+  const unit = view === "phase_shot" ? "pct" : "dec2";
+  /** A whole third: a possession counts once in it, settled or fast. */
+  const third = ({ phaseVia: v }: Totals, c: number) => {
+    const both = (xs: number[]) => xs[2 * c] + xs[2 * c + 1];
+    return both(v.n) ? (100 * both(view === "phase_shot" ? v.shot : v.xg)) / both(v.n) : null;
   };
-  const EVEN = 0.05;
-  const verdict = (d: number | null) => (
-    <span className="flex flex-col leading-snug">
-      <span>{d === null ? "—" : Math.abs(d) < EVEN ? "Rinden igual" : `Rinde más ${d > 0 ? "asentada" : "rápida"}`}</span>
-      {d !== null && Math.abs(d) >= EVEN && <span className="font-semibold text-ink">+{dec(Math.abs(d), 2)} xG / 100</span>}
-    </span>
-  );
-  const grid = (t: Totals["phaseVia"], other: Totals["phaseVia"] | undefined, vs: "A" | "B") => (
+  const grid = (t: Totals, other: Totals | null | undefined, vs: "A" | "B") => (
     <div className="grid grid-cols-3 gap-1.5 text-[13px] sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:gap-2">
       <span className="hidden sm:block" />
       {PHASE_THIRDS.map((name, c) => (
-        <span key={name} className="flex flex-col gap-0.5 pb-1 text-slate">
+        <span key={name} className="flex flex-col pb-1 text-slate">
           <span className="font-semibold text-ink">{name}</span>
-          {verdict(edge(t, c))}
+          <span>{fmt(unit, third(t, c))} en total</span>
         </span>
       ))}
       {PHASE_TEMPOS.map((tname, r) => (
         <Fragment key={tname}>
           <span className="col-span-3 flex flex-col justify-center pt-1 font-semibold text-ink sm:col-span-1 sm:pt-0 sm:pr-2">{tname}</span>
           {PHASE_THIRDS.map((_, c) => {
-            const i = 2 * c + r;
-            const m = METRIC[`phase_shot_${PHASE_GRID[i]}`];
-            const v = rate(t, i);
-            const o = other ? rate(other, i) : null;
+            const m = METRIC[`${view}_${PHASE_GRID[2 * c + r]}`];
+            const v = m.get(t);
+            const o = other ? m.get(other) : null;
             const gap = v === null || o === null ? null : v - o;
-            const x = xg100(t, i);
             return (
-              <div key={i} role="group" aria-label={m.label}
+              <div key={c} role="group" aria-label={m.label}
                 className="flex min-h-[92px] flex-col justify-between gap-1.5 rounded-row bg-white p-2 sm:p-3">
-                <span className="flex flex-col gap-1">
-                  <span className="text-[18px] leading-none font-light whitespace-nowrap text-ink sm:text-[24px]">{fmt("pct", v)}</span>
-                  <span className="text-[12px] leading-tight text-slate">{x === null ? "—" : `${dec(x, 2)} xG / 100`}</span>
-                </span>
+                <span className="text-[18px] leading-none font-light whitespace-nowrap text-ink sm:text-[24px]">{fmt(unit, v)}</span>
                 <PhaseZone m={m} which={vs === "B" ? "A" : "B"} />
-                {other && <TileDelta d={gap} vs={vs} color={deltaColor(m, gap ?? 0)} />}
+                {other && <TileDelta d={gap} vs={vs} unit={unit} color={deltaColor(m, gap ?? 0)} />}
               </div>
             );
           })}
@@ -1653,13 +1658,22 @@ export function PhaseValueGrid({ a, b }: { a: Totals["phaseVia"]; b?: Totals["ph
     </div>
   );
   return (
-    <figure className="flex flex-col gap-3">
-      <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
-      <PhaseDetail metric="phase_shot" />
-      <figcaption className="text-[12px] text-slate">
-        De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro (en esa fase o después) y el xG de esos tiros. Es lo que sigue a la fase, no lo que crea dentro de ella; una posesión cuenta en cada fase por la que pasa, así que las casillas no suman. Sobre cada tercio, el ritmo que da más xG. La etiqueta es la del % a tiro.{b ? " La diferencia va en verde si esa muestra acaba más en tiro que la otra." : ""}
-      </figcaption>
-    </figure>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:min-h-9">
+        <h4 className="text-[14px] font-semibold text-ink">Lo que sigue a cada fase</h4>
+        <Pills label="Qué muestra cada casilla" value={view} onChange={setView} options={PHASE_VIEWS} />
+      </div>
+      <figure className="flex flex-col gap-3">
+        <SamplePair a={grid(a, b, "B")} b={b ? grid(b, a, "A") : null} />
+        <PhaseDetail metric={view} />
+        <figcaption className="text-[12px] text-slate">
+          {view === "phase_shot"
+            ? "De cada 100 posesiones que pasan por esa fase, cuántas acaban en tiro, en esa fase o después."
+            : "El xG de los tiros con los que acaban, por cada 100 posesiones que pasan por esa fase. Cambia más de un partido a otro que el porcentaje."}
+          {" "}Una posesión cuenta en cada fase por la que pasa, así que las casillas no suman.{b ? " La diferencia va en verde si esa muestra saca más que la otra." : ""}
+        </figcaption>
+      </figure>
+    </>
   );
 }
 

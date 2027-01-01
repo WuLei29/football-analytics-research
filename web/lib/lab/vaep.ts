@@ -10,24 +10,7 @@ import type { TeamVaep, VaepDelivery, VaepFamily, VaepPlayTypes, VaepZones } fro
 import type { LabMatch } from "./data";
 import { readAgainst, type Direction, type Reading } from "./zones";
 
-/**
- * What the reader sees: SPADL families merged into nine football ones.
- * `noisy`: the sides where what separates the clubs is mostly luck, split-half
- * under 0.3 (DATA_LAB §9.6). They keep the figure and have no zone.
- */
-export const VALUE_GROUPS: readonly { key: string; label: string; families: readonly VaepFamily[]; noisy?: readonly ("f" | "a")[] }[] = [
-  { key: "pass", label: "Pases y centros", families: ["pass", "cross"] },
-  { key: "carry", label: "Conducciones", families: ["carry"], noisy: ["a"] },
-  { key: "take_on", label: "Regates", families: ["take_on"], noisy: ["a"] },
-  { key: "touch", label: "Controles fallidos", families: ["touch"] },
-  { key: "set_piece", label: "Córners y faltas (el envío)", families: ["set_piece"], noisy: ["a"] },
-  { key: "restart", label: "Saques de banda y de puerta", families: ["restart"] },
-  { key: "shot", label: "Tiros", families: ["shot"], noisy: ["a"] },
-  { key: "defend", label: "Entradas, cortes y despejes", families: ["tackle", "interception", "clearance"] },
-  { key: "keeper", label: "Portero", families: ["keeper"] },
-];
-
-/** Tackles are `noisy`: split-half 0.14, both seasons together. */
+/** Tackles are `noisy`: split-half 0.20 per 100 actions, both seasons together. */
 export const DEFEND_GROUPS: readonly (ActionGroup & { label: string })[] = [
   { key: "clearance", label: "Despejes", families: ["clearance"] },
   { key: "tackle", label: "Entradas", families: ["tackle"], noisy: true },
@@ -38,10 +21,10 @@ export const DEFEND_TOTAL: ActionGroup & { label: string } = { key: "all", label
 
 /**
  * Block 0.8's rows: the tipos de jugada, set pieces folded into one.
- * `steady`: whether the figure tells clubs apart. Split-half over 2025/26, 20
- * clubs (DATA_LAB §8.6): 0.72 direct attack, 0.60 positional, 0.52 counter,
- * 0.42 direct play, 0.40 set pieces together; under 0.3 for the rest, whose
- * zone would be luck.
+ * `steady`: whether the value per match tells clubs apart. Split-half, both
+ * seasons together (DATA_LAB §9.9): 0.89 positional, 0.64 direct attack, 0.59 set
+ * pieces together, 0.48 counter, 0.38 direct play. High regains (0.49) fall to
+ * 0.03 without Barcelona and Real Madrid, so they have no zone.
  */
 export const PLAY_ROWS: readonly PlayRow[] = [
   { key: "positional", types: ["positional"], steady: true },
@@ -52,17 +35,22 @@ export const PLAY_ROWS: readonly PlayRow[] = [
   { key: "set_piece", types: ["corner", "free_kick", "throw_in"], steady: true },
 ];
 
-export interface PlayTypeValue {
+/** What the set pieces row opens into; a corner's value is mostly luck (0.28), the other two's is not (0.54, 0.69). */
+export const SET_PIECE_ROWS: readonly PlayRow[] = [
+  { key: "corner", types: ["corner"], steady: false },
+  { key: "free_kick", types: ["free_kick"], steady: true },
+  { key: "throw_in", types: ["throw_in"], steady: true },
+];
+
+export interface PlayTypeValue extends Valued {
   /** Plays per match. */
   count: number;
-  /** VAEP per 100 plays, shots left out; null with no play. */
-  value: number | null;
   /**
-   * The same minus what the league makes of the same plays, type by type: a
-   * club is not credited for having more free kicks than corners. Its zone is
-   * on this. Null until the league is loaded.
+   * VAEP per 100 plays over what the league makes of the same plays, type by
+   * type: a club is not credited for having more free kicks than corners. Null
+   * with no play, and until the league is loaded. Swings too much for a zone.
    */
-  over: Reading | null;
+  over: number | null;
 }
 
 export interface Valued {
@@ -77,7 +65,7 @@ export interface VaepPeer {
   abbr: string;
   matches: number;
   f: number[];
-  a: number[];
+  fn: number[];
   loss: number[];
   /** VAEP of the passes, crosses, carries and take-ons that start in the final third. */
   f3: number;
@@ -93,7 +81,7 @@ export interface TakerRow {
   over: number;
 }
 
-/** One of `VALUE_GROUPS` or `DEFEND_GROUPS`. `key` as in `reliability.ts`. */
+/** One of `DEFEND_GROUPS`. */
 export interface ActionGroup {
   key: string;
   families: readonly VaepFamily[];
@@ -102,7 +90,8 @@ export interface ActionGroup {
 
 export interface ValueSample {
   matches: number;
-  side: (side: "f" | "a", group: ActionGroup) => Valued & { count: number };
+  /** Block 2.7: VAEP per 100 actions of the group; `count` and `total`, per match. */
+  defend: (group: ActionGroup) => Valued & { count: number; total: number };
   /** `rate`: the cost of 100 losses, so losing the ball often does not count twice. */
   loss: { count: number } & Record<LossFigure, Valued>;
   plays: (row: PlayRow) => PlayTypeValue;
@@ -138,6 +127,15 @@ export interface PlayRow {
   steady: boolean;
 }
 
+/** VAEP per 100 actions of some families (block 2.7), from the sums by family. */
+export function perHundred(v: number[], n: number[], idx: number[]): number | null {
+  const all = idx.reduce((s, i) => s + n[i], 0);
+  return all ? (100 * idx.reduce((s, i) => s + v[i], 0)) / all : null;
+}
+
+/** VAEP per match of some tipos de jugada (block 0.8), shots left out. */
+export const perMatch = ({ v }: VaepPlayTypes, idx: number[], matches: number): number => idx.reduce((s, i) => s + v[i], 0) / matches;
+
 /** What the league makes of one play of each type. */
 export function playMeans(clubs: VaepPlayTypes[]): number[] {
   return clubs[0].n.map((_, i) => {
@@ -161,7 +159,7 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
   const n = picked.length;
   if (n === 0) return null;
 
-  const read = (key: string, better: Direction, noisy: boolean, value: number, of: (club: VaepPeer) => number) =>
+  const read = (key: string, better: Direction, noisy: boolean, value: number | null, of: (club: VaepPeer) => number | null) =>
     (n < SMALL_SAMPLE ? null : readAgainst({ key, better, noisy }, value, n, peers.map((c) => ({ abbr: c.abbr, v: of(c) }))));
 
   const at = (families: readonly VaepFamily[]) => families.map((f) => data.families.indexOf(f));
@@ -198,13 +196,13 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
 
   return {
     matches: n,
-    side: (side, { key, families, noisy = false }) => {
+    defend: ({ key, families, noisy = false }) => {
       const idx = at(families);
-      const value = picked.reduce((s, { m }) => s + sumAt(m[side], idx), 0) / n;
+      const [v, count] = (["f", "fn"] as const).map((k) => data.families.map((_, i) => picked.reduce((s, { m }) => s + m[k][i], 0)));
+      const value = perHundred(v, count, idx);
       return {
-        value,
-        reading: read(key, side === "f" ? "up" : "down", noisy, value, (c) => sumAt(c[side], idx) / c.matches),
-        count: picked.reduce((s, { m }) => s + sumAt(side === "f" ? m.fn : m.an, idx), 0) / n,
+        value: value ?? 0, count: sumAt(count, idx) / n, total: sumAt(v, idx) / n,
+        reading: read(`2.7 ${key}`, "up", noisy, value, (c) => perHundred(c.f, c.fn, idx)),
       };
     },
     loss: {
@@ -214,10 +212,11 @@ export function valueSample(data: TeamVaep, sample: LabMatch[], seasons: string[
     plays: ({ key, types, steady }) => {
       const idx = types.map((t) => data.play_types.indexOf(t));
       const count = sumAt(own.n, idx);
+      const value = perMatch(own, idx, n);
       return {
-        count: count / n,
-        value: count ? (100 * sumAt(own.v, idx)) / count : null,
-        over: count && means ? read(`0.8 ${key}`, "up", !steady, overMean(own, idx, means), (c) => overMean(c.types, idx, means)) : null,
+        count: count / n, value,
+        reading: read(`0.8 ${key}`, "up", !steady, value, (c) => perMatch(c.types, idx, c.matches)),
+        over: count && means ? overMean(own, idx, means) : null,
       };
     },
     finalThird: { value: finalThird, reading: read("1.10 final third", "up", false, finalThird, (c) => c.f3 / c.matches) },

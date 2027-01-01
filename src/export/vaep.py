@@ -123,23 +123,22 @@ def _league(conn, season: SeasonMeta, totals: dict, plays: dict, pairs: list[dic
         clubs[club["team_id"]] = {
             "abbr": club["team_abbreviation"], "name": club["team_short_name"],
             **club_identity(club["team_abbreviation"]),
-            "matches": 0, "f": np.zeros(len(FAMILIES)), "a": np.zeros(len(FAMILIES)),
+            "matches": 0, "f": np.zeros(len(FAMILIES)), "fn": np.zeros(len(FAMILIES), dtype=int),
             "loss": np.zeros(3), "f3": 0.0,
             "types": {k: np.zeros(len(PLAY_TYPES)) for k in ("n", "v")},
         }
     for p in pairs:
         club = clubs[p["team_id"]]
         own = totals[p["match_id"], p["team_id"]]
-        opp = totals[p["match_id"], p["opponent_team_id"]]
         club["matches"] += 1
         club["f"] += [own["v"].get(f, 0.0) for f in FAMILIES]
-        club["a"] += [opp["v"].get(f, 0.0) for f in FAMILIES]
+        club["fn"] += _counts(own)
         club["loss"] += own["loss"]
         club["f3"] += own["f3"]
         for k, row in plays.get((p["match_id"], p["team_id"]), _no_plays()).items():
             club["types"][k] += row
     return [{**c,
-             "f": [r(v, 4) for v in c["f"]], "a": [r(v, 4) for v in c["a"]],
+             "f": [r(v, 4) for v in c["f"]], "fn": c["fn"].tolist(),
              "loss": _loss(list(c["loss"])), "f3": r(c["f3"], 4),
              "types": {k: [int(x) if k == "n" else r(x, 4) for x in v]
                        for k, v in c["types"].items()}} for c in clubs.values()]
@@ -155,12 +154,11 @@ def build_league(conn, writer: Writer, seasons: list[SeasonMeta], generated_at: 
         plays = _play_types(db.fetch_vaep_play_types(conn, cs_id, PLAY_TYPES))
         types = [plays.get((p["match_id"], p["team_id"]), _no_plays()) for p in pairs]
         own = [totals[p["match_id"], p["team_id"]] for p in pairs]
-        opp = [totals[p["match_id"], p["opponent_team_id"]] for p in pairs]
         writer.write(f"league/{season.slug}/vaep-matches.json", {
             "clubs": [t["team_abbreviation"] for t in table],
             **league_rows(pd.DataFrame(pairs), table),
             "f": [_values(s) for s in own],
-            "a": [_values(s) for s in opp],
+            "fn": [_counts(s) for s in own],
             "loss": [_loss(s["loss"]) for s in own],
             "f3": [r(s["f3"], 4) for s in own],
             "types": {k: [t[k] for t in types] for k in ("n", "v")},
@@ -192,9 +190,8 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
         matches = []
         for m in db.fetch_team_matches(conn, cs_id, team_id):
             own = totals[m["match_id"], team_id]
-            opp = totals[m["match_id"], m["opponent_team_id"]]
             by_zone = zones[m["match_id"]]
-            f3 = sum(float(row["play_v"] or 0) for z, row in by_zone.items() if z >= 50)
+            f3 = sum(float(row[k] or 0) for z, row in by_zone.items() if z >= 50 for k in ("play_v", "keeper_v"))
             if abs(f3 - own["f3"]) > 0.001:
                 raise ValueError(f"vaep: match {m['match_id']}: final third {f3:.4f} by zone, {own['f3']:.4f} by family")
             matches.append({
@@ -202,7 +199,6 @@ def build_team(conn, writer: Writer, team_cfg: TeamConfig, seasons: list[SeasonM
                 "matchday": int(m["matchday"]),
                 "is_home": m["is_home"],
                 "f": _values(own), "fn": _counts(own),
-                "a": _values(opp), "an": _counts(opp),
                 "loss": _loss(own["loss"]),
                 "types": plays.get((m["match_id"], team_id), _no_plays()),
                 "zones": {

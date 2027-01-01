@@ -124,9 +124,9 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `lab/Zones` | `ZoneText`, the pill inside the lab; `ClubStrip` (the 20 clubs, behind "Ver detalle") | laboratorio (equipo, comparar) |
 | `lab/StretchTable` | La Liga over a sample's own matchdays and venue (Pts, xP, DG, xGD); not `season/LeagueTable`, which is the season's | laboratorio (block 0.2) |
 | `lab/StatTable` | any table of the lab: a table from md, labelled blocks on a phone (never `overflow-x-auto`); one line per sample | laboratorio (4.2, 4.4, 4.8, 5.2, 5.10, 5.11) |
-| `lab/PlayTypeIcon` | a 20px drawing per tipo de jugada, always beside its name | laboratorio (1.13, 2.5) |
+| `lab/PlayTypeIcon` | a 20px drawing per tipo de jugada, always beside its name | laboratorio (0.8, 1.13, 2.5) |
 | `lab/SetPieces` `SetPieceTypes`, `CornerHabits` | set pieces per match, for and against, a zone only where it means something; corner habits against La Liga | laboratorio (4.2, 4.3) |
-| `lab/LabParts` `SeasonPath`, `Scatter`, `PlayTypeTable`, `PhaseGrid` | points against xP over xGD; 20 clubs on two named axes with the means; shots and xG by tipo de jugada with a zone; the six phases | laboratorio |
+| `lab/LabParts` `SeasonPath`, `Scatter`, `PlayTypeTable`, `PhaseGrid` | points against xP over xGD; 20 clubs on two named axes, the means as thin lines without a label; shots and xG by tipo de jugada with a zone; the six phases | laboratorio |
 | `sequence-lab/Blackboard` | the 3 / 9 / 30-zone board: numbered steps, arrows (solid = consecutive, dashed = not), step cards | laboratorio/secuencias |
 | `sequence-lab/LeagueComparison` | 20 club bars with the league mean as a line, rank only when it is stable | laboratorio/secuencias |
 | `sequences/SequenceParts` | `ChainCard` (chain large + key + numbers + actions in words), `SequenceList`, `MetricSwitch` | 02, 03, /demo |

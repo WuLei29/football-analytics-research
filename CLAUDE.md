@@ -414,7 +414,7 @@ traps for those areas. The harness plan and its status: `md/HARNESS_PLAN.md`.
   labelled marks) + `SequenceLink` + `MatchSequences` (the spot panel).
   **`/metodologia` is built (22 Dec 2026)**: prose in
   `web/content/methodology.ts`, figures from `model/vaep.json`; the lab's
-  VAEP blocks (0.7, 0.8, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
+  VAEP blocks (0.8, 1.16, 2.7, 3.5, 4.4) read the real `teams/{team}/vaep.json`
   (WEB_DATA §10b, `python -m src.export --only vaep`).
   **The lab runs on real data (23 Dec 2026)**, at `/{team}/laboratorio` and in
   the nav since 29 Dec 2026 (`equipo`, `comparar`, `secuencias` under it):

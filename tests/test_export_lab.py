@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from src.export.lab import _aerials, _shots, _triples
-from src.export.lab_totals import CORNER_COUNTS, corner_marks
+from src.export.lab_totals import CORNER_COUNTS, Bag, _errors, corner_marks
 
 
 def _shot(**over):
@@ -55,3 +55,13 @@ def test_corner_marks():
 def test_corner_marks_use_the_published_end_point():
     # 33.966 is published as 34.0, which the page reads as the far half.
     assert "near" not in _marks(end_y=33.966)
+
+
+def test_errors_count_once_and_only_when_they_led_somewhere():
+    bag = Bag(pd.MultiIndex.from_tuples([(1, 8), (1, 9)], names=["match_id", "team_id"]))
+    _errors(bag, pd.DataFrame([
+        {"match_id": 1, "team_id": 8, "to_shot": True, "to_goal": False},
+        {"match_id": 1, "team_id": 8, "to_shot": False, "to_goal": True},
+        {"match_id": 1, "team_id": 9, "to_shot": False, "to_goal": False},
+    ]))
+    assert bag.data["errors"].tolist() == [[1, 1], [0, 0]]

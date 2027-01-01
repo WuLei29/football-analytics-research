@@ -1697,8 +1697,13 @@ def fetch_vaep_families(conn, cs_id: int) -> list[dict[str, Any]]:
 
 VAEP_ZONES_SQL = f"""
 SELECT e.match_id, gold.zone_id(e.x, e.y) AS zone_id,
-       COUNT(*)          FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)) AS play_n,
-       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)) AS play_v,
+       -- Without the goalkeeper's: his many short, safe passes lit up the own box.
+       COUNT(*)          FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)
+                                   AND pms.position_group IS DISTINCT FROM 'GK') AS play_n,
+       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)
+                                   AND pms.position_group IS DISTINCT FROM 'GK') AS play_v,
+       SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (0, 1, 7, 21)
+                                   AND pms.position_group = 'GK')                AS keeper_v,
        COUNT(*)          FILTER (WHERE e.spadl_type_id IN (9, 10, 18))   AS defend_n,
        SUM(e.vaep_value) FILTER (WHERE e.spadl_type_id IN (9, 10, 18))   AS defend_v,
        COUNT(*)          FILTER (WHERE {VAEP_IS_LOSS})                   AS loss_n,
@@ -1706,6 +1711,8 @@ SELECT e.match_id, gold.zone_id(e.x, e.y) AS zone_id,
        -SUM(e.vaep_defensive) FILTER (WHERE {VAEP_IS_LOSS})              AS loss_risk
 FROM silver.events e
 JOIN silver.matches m ON m.match_id = e.match_id
+LEFT JOIN gold.player_match_stats pms
+       ON pms.match_id = e.match_id AND pms.player_id = e.player_id AND pms.team_id = e.team_id
 WHERE m.competition_season_id = %(cs_id)s
   AND e.team_id = %(team_id)s
   AND e.vaep_value IS NOT NULL
@@ -1956,6 +1963,15 @@ SELECT match_id, player_id FROM gold.player_match_stats
 WHERE competition_season_id = %(cs_id)s AND position_group = 'CB'
 """
 
+# Errors Opta marks as leading to a shot (Q169) or to a goal (Q170), by the club
+# that makes them. Annotations on top of the action, so not in LAB_EVENTS_SQL.
+LAB_ERRORS_SQL = f"""
+SELECT e.match_id, e.team_id,
+       COALESCE({_has(169)}, FALSE) AS to_shot, COALESCE({_has(170)}, FALSE) AS to_goal
+FROM silver.events e JOIN silver.matches m USING (match_id)
+WHERE m.competition_season_id = %(cs_id)s AND m.status = 'completed' AND e.event_type = 'Error'
+"""
+
 
 def fetch_lab_frames(conn, cs_id: int) -> dict[str, Any]:
     params = {"cs_id": cs_id}
@@ -1969,6 +1985,7 @@ def fetch_lab_frames(conn, cs_id: int) -> dict[str, Any]:
         "team_matches": _frame(conn, LAB_TEAM_MATCHES_SQL, params),
         "states": _frame(conn, LAB_GAME_STATES_SQL, params),
         "centre_backs": _frame(conn, LAB_CENTRE_BACKS_SQL, params),
+        "errors": _frame(conn, LAB_ERRORS_SQL, params),
     }
 
 

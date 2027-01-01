@@ -22,7 +22,6 @@ export const SEASON_RELIABILITY: Record<string, { r: number; s: number } | null>
   pass_share_def_third: { r: 0.776, s: 0.030563 },
   pass_share_mid_third: { r: 0.724, s: 0.018917 },
   pass_share_att_third: { r: 0.626, s: 0.017012 },
-  touches_in_box: { r: 0.892, s: 5.8828 },
   progressive_passes_completed: { r: 0.750, s: 3.0415 },
   progressive_carries: { r: 0.918, s: 4.019 },
   take_ons: { r: 0.793, s: 2.4428 },

@@ -36,6 +36,7 @@ const LAB_KEY: Record<string, string> = {
   crosses: "crosses_pm",
   xg_set_piece: "sp_xg_pm",
   xg_open_play: "open_xg_pm",
+  touches_in_box: "box_touches_pm",
 };
 
 /** How many metrics a card holds: two columns of three. */

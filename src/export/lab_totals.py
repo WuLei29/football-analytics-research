@@ -30,6 +30,8 @@ SET_PIECES = ["corner", "free_kick", "direct_free_kick", "throw_in", "penalty"]
 # `corners[1]` (faced). Mirrored by CORNER_COUNTS in web/lib/lab/data.ts.
 CORNER_COUNTS = ["n", "short", "in", "out", "six", "near", "left", "shot"]
 STATES = ["w", "d", "l"]
+# Of a scoreline, what block 5.7's labels read (and the minutes).
+STATE_RANK_KEYS = ["min", "xg", "xga", "shots", "seqN", "startXSum", "f3N", "passN", "longN", "lineSum", "lineN"]
 
 SHOTS = ["Goal", "Attempt Saved", "Miss", "Post"]
 DEFENSIVE = ["Tackle", "Interception", "Clearance", "Blocked Pass", "Ball recovery"]
@@ -55,14 +57,14 @@ RANK_KEYS = [
     "passes", "passesCompleted", "len", "lenBins", "switches", "prog", "crosses",
     "opPoss", "opPasses", "f3Touches", "f3TouchesOpp", "seqDistance", "seqProgression",
     "directProgM", "directSec", "regainShotBins", "boxSecBins", "entries", "entriesShot",
-    "entriesXg", "entryCh", "boxEntries", "opSeqs", "directLongSeqs", "goalKicks",
+    "entriesXg", "entryCh", "boxEntries", "boxTouches", "errors", "opSeqs", "directLongSeqs", "goalKicks",
     "goalKicksShort", "buildup", "flow", "unsettled", "phaseSec", "phaseVia",
     "playTypeShots", "playTypeXg", "ppdaPasses", "ppdaActs",
     "lineSum", "lineN", "cbBins", "highTO", "highTOShots", "shotsAg", "boxEntriesAg",
     "oppBuildup", "aerialW", "aerialL", "tackles", "tacklesW", "clearances", "counters",
     "counterXg", "highTrans", "turnovers", "regainBins", "oppXgAfterLoss", "regains",
     "regainsForward", "regainsLong", "regainOutcome", "lossesNear", "sp", "corners", "spSecondXg",
-    "zDef", "st.w.min", "st.d.min", "st.l.min", "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
+    "zDef", *(f"st.{s}.{k}" for s in STATES for k in STATE_RANK_KEYS), "led", "leadKept", "trailed", "recovered", "ptsDroppedWinning",
     "ptsGainedLosing", "leadMinutes", "leadSpells",
 ]
 
@@ -254,6 +256,7 @@ def season_bag(f: dict[str, pd.DataFrame]) -> Bag:
     _shots(bag, ev, f["sequence_play"], f["plays"], flip)
     _corners(bag, f["corners"], flip)
     _defence(bag, tm, ev, f["centre_backs"])
+    _errors(bag, f["errors"])
     _transitions(bag, seq, own, ev, opponent)
     _by_state(bag, ev, seq, own, f["states"], f["sequence_play"], flip)
     return bag
@@ -532,6 +535,12 @@ def _recovered(ev: pd.DataFrame) -> pd.DataFrame:
               | ((ev["event_type"] == "Tackle") & ev["ok"])]
 
 
+def _errors(bag: Bag, errors: pd.DataFrame) -> None:
+    """Block 2.5's line: [led to a shot, led to a goal]. Opta marks one or the other."""
+    led = errors[errors["to_shot"] | errors["to_goal"]]
+    bag.count("errors", led, (led["to_goal"].astype(int), 2))
+
+
 def _defence(bag: Bag, tm: pd.DataFrame, ev: pd.DataFrame, centre_backs: pd.DataFrame) -> None:
     for key, col in [
         ("ppdaPasses", "ppda_opp_passes"), ("ppdaActs", "ppda_def_actions"),
@@ -539,6 +548,7 @@ def _defence(bag: Bag, tm: pd.DataFrame, ev: pd.DataFrame, centre_backs: pd.Data
         ("aerialW", "aerials_won"), ("aerialL", "aerials_lost"),
         ("tackles", "tackles"), ("tacklesW", "tackles_won"), ("clearances", "clearances"),
         ("counters", "counter_attack_sequences"), ("highTrans", "high_transition_sequences"),
+        ("boxTouches", "touches_in_box"),
     ]:
         bag.put(key, tm[col].to_numpy())
     d = ev[ev["event_type"].isin(DEFENSIVE)]

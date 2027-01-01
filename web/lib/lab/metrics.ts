@@ -72,6 +72,10 @@ const NOISY: Record<string, string> = {
   shots_penalty: "son unos siete penaltis por club en toda una temporada.",
   shots_no_arrival: "son dos o tres tiros por club en toda una temporada.",
   shots_counter_attack: "son unos 14 tiros por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
+  errors_pm: "son unos 25 errores por club en toda una temporada, y el orden de los clubes cambia de una mitad a la otra.",
+  st_w_xgd: "con el marcador a favor se juegan unos 26 minutos por partido, y unas pocas ocasiones claras deciden la cifra.",
+  st_l_xgd: "con el marcador en contra se juegan unos 26 minutos por partido, y unas pocas ocasiones claras deciden la cifra.",
+  st_l_shots: "con el marcador en contra se juegan unos 26 minutos por partido, pocos para comparar clubes.",
   lead_minutes: "un club tiene unas 25 ventajas por temporada, y el minuto de un solo gol cambia mucho la media.",
 };
 /**
@@ -126,6 +130,43 @@ export const CORNER_HABITS: readonly { key: CornerCount; label: string; def: str
   { key: "near", label: "Al primer palo", def: "Centros que acaban en la mitad de la portería más cercana al banderín, hasta el punto de penalti, sobre todos los córners." },
   { key: "shot", label: "Acaban en tiro", def: "Córners con algún tiro antes de que el rival se haga con el balón, sobre todos los córners." },
 ];
+
+// ─── block 5.7: the same trait at each scoreline ────────────────────────────
+
+/** Under this many minutes a scoreline is not read at all; under the second its figure has no zone (DATA_LAB §2.2). */
+export const STATE_HIDE_MIN = 30;
+export const STATE_FLOOR_MIN = 270;
+
+/**
+ * Minutes a club spends at each scoreline per match, the mean of La Liga over
+ * both seasons. A sample's weight is its minutes there in these units: 500
+ * minutes losing say as much as an average club's 19 matches.
+ */
+const STATE_MATCH_MIN: Record<StateKey, number> = { w: 25.7, d: 48, l: 25.7 };
+
+type RankState = LabRankTotals["st"][StateKey];
+
+export interface StateTrait {
+  key: string;
+  label: string;
+  note: string;
+  unit: Unit;
+  better: "up" | null;
+  get: (s: RankState) => number | null;
+}
+
+const stateRate = (a: number, b: number, s: RankState, k = 1) => (s.min >= STATE_HIDE_MIN && b ? (k * a) / b : null);
+
+export const STATE_TRAITS: readonly StateTrait[] = [
+  { key: "xgd", label: "xGD", note: "xG a favor menos xG en contra, cada 90 minutos", unit: "sdec2", better: "up", get: (s) => stateRate(s.xg - s.xga, s.min, s, 90) },
+  { key: "shots", label: "Tiros", note: "cada 90 minutos con ese marcador", unit: "dec1", better: "up", get: (s) => stateRate(s.shots, s.min, s, 90) },
+  { key: "start", label: "Dónde empieza la posesión", note: "metros desde su portería, media", unit: "m", better: null, get: (s) => stateRate(s.startXSum, s.seqN, s) },
+  { key: "long", label: "Pases largos", note: "30 m o más, % de sus pases", unit: "pct", better: null, get: (s) => stateRate(s.longN, s.passN, s, 100) },
+  { key: "final", label: "Llega al último tercio", note: "% de sus posesiones de 3+ acciones", unit: "pct", better: "up", get: (s) => stateRate(s.f3N, s.seqN, s, 100) },
+  { key: "height", label: "Altura defensiva", note: "metros desde su portería, media", unit: "m", better: null, get: (s) => stateRate(s.lineSum, s.lineN, s) },
+];
+
+export const stateKey = (s: StateKey, trait: StateTrait) => `st_${s}_${trait.key}`;
 
 export const METRICS: LabMetric[] = [
   // ── Resumen ────────────────────────────────────────────────────────────────
@@ -270,6 +311,8 @@ export const METRICS: LabMetric[] = [
   { key: "box_entries_pm", chapter: "posesion", label: "Entradas al área", unit: "dec1", better: "up",
     def: "Posesiones que entran en el área rival con un pase completado, un centro completado o una conducción, por partido. No cuentan córners, faltas ni saques de banda.",
     get: (t) => per(t.boxEntries.pass + t.boxEntries.cross + t.boxEntries.carry, t) },
+  { key: "box_touches_pm", chapter: "posesion", label: "Toques en el área rival", unit: "dec1", better: "up",
+    def: "Acciones con balón dentro del área rival, por partido.", get: (t) => per(t.boxTouches, t) },
 
   // ── Posesión: directo o elaborado ──────────────────────────────────────────
   { key: "direct_speed", chapter: "posesion", label: "Velocidad directa", unit: "ms", better: null,
@@ -324,6 +367,11 @@ export const METRICS: LabMetric[] = [
   { key: "box_def_pm", chapter: "defensa", label: "Acciones defensivas en el área propia", unit: "dec1", better: null,
     def: "Entradas, intercepciones, despejes, pases bloqueados y recuperaciones dentro del área propia, por partido. Sin veredicto: muchas dicen que defiende cerca de su portería, no que lo haga mal.",
     get: (t) => per(t.zDef[1] + t.zDef[2] + t.zDef[3], t) },
+
+  // Block 2.5's line: a figure without a zone.
+  { key: "errors_pm", chapter: "defensa", label: "Errores que acaban en tiro o en gol", unit: "dec2", better: "down",
+    def: "Errores propios que Opta marca porque llevan a un tiro o a un gol del rival, por partido.",
+    get: (t) => per(t.errors[0] + t.errors[1], t) },
 
   // ── Transición ────────────────────────────────────────────────────────────
   { key: "counters_pm", chapter: "transicion", label: "Contraataques", unit: "dec1", better: "up",
@@ -427,6 +475,11 @@ export const METRICS: LabMetric[] = [
       const n = `${num(t.leadSpells)} ${t.leadSpells === 1 ? "ventaja" : "ventajas"}`;
       return { value: `${dec(t.leadMinutes / t.leadSpells, 0)} min`, note: `de media en ${n}`, short: n };
     } },
+  // Block 5.7. Never in the summaries: cells of one table.
+  ...(["w", "d", "l"] as const).flatMap((s) => STATE_TRAITS.map((x): LabMetric => ({
+    key: stateKey(s, x), chapter: "marcador", label: `${x.label}, ${{ w: "ganando", d: "empatando", l: "perdiendo" }[s]}`, def: x.note,
+    unit: x.unit, better: x.better, part: true, get: (t) => x.get(t.st[s]), over: (t) => t.st[s].min / STATE_MATCH_MIN[s],
+  }))),
 ];
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, LabMetric>;

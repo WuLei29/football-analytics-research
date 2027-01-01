@@ -47,7 +47,7 @@ export interface TeaserComparison {
 function sampleName(spec: SampleSpec): string {
   if (spec.preset.startsWith("period:")) return spec.preset.slice("period:".length);
   if (spec.venue !== "all") return spec.venue === "home" ? "En casa" : "Fuera";
-  return spec.preset === "first" ? "Primera vuelta" : "Segunda vuelta";
+  return spec.preset.startsWith("first") ? "Primera vuelta" : "Segunda vuelta";
 }
 
 export function labTeaser(file: TeamLab): TeaserComparison[] {

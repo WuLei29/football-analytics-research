@@ -16,7 +16,7 @@
  */
 
 import {
-  RANK_KEYS, VENUE_KEYS, type LabColumns, type LabLeagueMatches, type LabRankTotals, type TeamVaep, type VaepLeagueMatches, type VaepPlayTypes,
+  RANK_KEYS, STATE_RANK_KEYS, VENUE_KEYS, type LabColumns, type LabLeagueMatches, type LabRankTotals, type TeamVaep, type VaepLeagueMatches, type VaepPlayTypes,
 } from "@/lib/data/types";
 
 import { leagueOf, resolveSample, seasonLabel, selectionMatches, type Lab, type SampleSpec, type Venue } from "./data";
@@ -142,7 +142,7 @@ const addTree = (a: unknown, b: unknown): unknown =>
 /** Every club of the seasons over all its matches: no file needed. */
 export function wholeReference(lab: Lab, vaep: TeamVaep, s: Stretch): Reference {
   const clubs = leagueOf(lab, s.seasons).clubs;
-  const value = gather(s, (season) => new Map(vaep.seasons[season].league.map(({ abbr, matches, f, a, loss, f3, types }) => [abbr, { matches, f, a, loss, f3, types }])));
+  const value = gather(s, (season) => new Map(vaep.seasons[season].league.map(({ abbr, matches, f, fn, loss, f3, types }) => [abbr, { matches, f, fn, loss, f3, types }])));
   return {
     status: "ready", clubs, vaep: value.map(([abbr, t]) => ({ abbr, ...t })), phrase: s.phrase,
   };
@@ -158,7 +158,7 @@ export function stretchReference(s: Stretch, files: Record<string, LeagueFiles>)
   const vaep = gather(s, (season) => {
     const { vaep: v } = files[season];
     return mapped(rowsOf(v, season, s), (r) => ({
-      matches: r.length, f: sumRows(v.f, r) as number[], a: sumRows(v.a, r) as number[], loss: sumRows(v.loss, r) as number[],
+      matches: r.length, f: sumRows(v.f, r) as number[], fn: sumRows(v.fn, r) as number[], loss: sumRows(v.loss, r) as number[],
       f3: sumRows(v.f3, r) as number,
       types: sumRows(v.types, r) as VaepPlayTypes,
     }));
@@ -187,7 +187,11 @@ export function loadLeagueMatches(season: string): Promise<LeagueFiles> {
       read<LabLeagueMatches>(`/data/league/${season}/lab-matches.json`),
       read<VaepLeagueMatches>(`/data/league/${season}/vaep-matches.json`),
     ]).then(([lab, vaep]) => {
-      const missing = [...RANK_KEYS, "st"].filter((k) => !(k in lab.t));
+      const st = lab.t.st as { [key: string]: object } | undefined;
+      const missing = [
+        ...RANK_KEYS.filter((k) => !(k in lab.t)),
+        ...STATE_RANK_KEYS.filter((k) => !st || !Object.values(st).every((s) => k in s)).map((k) => `st.${k}`),
+      ];
       if (missing.length) throw new Error(`lab-matches.json ${season}: falta ${missing.join(", ")}`);
       return { lab, vaep };
     });
