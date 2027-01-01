@@ -21,8 +21,9 @@
  * Pizarra (24 Oct 2026): the handoff's mono label, bold display figures and
  * one-colour bar became 14px slate labels, light figures and a two-ink bar,
  * so the opponent's share is drawn and not only implied by the gap. Which
- * side is which is said once, in the panel's caption, rather than by an
- * abbreviation row that three columns made ambiguous.
+ * side is which is said once, by the two names beside the panel's heading,
+ * rather than by an abbreviation row. The rows share out the height of the pass
+ * network beside them (1 Jan 2027).
  */
 
 import { dec, num, orEmpty } from "@/lib/format";
@@ -68,7 +69,7 @@ export function MatchTotals({
 
   return (
     <>
-      <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+      <div className="grid flex-1 content-between gap-x-10 gap-y-4 md:grid-cols-2">
         {totals.map((total) => {
           // Clamped: a VAEP sum can fall below zero, a share of a bar cannot.
           const home = Math.max(0, total.home ?? 0);

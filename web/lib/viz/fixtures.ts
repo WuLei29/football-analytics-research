@@ -256,6 +256,7 @@ export const demoProgression: MapProgression[] = (() => {
       end_y: Number(Math.max(2, Math.min(66, y + (random() - 0.5) * 24)).toFixed(1)),
       completed: random() > 0.18,
       vaep: Number((0.12 - i * 0.003).toFixed(3)),
+      end: i === 4 ? ("goal" as const) : i % 6 === 1 ? ("shot" as const) : null,
       chipped: !carry && i % 3 === 1,
       minute: 3 + i * 3,
       player: null,
@@ -294,13 +295,14 @@ export const demoDefence: { line_x: number; actions: MapDefence[] } = (() => {
 
   return {
     line_x: 41.6,
-    actions: Array.from({ length: 34 }, () => ({
+    actions: Array.from({ length: 34 }, (_, i) => ({
       type: types[Math.floor(random() * types.length)],
       x: Number((24 + Math.pow(random(), 0.8) * 66).toFixed(1)),
       y: Number((3 + random() * 62).toFixed(1)),
       outcome: random() > 0.42 ? ("won" as const) : ("lost" as const),
       minute: 1 + Math.floor(random() * 95),
       player: defenders[Math.floor(random() * defenders.length)],
+      end: i === 9 ? ("goal" as const) : i % 8 === 3 ? ("shot" as const) : null,
     })).sort((a, b) => a.minute - b.minute),
   };
 })();

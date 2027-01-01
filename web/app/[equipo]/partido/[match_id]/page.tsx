@@ -29,6 +29,10 @@
  * ZoneHeatmap, SequenceDetail) draw in the Pizarra tokens (since the last
  * handoff page moved, 24 Oct 2026).
  *
+ * Since 1 Jan 2027 (the author's second review) each block's caption opens from
+ * its heading, and panels side by side end level with no grey: the totals'
+ * rows and the maps' readouts take what height is left.
+ *
  * The published club is the blue one wherever a colour distinguishes the
  * sides; `match.team_side` says which side that is (§7). Since 2 Nov 2026
  * the other side is drawn in its own club colour: the page root sets
@@ -50,6 +54,7 @@ import { SequenceLinkProvider } from "@/components/match/SequenceLink";
 import { BoardFooter } from "@/components/shell/BoardFooter";
 import { Exits } from "@/components/shell/Exits";
 import { PillNav } from "@/components/shell/PillNav";
+import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { Momentum } from "@/components/viz/Momentum";
 import { NetworkFlows } from "@/components/match/NetworkFlows";
 import { Crest } from "@/components/shell/Crest";
@@ -224,11 +229,10 @@ export default async function MatchPage({ params }: PageProps) {
           {/* --- Momentum --------------------------------------------------- */}
           <section aria-labelledby="momentum" className="mt-8 rounded-panel bg-panel p-6 sm:p-8 lg:mt-10">
             <h2 id="momentum" className="text-[22px] font-semibold tracking-[-0.02em]">
-              {copy.momentumHeading}
+              <DefinedTerm label={copy.momentumHeading}>
+                {copy.momentumCaption(MOMENTUM_WINDOW, published.short_name, opponent.short_name)}
+              </DefinedTerm>
             </h2>
-            <p className="mt-1 text-[14px] text-slate">
-              {copy.momentumCaption(MOMENTUM_WINDOW, published.short_name, opponent.short_name)}
-            </p>
             {/* On a phone the chart keeps a readable width and scrolls inside
                 its panel rather than shrinking its labels to specks. */}
             <div className="-mx-2 mt-4 overflow-x-auto px-2">
@@ -247,17 +251,27 @@ export default async function MatchPage({ params }: PageProps) {
 
           {/* --- Totals beside the pass network (handoff block 3) ---------- */}
           <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-8">
-            <section aria-labelledby="datos" className="rounded-panel bg-panel p-6 sm:p-8">
-              <h2 id="datos" className="text-[22px] font-semibold tracking-[-0.02em]">
-                {copy.totalsHeading}
-              </h2>
-              <p className="mt-1 text-[14px] text-slate">{copy.totalsCaption(header.home.short_name, header.away.short_name)}</p>
-              <div className="mt-5">
+            <section aria-labelledby="datos" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 id="datos" className="text-[22px] font-semibold tracking-[-0.02em]">
+                  <DefinedTerm label={copy.totalsHeading}>{copy.totalsCaption(header.home.short_name, header.away.short_name)}</DefinedTerm>
+                </h2>
+                {/* Whose side is which, in the order and the ink of the bars. */}
+                <p className="flex gap-4 text-[14px] text-slate">
+                  {(["home", "away"] as const).map((side) => (
+                    <span key={side} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={`size-2.5 rounded-full ${side === teamSide ? "bg-team" : "bg-rival"}`} />
+                      {header[side].short_name}
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <div className="mt-5 flex flex-1 flex-col">
                 <MatchTotals totals={totals} teamSide={teamSide} />
               </div>
             </section>
 
-            <section aria-labelledby="red" className="rounded-panel bg-panel p-6 sm:p-8">
+            <section aria-labelledby="red" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
               <NetworkFlows team={{ network, flows }} rival={rival} names={names} headingId="red" />
             </section>
           </div>
@@ -265,15 +279,14 @@ export default async function MatchPage({ params }: PageProps) {
           {/* Blocks 5-7: a click on a map mark opens its chain in the spot. */}
           <SequenceLinkProvider ids={file.sequences.map((s) => s.sequence_id)}>
             {/* --- Shot map beside the xT surface (handoff block 4) -------- */}
-            {/* 2.1 : 1, the handoff's ratio: a horizontal pitch beside a
-                vertical one come out about the same height at any width. */}
-            <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)] lg:gap-8">
-              <section aria-labelledby="tiros" className="rounded-panel bg-panel p-6 sm:p-8">
+            {/* 1.93 : 1: a horizontal pitch beside a vertical one come out about
+                the same height at any width; the readout takes the rest. */}
+            <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.93fr)_minmax(0,1fr)] lg:gap-8">
+              <section aria-labelledby="tiros" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
                 <h2 id="tiros" className="text-[22px] font-semibold tracking-[-0.02em]">
-                  {copy.shotsHeading}
+                  <DefinedTerm label={copy.shotsHeading}>{copy.shotsCaption}</DefinedTerm>
                 </h2>
-                <p className="mt-1 text-[14px] text-slate">{copy.shotsCaption}</p>
-                <div className="mt-5">
+                <div className="mt-5 flex flex-1 flex-col">
                   {/* Coordinates are final: the export mirrored the opponent
                       so the two sides shoot at opposite goals (§3.1). */}
                   <MatchMap
@@ -297,29 +310,28 @@ export default async function MatchPage({ params }: PageProps) {
                 </div>
               </section>
 
-              <section aria-labelledby="superficie" className="rounded-panel bg-panel p-6 sm:p-8">
+              <section aria-labelledby="superficie" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
                 <XtSurface team={xt_zones} rival={rival.xt_zones} names={names} headingId="superficie" />
               </section>
             </div>
 
             {/* --- Progression beside the defensive actions (block 5) ------ */}
-            <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-2 lg:gap-8">
-              <section aria-labelledby="progresion" className="rounded-panel bg-panel p-6 sm:p-8">
+            {/* 1.2 : 1: the wider pitch makes up for the defence's type pills. */}
+            <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8">
+              <section aria-labelledby="progresion" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
                 <h2 id="progresion" className="text-[22px] font-semibold tracking-[-0.02em]">
-                  {copy.progressionHeading}
+                  <DefinedTerm label={copy.progressionHeading}>{copy.progressionCaption(progression.length)}</DefinedTerm>
                 </h2>
-                <p className="mt-1 text-[14px] text-slate">{copy.progressionCaption(progression.length)}</p>
-                <div className="mt-5">
+                <div className="mt-5 flex flex-1 flex-col">
                   <MatchMap mode="progression" actions={progression} />
                 </div>
               </section>
 
-              <section aria-labelledby="defensa" className="rounded-panel bg-panel p-6 sm:p-8">
+              <section aria-labelledby="defensa" className="flex flex-col rounded-panel bg-panel p-6 sm:p-8">
                 <h2 id="defensa" className="text-[22px] font-semibold tracking-[-0.02em]">
-                  {copy.defenceHeading}
+                  <DefinedTerm label={copy.defenceHeading}>{copy.defenceCaption(defence.actions.length)}</DefinedTerm>
                 </h2>
-                <p className="mt-1 text-[14px] text-slate">{copy.defenceCaption(defence.actions.length)}</p>
-                <div className="mt-5">
+                <div className="mt-5 flex flex-1 flex-col">
                   <MatchMap mode="defence" actions={defence.actions} lineX={defence.line_x} />
                 </div>
               </section>
@@ -331,7 +343,7 @@ export default async function MatchPage({ params }: PageProps) {
               aria-labelledby="jugadas-titulo"
               className="mt-6 scroll-mt-24 rounded-panel bg-spot p-4 sm:p-6 lg:mt-8"
             >
-              <MatchSequences sequences={file.sequences.map((s) => sequenceEntry(s))} />
+              <MatchSequences sequences={file.sequences.map((s) => sequenceEntry(s, undefined, s.danger_pct))} dangerScale={file.danger_scale} />
             </section>
           </SequenceLinkProvider>
 

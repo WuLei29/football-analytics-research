@@ -1,7 +1,13 @@
 {
+  "danger_scale": [
+    1.4,
+    6.8,
+    23.9
+  ],
   "defence": {
     "actions": [
       {
+        "end": null,
         "minute": 0,
         "outcome": "lost",
         "player": "Cala",
@@ -11,6 +17,7 @@
         "y": 9.4
       },
       {
+        "end": null,
         "minute": 0,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -20,6 +27,7 @@
         "y": 57.5
       },
       {
+        "end": null,
         "minute": 0,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -29,6 +37,8 @@
         "y": 43.5
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 1,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -38,6 +48,7 @@
         "y": 12.6
       },
       {
+        "end": null,
         "minute": 3,
         "outcome": "won",
         "player": "C. Riedel",
@@ -47,6 +58,7 @@
         "y": 22.4
       },
       {
+        "end": null,
         "minute": 4,
         "outcome": "lost",
         "player": "Roberto Fernández",
@@ -56,6 +68,7 @@
         "y": 36.4
       },
       {
+        "end": null,
         "minute": 8,
         "outcome": "lost",
         "player": "Cala",
@@ -65,6 +78,7 @@
         "y": 22.2
       },
       {
+        "end": null,
         "minute": 8,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -74,6 +88,7 @@
         "y": 28.6
       },
       {
+        "end": null,
         "minute": 9,
         "outcome": "won",
         "player": "Cala",
@@ -83,6 +98,7 @@
         "y": 4.4
       },
       {
+        "end": null,
         "minute": 9,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -92,6 +108,7 @@
         "y": 4.4
       },
       {
+        "end": null,
         "minute": 10,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -101,6 +118,7 @@
         "y": 51.5
       },
       {
+        "end": null,
         "minute": 10,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -110,6 +128,7 @@
         "y": 50.7
       },
       {
+        "end": null,
         "minute": 10,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -119,6 +138,7 @@
         "y": 60.0
       },
       {
+        "end": null,
         "minute": 10,
         "outcome": "won",
         "player": "T. Dolan",
@@ -128,6 +148,7 @@
         "y": 64.2
       },
       {
+        "end": null,
         "minute": 11,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -137,6 +158,7 @@
         "y": 17.7
       },
       {
+        "end": null,
         "minute": 11,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -146,6 +168,7 @@
         "y": 14.6
       },
       {
+        "end": null,
         "minute": 11,
         "outcome": "lost",
         "player": "Cala",
@@ -155,6 +178,7 @@
         "y": 18.0
       },
       {
+        "end": null,
         "minute": 11,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -164,6 +188,7 @@
         "y": 3.2
       },
       {
+        "end": null,
         "minute": 12,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -173,6 +198,7 @@
         "y": 4.0
       },
       {
+        "end": null,
         "minute": 12,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -182,6 +208,7 @@
         "y": 6.1
       },
       {
+        "end": null,
         "minute": 14,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -191,6 +218,7 @@
         "y": 3.9
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "won",
         "player": "C. Riedel",
@@ -200,6 +228,7 @@
         "y": 35.6
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "won",
         "player": "C. Riedel",
@@ -209,6 +238,7 @@
         "y": 35.6
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -218,6 +248,7 @@
         "y": 45.5
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "lost",
         "player": "Javi Hernández",
@@ -227,6 +258,7 @@
         "y": 42.0
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -236,6 +268,7 @@
         "y": 42.8
       },
       {
+        "end": null,
         "minute": 15,
         "outcome": "won",
         "player": "T. Dolan",
@@ -245,6 +278,7 @@
         "y": 52.5
       },
       {
+        "end": null,
         "minute": 16,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -254,6 +288,7 @@
         "y": 17.4
       },
       {
+        "end": null,
         "minute": 16,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -263,6 +298,7 @@
         "y": 29.5
       },
       {
+        "end": null,
         "minute": 17,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -272,6 +308,7 @@
         "y": 16.9
       },
       {
+        "end": null,
         "minute": 17,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -281,6 +318,7 @@
         "y": 20.3
       },
       {
+        "end": null,
         "minute": 17,
         "outcome": "won",
         "player": "Cala",
@@ -290,6 +328,7 @@
         "y": 3.3
       },
       {
+        "end": null,
         "minute": 17,
         "outcome": "won",
         "player": "C. Riedel",
@@ -299,6 +338,7 @@
         "y": 7.5
       },
       {
+        "end": null,
         "minute": 18,
         "outcome": "lost",
         "player": "C. Riedel",
@@ -308,6 +348,7 @@
         "y": 26.3
       },
       {
+        "end": null,
         "minute": 19,
         "outcome": "lost",
         "player": "Urko González de Zárate",
@@ -317,6 +358,7 @@
         "y": 9.9
       },
       {
+        "end": null,
         "minute": 19,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -326,6 +368,7 @@
         "y": 21.2
       },
       {
+        "end": null,
         "minute": 23,
         "outcome": "won",
         "player": "T. Dolan",
@@ -335,6 +378,7 @@
         "y": 52.6
       },
       {
+        "end": null,
         "minute": 23,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -344,6 +388,7 @@
         "y": 49.4
       },
       {
+        "end": "shot",
         "minute": 23,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -353,6 +398,7 @@
         "y": 59.0
       },
       {
+        "end": null,
         "minute": 24,
         "outcome": "lost",
         "player": "Roberto Fernández",
@@ -362,6 +408,7 @@
         "y": 35.0
       },
       {
+        "end": null,
         "minute": 26,
         "outcome": "lost",
         "player": "Roberto Fernández",
@@ -371,6 +418,7 @@
         "y": 35.3
       },
       {
+        "end": null,
         "minute": 27,
         "outcome": "won",
         "player": "Cala",
@@ -380,6 +428,7 @@
         "y": 33.9
       },
       {
+        "end": null,
         "minute": 27,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -389,6 +438,7 @@
         "y": 35.0
       },
       {
+        "end": null,
         "minute": 28,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -398,6 +448,7 @@
         "y": 5.1
       },
       {
+        "end": null,
         "minute": 28,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -407,6 +458,7 @@
         "y": 7.5
       },
       {
+        "end": null,
         "minute": 28,
         "outcome": "won",
         "player": "C. Riedel",
@@ -416,6 +468,7 @@
         "y": 23.3
       },
       {
+        "end": null,
         "minute": 28,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -425,6 +478,8 @@
         "y": 37.9
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 32,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -434,6 +489,8 @@
         "y": 11.7
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 32,
         "outcome": "won",
         "player": "Roberto Fernández",
@@ -443,6 +500,7 @@
         "y": 18.6
       },
       {
+        "end": null,
         "minute": 34,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -452,6 +510,7 @@
         "y": 32.7
       },
       {
+        "end": null,
         "minute": 34,
         "outcome": "lost",
         "player": "Roberto Fernández",
@@ -461,6 +520,7 @@
         "y": 30.3
       },
       {
+        "end": null,
         "minute": 34,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -470,6 +530,7 @@
         "y": 36.3
       },
       {
+        "end": null,
         "minute": 34,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -479,6 +540,7 @@
         "y": 22.4
       },
       {
+        "end": null,
         "minute": 34,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -488,6 +550,7 @@
         "y": 33.5
       },
       {
+        "end": null,
         "minute": 37,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -497,6 +560,7 @@
         "y": 53.7
       },
       {
+        "end": null,
         "minute": 37,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -506,6 +570,7 @@
         "y": 63.2
       },
       {
+        "end": null,
         "minute": 37,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -515,6 +580,7 @@
         "y": 59.2
       },
       {
+        "end": null,
         "minute": 38,
         "outcome": "lost",
         "player": "C. Riedel",
@@ -524,6 +590,7 @@
         "y": 18.5
       },
       {
+        "end": null,
         "minute": 41,
         "outcome": "won",
         "player": "Cala",
@@ -533,6 +600,7 @@
         "y": 9.5
       },
       {
+        "end": "shot",
         "minute": 41,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -542,6 +610,7 @@
         "y": 58.2
       },
       {
+        "end": "shot",
         "minute": 41,
         "outcome": "won",
         "player": "T. Dolan",
@@ -551,6 +620,7 @@
         "y": 59.7
       },
       {
+        "end": null,
         "minute": 42,
         "outcome": "won",
         "player": "Cala",
@@ -560,6 +630,7 @@
         "y": 3.3
       },
       {
+        "end": null,
         "minute": 43,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -569,6 +640,7 @@
         "y": 20.0
       },
       {
+        "end": null,
         "minute": 44,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -578,6 +650,7 @@
         "y": 16.9
       },
       {
+        "end": null,
         "minute": 44,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -587,6 +660,7 @@
         "y": 27.9
       },
       {
+        "end": null,
         "minute": 45,
         "outcome": "won",
         "player": "C. Riedel",
@@ -596,6 +670,7 @@
         "y": 36.0
       },
       {
+        "end": null,
         "minute": 45,
         "outcome": "won",
         "player": "Cala",
@@ -605,6 +680,7 @@
         "y": 47.4
       },
       {
+        "end": null,
         "minute": 46,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -614,6 +690,7 @@
         "y": 7.1
       },
       {
+        "end": "shot",
         "minute": 46,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -623,6 +700,7 @@
         "y": 8.9
       },
       {
+        "end": "shot",
         "minute": 46,
         "outcome": "won",
         "player": "T. Dolan",
@@ -632,6 +710,7 @@
         "y": 12.4
       },
       {
+        "end": null,
         "minute": 47,
         "outcome": "lost",
         "player": "Edu Expósito",
@@ -641,6 +720,7 @@
         "y": 49.1
       },
       {
+        "end": null,
         "minute": 47,
         "outcome": "won",
         "player": "T. Dolan",
@@ -650,6 +730,7 @@
         "y": 39.0
       },
       {
+        "end": "shot",
         "minute": 48,
         "outcome": "won",
         "player": "T. Dolan",
@@ -659,6 +740,7 @@
         "y": 53.1
       },
       {
+        "end": null,
         "minute": 48,
         "outcome": "won",
         "player": "T. Dolan",
@@ -668,6 +750,7 @@
         "y": 58.8
       },
       {
+        "end": null,
         "minute": 51,
         "outcome": "won",
         "player": "Cala",
@@ -677,6 +760,7 @@
         "y": 5.8
       },
       {
+        "end": null,
         "minute": 51,
         "outcome": "won",
         "player": "Cala",
@@ -686,6 +770,7 @@
         "y": 8.2
       },
       {
+        "end": null,
         "minute": 53,
         "outcome": "won",
         "player": "T. Dolan",
@@ -695,6 +780,7 @@
         "y": 62.2
       },
       {
+        "end": null,
         "minute": 53,
         "outcome": "won",
         "player": "T. Dolan",
@@ -704,6 +790,7 @@
         "y": 62.2
       },
       {
+        "end": null,
         "minute": 55,
         "outcome": "won",
         "player": "T. Dolan",
@@ -713,6 +800,7 @@
         "y": 47.4
       },
       {
+        "end": null,
         "minute": 55,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -722,6 +810,7 @@
         "y": 35.0
       },
       {
+        "end": "shot",
         "minute": 55,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -731,6 +820,7 @@
         "y": 37.9
       },
       {
+        "end": null,
         "minute": 58,
         "outcome": "lost",
         "player": "O. El Hilali",
@@ -740,6 +830,7 @@
         "y": 29.7
       },
       {
+        "end": null,
         "minute": 60,
         "outcome": "won",
         "player": "Urko González de Zárate",
@@ -749,6 +840,7 @@
         "y": 22.5
       },
       {
+        "end": null,
         "minute": 63,
         "outcome": "won",
         "player": "T. Dolan",
@@ -758,6 +850,7 @@
         "y": 57.0
       },
       {
+        "end": null,
         "minute": 65,
         "outcome": "lost",
         "player": "Cala",
@@ -767,6 +860,7 @@
         "y": 6.3
       },
       {
+        "end": null,
         "minute": 68,
         "outcome": "won",
         "player": "T. Dolan",
@@ -776,6 +870,7 @@
         "y": 60.4
       },
       {
+        "end": null,
         "minute": 69,
         "outcome": "won",
         "player": "C. Riedel",
@@ -785,6 +880,7 @@
         "y": 17.5
       },
       {
+        "end": null,
         "minute": 69,
         "outcome": "won",
         "player": "C. Riedel",
@@ -794,6 +890,7 @@
         "y": 17.5
       },
       {
+        "end": null,
         "minute": 69,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -803,6 +900,7 @@
         "y": 38.5
       },
       {
+        "end": null,
         "minute": 69,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -812,6 +910,7 @@
         "y": 39.5
       },
       {
+        "end": null,
         "minute": 72,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -821,6 +920,7 @@
         "y": 48.9
       },
       {
+        "end": null,
         "minute": 72,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -830,6 +930,7 @@
         "y": 48.9
       },
       {
+        "end": null,
         "minute": 73,
         "outcome": "lost",
         "player": "O. El Hilali",
@@ -839,6 +940,7 @@
         "y": 36.2
       },
       {
+        "end": null,
         "minute": 74,
         "outcome": "won",
         "player": "C. Riedel",
@@ -848,6 +950,7 @@
         "y": 37.9
       },
       {
+        "end": null,
         "minute": 74,
         "outcome": "won",
         "player": "C. Riedel",
@@ -857,6 +960,7 @@
         "y": 24.8
       },
       {
+        "end": null,
         "minute": 74,
         "outcome": "won",
         "player": "C. Riedel",
@@ -866,6 +970,7 @@
         "y": 24.8
       },
       {
+        "end": null,
         "minute": 74,
         "outcome": "won",
         "player": "T. Dolan",
@@ -875,6 +980,7 @@
         "y": 7.8
       },
       {
+        "end": null,
         "minute": 74,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -884,6 +990,7 @@
         "y": 62.8
       },
       {
+        "end": null,
         "minute": 77,
         "outcome": "won",
         "player": "T. Dolan",
@@ -893,6 +1000,7 @@
         "y": 58.0
       },
       {
+        "end": null,
         "minute": 77,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -902,6 +1010,7 @@
         "y": 60.0
       },
       {
+        "end": null,
         "minute": 79,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -911,6 +1020,7 @@
         "y": 29.2
       },
       {
+        "end": null,
         "minute": 79,
         "outcome": "won",
         "player": "O. El Hilali",
@@ -920,6 +1030,7 @@
         "y": 29.2
       },
       {
+        "end": null,
         "minute": 79,
         "outcome": "won",
         "player": "Javi Hernández",
@@ -929,6 +1040,7 @@
         "y": 7.4
       },
       {
+        "end": "goal",
         "minute": 79,
         "outcome": "won",
         "player": "Pol Lozano",
@@ -938,6 +1050,7 @@
         "y": 15.6
       },
       {
+        "end": null,
         "minute": 82,
         "outcome": "won",
         "player": "Pol Lozano",
@@ -947,6 +1060,7 @@
         "y": 14.4
       },
       {
+        "end": null,
         "minute": 83,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -956,6 +1070,7 @@
         "y": 59.6
       },
       {
+        "end": null,
         "minute": 83,
         "outcome": "won",
         "player": "Edu Expósito",
@@ -965,6 +1080,7 @@
         "y": 59.4
       },
       {
+        "end": null,
         "minute": 84,
         "outcome": "won",
         "player": "Roger Hinojo",
@@ -974,6 +1090,7 @@
         "y": 37.1
       },
       {
+        "end": null,
         "minute": 85,
         "outcome": "won",
         "player": "Pere Milla",
@@ -983,6 +1100,7 @@
         "y": 6.8
       },
       {
+        "end": null,
         "minute": 86,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -992,6 +1110,8 @@
         "y": 58.0
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 86,
         "outcome": "won",
         "player": "Pere Milla",
@@ -1001,6 +1121,8 @@
         "y": 45.8
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 89,
         "outcome": "won",
         "player": "Pere Milla",
@@ -1010,6 +1132,8 @@
         "y": 6.5
       },
       {
+        "end": "shot",
+        "end_later": true,
         "minute": 89,
         "outcome": "won",
         "player": "Pere Milla",
@@ -1019,6 +1143,7 @@
         "y": 7.5
       },
       {
+        "end": "shot",
         "minute": 89,
         "outcome": "won",
         "player": "Rafel Bauzà",
@@ -1028,6 +1153,7 @@
         "y": 18.8
       },
       {
+        "end": null,
         "minute": 90,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -1037,6 +1163,7 @@
         "y": 41.1
       },
       {
+        "end": null,
         "minute": 90,
         "outcome": "won",
         "player": "Unai Núñez",
@@ -1046,6 +1173,7 @@
         "y": 35.8
       },
       {
+        "end": null,
         "minute": 91,
         "outcome": "lost",
         "player": "Unai Núñez",
@@ -1307,7 +1435,7 @@
     ],
     "same_zone": 58
   },
-  "generated_at": "2026-12-30T16:39:42Z",
+  "generated_at": "2027-01-01T20:28:16Z",
   "match": {
     "away": {
       "abbr": "LEV",
@@ -2710,6 +2838,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "goal",
       "end_x": 97.2,
       "end_y": 36.7,
       "kind": "pass",
@@ -2724,6 +2853,7 @@
     {
       "chipped": true,
       "completed": true,
+      "end": null,
       "end_x": 94.6,
       "end_y": 27.4,
       "kind": "pass",
@@ -2738,6 +2868,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 96.6,
       "end_y": 47.0,
       "kind": "carry",
@@ -2752,6 +2883,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 81.2,
       "end_y": 39.3,
       "kind": "carry",
@@ -2766,6 +2898,7 @@
     {
       "chipped": true,
       "completed": true,
+      "end": "shot",
       "end_x": 85.9,
       "end_y": 33.3,
       "kind": "pass",
@@ -2780,6 +2913,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 91.0,
       "end_y": 45.2,
       "kind": "pass",
@@ -2794,6 +2928,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 92.4,
       "end_y": 11.7,
       "kind": "carry",
@@ -2808,6 +2943,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 91.3,
       "end_y": 36.7,
       "kind": "pass",
@@ -2822,6 +2958,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 73.2,
       "end_y": 35.5,
       "kind": "pass",
@@ -2836,6 +2973,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 86.3,
       "end_y": 53.0,
       "kind": "carry",
@@ -2850,6 +2988,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 96.3,
       "end_y": 48.6,
       "kind": "carry",
@@ -2864,6 +3003,7 @@
     {
       "chipped": true,
       "completed": true,
+      "end": "goal",
       "end_x": 95.4,
       "end_y": 52.8,
       "kind": "pass",
@@ -2878,6 +3018,7 @@
     {
       "chipped": true,
       "completed": true,
+      "end": null,
       "end_x": 76.4,
       "end_y": 49.4,
       "kind": "pass",
@@ -2892,6 +3033,8 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
+      "end_later": true,
       "end_x": 94.1,
       "end_y": 47.3,
       "kind": "carry",
@@ -2906,6 +3049,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 74.4,
       "end_y": 24.7,
       "kind": "carry",
@@ -2920,6 +3064,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "goal",
       "end_x": 86.2,
       "end_y": 12.9,
       "kind": "carry",
@@ -2934,6 +3079,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 86.2,
       "end_y": 53.7,
       "kind": "carry",
@@ -2948,6 +3094,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 91.3,
       "end_y": 44.3,
       "kind": "pass",
@@ -2962,6 +3109,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 83.9,
       "end_y": 49.0,
       "kind": "pass",
@@ -2976,6 +3124,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
       "end_x": 86.3,
       "end_y": 36.2,
       "kind": "pass",
@@ -2990,6 +3139,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 79.9,
       "end_y": 35.2,
       "kind": "pass",
@@ -3004,6 +3154,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 72.3,
       "end_y": 37.1,
       "kind": "carry",
@@ -3018,6 +3169,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 89.9,
       "end_y": 52.9,
       "kind": "carry",
@@ -3032,6 +3184,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 65.3,
       "end_y": 44.7,
       "kind": "pass",
@@ -3046,6 +3199,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 69.9,
       "end_y": 47.2,
       "kind": "pass",
@@ -3060,6 +3214,8 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "shot",
+      "end_later": true,
       "end_x": 84.4,
       "end_y": 44.9,
       "kind": "pass",
@@ -3074,6 +3230,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 76.8,
       "end_y": 14.5,
       "kind": "carry",
@@ -3088,6 +3245,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": "goal",
       "end_x": 85.2,
       "end_y": 34.3,
       "kind": "pass",
@@ -3102,6 +3260,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 89.7,
       "end_y": 57.9,
       "kind": "carry",
@@ -3116,6 +3275,7 @@
     {
       "chipped": false,
       "completed": true,
+      "end": null,
       "end_x": 66.6,
       "end_y": 58.8,
       "kind": "pass",
@@ -4068,6 +4228,7 @@
         }
       ],
       "danger": 0.363,
+      "danger_pct": 99.6,
       "duration_s": 42.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -4218,6 +4379,7 @@
         }
       ],
       "danger": 0.228,
+      "danger_pct": 98.8,
       "duration_s": 7.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -4401,6 +4563,7 @@
         }
       ],
       "danger": 0.129,
+      "danger_pct": 96.4,
       "duration_s": 16.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -4518,6 +4681,7 @@
         }
       ],
       "danger": 0.153,
+      "danger_pct": 97.3,
       "duration_s": 11.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -4754,6 +4918,7 @@
         }
       ],
       "danger": 0.12,
+      "danger_pct": 96.0,
       "duration_s": 17.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -5081,6 +5246,7 @@
         }
       ],
       "danger": 0.095,
+      "danger_pct": 94.0,
       "duration_s": 36.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -5183,6 +5349,7 @@
         }
       ],
       "danger": 0.177,
+      "danger_pct": 97.9,
       "duration_s": 4.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -5563,6 +5730,7 @@
         }
       ],
       "danger": 0.078,
+      "danger_pct": 91.7,
       "duration_s": 42.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -5999,6 +6167,7 @@
         }
       ],
       "danger": 0.124,
+      "danger_pct": 96.2,
       "duration_s": 61.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -6158,6 +6327,7 @@
         }
       ],
       "danger": 0.186,
+      "danger_pct": 98.1,
       "duration_s": 11.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -6505,6 +6675,7 @@
         }
       ],
       "danger": 0.088,
+      "danger_pct": 93.2,
       "duration_s": 29.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -6789,6 +6960,7 @@
         }
       ],
       "danger": 0.076,
+      "danger_pct": 91.4,
       "duration_s": 29.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -6933,6 +7105,7 @@
         }
       ],
       "danger": 0.035,
+      "danger_pct": 77.6,
       "duration_s": 9.0,
       "end_action": "take_on",
       "ends_in_shot": false,
@@ -7293,6 +7466,7 @@
         }
       ],
       "danger": 0.057,
+      "danger_pct": 87.3,
       "duration_s": 33.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -7409,6 +7583,7 @@
         }
       ],
       "danger": 0.043,
+      "danger_pct": 82.3,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -7570,6 +7745,7 @@
         }
       ],
       "danger": 0.105,
+      "danger_pct": 95.0,
       "duration_s": 12.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -7854,6 +8030,7 @@
         }
       ],
       "danger": 0.045,
+      "danger_pct": 83.2,
       "duration_s": 24.0,
       "end_action": "take_on",
       "ends_in_shot": false,
@@ -8068,6 +8245,7 @@
         }
       ],
       "danger": 0.028,
+      "danger_pct": 71.3,
       "duration_s": 20.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -8307,6 +8485,7 @@
         }
       ],
       "danger": 0.104,
+      "danger_pct": 94.9,
       "duration_s": 17.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -8535,6 +8714,7 @@
         }
       ],
       "danger": 0.019,
+      "danger_pct": 59.5,
       "duration_s": 22.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -8721,6 +8901,7 @@
         }
       ],
       "danger": 0.023,
+      "danger_pct": 65.2,
       "duration_s": 14.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -8893,6 +9074,7 @@
         }
       ],
       "danger": 0.047,
+      "danger_pct": 83.8,
       "duration_s": 21.0,
       "end_action": "pass_through",
       "ends_in_shot": false,
@@ -9135,6 +9317,7 @@
         }
       ],
       "danger": 0.024,
+      "danger_pct": 65.7,
       "duration_s": 31.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -9271,6 +9454,7 @@
         }
       ],
       "danger": 0.055,
+      "danger_pct": 86.7,
       "duration_s": 4.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -9366,6 +9550,7 @@
         }
       ],
       "danger": 0.074,
+      "danger_pct": 91.0,
       "duration_s": 5.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -9817,6 +10002,7 @@
         }
       ],
       "danger": 0.114,
+      "danger_pct": 95.6,
       "duration_s": 53.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -10071,6 +10257,7 @@
         }
       ],
       "danger": 0.051,
+      "danger_pct": 85.2,
       "duration_s": 18.0,
       "end_action": "pass_cross",
       "ends_in_shot": false,
@@ -10249,6 +10436,7 @@
         }
       ],
       "danger": 0.046,
+      "danger_pct": 83.5,
       "duration_s": 18.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -10380,6 +10568,7 @@
         }
       ],
       "danger": 0.041,
+      "danger_pct": 81.3,
       "duration_s": 6.0,
       "end_action": null,
       "ends_in_shot": true,
@@ -10488,6 +10677,7 @@
         }
       ],
       "danger": 0.027,
+      "danger_pct": 70.1,
       "duration_s": 7.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -10774,6 +10964,7 @@
         }
       ],
       "danger": 0.036,
+      "danger_pct": 78.4,
       "duration_s": 28.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -11058,6 +11249,7 @@
         }
       ],
       "danger": 0.024,
+      "danger_pct": 65.7,
       "duration_s": 33.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -11216,6 +11408,7 @@
         }
       ],
       "danger": 0.075,
+      "danger_pct": 91.1,
       "duration_s": 3.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -11372,6 +11565,7 @@
         }
       ],
       "danger": 0.024,
+      "danger_pct": 66.9,
       "duration_s": 12.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -11522,6 +11716,7 @@
         }
       ],
       "danger": 0.034,
+      "danger_pct": 77.3,
       "duration_s": 10.0,
       "end_action": "take_on",
       "ends_in_shot": false,
@@ -11620,6 +11815,7 @@
         }
       ],
       "danger": 0.01,
+      "danger_pct": 39.8,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -11898,6 +12094,7 @@
         }
       ],
       "danger": 0.012,
+      "danger_pct": 43.0,
       "duration_s": 36.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -12000,6 +12197,7 @@
         }
       ],
       "danger": 0.014,
+      "danger_pct": 48.5,
       "duration_s": 4.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -12096,6 +12294,7 @@
         }
       ],
       "danger": 0.012,
+      "danger_pct": 43.5,
       "duration_s": 5.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -12228,6 +12427,7 @@
         }
       ],
       "danger": 0.016,
+      "danger_pct": 52.7,
       "duration_s": 2.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -12476,6 +12676,7 @@
         }
       ],
       "danger": 0.012,
+      "danger_pct": 44.2,
       "duration_s": 27.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -12696,6 +12897,7 @@
         }
       ],
       "danger": 0.017,
+      "danger_pct": 55.4,
       "duration_s": 13.0,
       "end_action": "take_on",
       "ends_in_shot": false,
@@ -12882,6 +13084,7 @@
         }
       ],
       "danger": 0.017,
+      "danger_pct": 55.1,
       "duration_s": 22.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -13264,6 +13467,7 @@
         }
       ],
       "danger": 0.026,
+      "danger_pct": 69.3,
       "duration_s": 35.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -13540,6 +13744,7 @@
         }
       ],
       "danger": 0.024,
+      "danger_pct": 66.3,
       "duration_s": 33.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -13656,6 +13861,7 @@
         }
       ],
       "danger": 0.033,
+      "danger_pct": 76.5,
       "duration_s": 3.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -13742,6 +13948,7 @@
         }
       ],
       "danger": 0.008,
+      "danger_pct": 31.8,
       "duration_s": 5.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -13828,6 +14035,7 @@
         }
       ],
       "danger": 0.005,
+      "danger_pct": 16.0,
       "duration_s": 1.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -14068,6 +14276,7 @@
         }
       ],
       "danger": 0.028,
+      "danger_pct": 71.1,
       "duration_s": 29.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14176,6 +14385,7 @@
         }
       ],
       "danger": 0.004,
+      "danger_pct": 13.0,
       "duration_s": 3.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -14268,6 +14478,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 21.6,
       "duration_s": 5.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14378,6 +14589,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 24.1,
       "duration_s": 5.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -14472,6 +14684,7 @@
         }
       ],
       "danger": 0.017,
+      "danger_pct": 55.9,
       "duration_s": 1.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -14666,6 +14879,7 @@
         }
       ],
       "danger": 0.009,
+      "danger_pct": 34.8,
       "duration_s": 21.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -14768,6 +14982,7 @@
         }
       ],
       "danger": 0.018,
+      "danger_pct": 56.3,
       "duration_s": 1.0,
       "end_action": "pass_head",
       "ends_in_shot": false,
@@ -14854,6 +15069,7 @@
         }
       ],
       "danger": 0.009,
+      "danger_pct": 35.2,
       "duration_s": 4.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -15108,6 +15324,7 @@
         }
       ],
       "danger": 0.011,
+      "danger_pct": 41.3,
       "duration_s": 30.0,
       "end_action": "touch",
       "ends_in_shot": false,
@@ -15252,6 +15469,7 @@
         }
       ],
       "danger": 0.005,
+      "danger_pct": 19.1,
       "duration_s": 10.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -15350,6 +15568,7 @@
         }
       ],
       "danger": 0.003,
+      "danger_pct": 8.7,
       "duration_s": 6.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -15604,6 +15823,7 @@
         }
       ],
       "danger": 0.013,
+      "danger_pct": 47.0,
       "duration_s": 33.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -15804,6 +16024,7 @@
         }
       ],
       "danger": 0.008,
+      "danger_pct": 33.5,
       "duration_s": 17.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -15934,6 +16155,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 25.3,
       "duration_s": 7.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -16042,6 +16264,7 @@
         }
       ],
       "danger": 0.005,
+      "danger_pct": 18.7,
       "duration_s": 3.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -16160,6 +16383,7 @@
         }
       ],
       "danger": 0.007,
+      "danger_pct": 25.8,
       "duration_s": 7.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -16292,6 +16516,7 @@
         }
       ],
       "danger": 0.005,
+      "danger_pct": 18.3,
       "duration_s": 11.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -16404,6 +16629,7 @@
         }
       ],
       "danger": 0.009,
+      "danger_pct": 35.0,
       "duration_s": 4.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -16564,6 +16790,7 @@
         }
       ],
       "danger": 0.019,
+      "danger_pct": 59.3,
       "duration_s": 9.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -16722,6 +16949,7 @@
         }
       ],
       "danger": 0.017,
+      "danger_pct": 56.0,
       "duration_s": 23.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -16866,6 +17094,7 @@
         }
       ],
       "danger": 0.007,
+      "danger_pct": 29.3,
       "duration_s": 6.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -17188,6 +17417,7 @@
         }
       ],
       "danger": 0.034,
+      "danger_pct": 77.0,
       "duration_s": 31.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -17318,6 +17548,7 @@
         }
       ],
       "danger": 0.023,
+      "danger_pct": 64.4,
       "duration_s": 13.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -17562,6 +17793,7 @@
         }
       ],
       "danger": 0.015,
+      "danger_pct": 51.5,
       "duration_s": 19.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -17720,6 +17952,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 22.7,
       "duration_s": 12.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -17822,6 +18055,7 @@
         }
       ],
       "danger": 0.002,
+      "danger_pct": 2.8,
       "duration_s": 3.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -17936,6 +18170,7 @@
         }
       ],
       "danger": 0.007,
+      "danger_pct": 30.0,
       "duration_s": 11.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -18058,6 +18293,7 @@
         }
       ],
       "danger": 0.025,
+      "danger_pct": 67.8,
       "duration_s": 9.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -18208,6 +18444,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 24.7,
       "duration_s": 6.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -18408,6 +18645,7 @@
         }
       ],
       "danger": 0.026,
+      "danger_pct": 69.3,
       "duration_s": 19.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -18538,6 +18776,7 @@
         }
       ],
       "danger": 0.007,
+      "danger_pct": 29.2,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -18628,6 +18867,7 @@
         }
       ],
       "danger": 0.003,
+      "danger_pct": 5.6,
       "duration_s": 2.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -18715,6 +18955,7 @@
         }
       ],
       "danger": 0.015,
+      "danger_pct": 51.3,
       "duration_s": 4.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -18843,6 +19084,7 @@
         }
       ],
       "danger": 0.004,
+      "danger_pct": 14.6,
       "duration_s": 8.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -19063,6 +19305,7 @@
         }
       ],
       "danger": 0.029,
+      "danger_pct": 71.9,
       "duration_s": 22.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -19249,6 +19492,7 @@
         }
       ],
       "danger": 0.018,
+      "danger_pct": 56.8,
       "duration_s": 15.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -19351,6 +19595,7 @@
         }
       ],
       "danger": 0.006,
+      "danger_pct": 21.3,
       "duration_s": 1.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -19437,6 +19682,7 @@
         }
       ],
       "danger": 0.012,
+      "danger_pct": 43.0,
       "duration_s": 3.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -19649,6 +19895,7 @@
         }
       ],
       "danger": 0.015,
+      "danger_pct": 51.6,
       "duration_s": 18.0,
       "end_action": null,
       "ends_in_shot": false,
@@ -19933,6 +20180,7 @@
         }
       ],
       "danger": 0.008,
+      "danger_pct": 31.1,
       "duration_s": 32.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -20077,6 +20325,7 @@
         }
       ],
       "danger": 0.015,
+      "danger_pct": 50.8,
       "duration_s": 8.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -20315,6 +20564,7 @@
         }
       ],
       "danger": 0.014,
+      "danger_pct": 48.1,
       "duration_s": 24.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -20501,6 +20751,7 @@
         }
       ],
       "danger": 0.015,
+      "danger_pct": 51.8,
       "duration_s": 16.0,
       "end_action": "pass_long",
       "ends_in_shot": false,
@@ -20743,6 +20994,7 @@
         }
       ],
       "danger": 0.018,
+      "danger_pct": 56.5,
       "duration_s": 30.0,
       "end_action": "pass",
       "ends_in_shot": false,
@@ -20845,6 +21097,7 @@
         }
       ],
       "danger": 0.007,
+      "danger_pct": 27.1,
       "duration_s": 6.0,
       "end_action": "dispossessed",
       "ends_in_shot": false,
@@ -20937,6 +21190,7 @@
         }
       ],
       "danger": 0.005,
+      "danger_pct": 19.6,
       "duration_s": 8.0,
       "end_action": "clearance",
       "ends_in_shot": false,
@@ -22920,11 +23174,11 @@
     },
     {
       "away": 0.08,
-      "home": 0.97,
+      "home": 1.52,
       "key": "xg_open_play"
     },
     {
-      "away": 0.03,
+      "away": 0.1,
       "home": 0.56,
       "key": "xg_set_piece"
     }

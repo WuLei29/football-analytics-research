@@ -10,6 +10,22 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 3, first half: Partidos
+
+`WEB_REVIEW_VF.md` §5 (V12, V14, V15, V26). Gold and silver untouched; the 55 match files re-exported, and nothing
+in them changed but the xG split and the new fields. Player files identical.
+
+- **How the play ended** (V14, WEB_DATA §7.1): on the progression and defence maps, a ring for a play that ends in a
+  shot, a solid disc for a goal, the rest faded; both are legend filters. Counted over the whole play, so rebounds count
+  ("en la segunda jugada"): 920 marks against 786 by chain alone; in a goal, 116 against 86.
+- **Panels end level** (V12): the captions open from the headings (`DefinedTerm`), the definitions are shorter, and the
+  rows and readouts share out the spare height. Before, 133 px of grey under the totals and 64 px under the xT surface.
+- **Danger explained** (V15, V26): "Más peligro que el 94 % de las jugadas de La Liga" on every play of the match page, as
+  on the player page, and how to read the % in the block's intro. "Muy peligrosas" is now "Entre las de más peligro".
+- **Set-piece and open-play xG by tipo de jugada**, as Temporada and the lab. Open play / set piece, 2025/26:
+  Espanyol 24.22 -> 29.15 / 11.47 -> 14.44, rivals 31.54 -> 38.54 / 12.00 -> 13.37; 2026/27: 12.52 -> 15.65 /
+  4.17 -> 4.26 and 12.75 -> 14.47 / 6.62 -> 6.97. Total xG is the same.
+
 ## 1 Jan 2027 — Second review, stage 2: Inicio and Temporada
 
 `WEB_REVIEW_VF.md` §5 (V3, V8 to V11, D2). Gold and silver untouched; table, overview, filter and lab files re-exported.

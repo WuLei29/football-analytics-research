@@ -47,6 +47,11 @@
  *   - defence: diamonds, team-filled when the ball was won and team outline
  *     when the duel was lost (one identity, outcome by fill), the average
  *     line dashed in slate.
+ *   - how the play ended (1 Jan 2027, `end`): on the two action maps an action
+ *     whose play ends in a shot wears a ring (a hollow circle at the arrow's
+ *     tip), in a goal a solid disc, and the rest fade. Team ink throughout: the
+ *     fill says shot or goal, as on the shot map. Rebounds count, and the line
+ *     says so, because the linked chain does not show them.
  * Under 640 px the pitch turns vertical, attacking up, as `ChainPitch` does.
  *
  * Revised 1 Nov 2026 (author's review):
@@ -65,7 +70,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import { dec, signed } from "@/lib/format";
 import { defensiveActionType, matchExplorer as copy, matchHover, ownGoalLabel, shotBodyPart, shotLegend, shotOutcome } from "@/lib/labels";
-import type { MatchOwnGoal } from "@/lib/data/types";
+import type { MatchOwnGoal, PlayEnding } from "@/lib/data/types";
 import { bentArrow } from "@/lib/viz/arrows";
 import { PITCH_VIEWBOX, project, type Orientation, type Point } from "@/lib/viz/pitch";
 
@@ -88,7 +93,7 @@ export interface MapShot {
   s?: number | null;
 }
 
-export interface MapProgression {
+export interface MapProgression extends PlayEnding {
   kind: "pass" | "carry";
   x: number;
   y: number;
@@ -103,7 +108,7 @@ export interface MapProgression {
   s?: number | null;
 }
 
-export interface MapDefence {
+export interface MapDefence extends PlayEnding {
   type: string;
   x: number;
   y: number;
@@ -143,6 +148,14 @@ const shotRadius = (xg: number) => SHOT.base + Math.sqrt(Math.max(0, xg)) * SHOT
 
 const DIAMOND = 1.4;
 const HIT = 1.8;
+
+/** Opacity of the actions whose play did not end in a shot, when some did. */
+const QUIET = 0.38;
+/** The legend filters an ending belongs to; a goal is also a shot, as in the totals. */
+const endCats = (a: PlayEnding) => (a.end ? ["end_shot", ...(a.end === "goal" ? ["end_goal"] : [])] : []);
+const endText = (a: PlayEnding) => (a.end ? copy.playEnd(a.end, a.end_later === true) : null);
+/** Drawn last, so a play that ended in a shot is never under one that did not. */
+const endSize = (a: PlayEnding) => (a.end === "goal" ? -2 : a.end ? -1 : 0);
 
 /** The defence filter's pill order: the handoff's chip order. */
 const DEFENCE_ORDER = ["ball_recovery", "clearance", "interception", "tackle", "aerial", "challenge", "blocked_pass", "block"];
@@ -255,23 +268,25 @@ function progressionShape(a: MapProgression, o: Orientation) {
 }
 
 function progressionMarks(actions: MapProgression[]): Mark[] {
+  const anyEnd = actions.some((a) => a.end);
   return actions
     .map((a, i) => ({ a, i }))
     .sort((x, y) => (x.a.minute ?? 0) - (y.a.minute ?? 0) || x.i - y.i)
     .map(({ a, i }) => ({
       key: `prog-${i}`,
       at: (o: Orientation) => progressionShape(a, o).mid,
-      cats: [a.chipped ? "chipped" : a.kind, ...(a.completed ? [] : ["failed"])],
+      cats: [a.chipped ? "chipped" : a.kind, ...(a.completed ? [] : ["failed"]), ...endCats(a)],
       ink: "var(--color-team)",
       s: a.s ?? null,
-      size: 0,
+      size: endSize(a),
       title: [copy.progressionTitle[a.chipped ? "chipped" : a.kind], a.player].filter(Boolean).join(" · "),
-      line: copy.progressionLine(a.minute ?? null, a.vaep == null ? null : signed(a.vaep, 3), !a.completed),
+      line: copy.progressionLine(a.minute ?? null, a.vaep == null ? null : signed(a.vaep, 3), !a.completed, endText(a)),
       draw: (o, st) => {
         const { from, d } = progressionShape(a, o);
+        const to = project(o, a.end_x, a.end_y);
         const carry = a.kind === "carry";
         const loud = st.active || st.opened || st.focus;
-        const opacity = a.completed ? (carry ? 0.95 : 0.75) : 0.32;
+        const opacity = (a.completed ? (carry ? 0.95 : 0.75) : 0.32) * (a.end || !anyEnd ? 1 : QUIET / 0.75);
         return (
           <>
             <path d={d} fill="none" stroke="transparent" strokeWidth={HIT} strokeLinecap="round" />
@@ -280,11 +295,22 @@ function progressionMarks(actions: MapProgression[]): Mark[] {
               fill="none"
               stroke="var(--color-team)"
               strokeOpacity={loud ? 1 : opacity}
-              strokeWidth={(carry ? 0.5 : 0.32) * (loud ? 1.8 : 1)}
+              strokeWidth={(carry ? 0.5 : 0.32) * (loud ? 1.8 : a.end ? 1.5 : 1)}
               strokeLinecap="round"
               strokeDasharray={carry ? "0.05 0.95" : undefined}
-              markerEnd="url(#map-head)"
+              markerEnd={a.end ? undefined : "url(#map-head)"}
             />
+            {/* The play ended in a shot (hollow) or a goal (solid): the shot map's fill. */}
+            {a.end && (
+              <circle
+                cx={to.x}
+                cy={to.y}
+                r={a.end === "goal" ? 1.15 : 1}
+                fill={a.end === "goal" ? "var(--color-team)" : "var(--color-panel)"}
+                stroke="var(--color-team)"
+                strokeWidth={0.38}
+              />
+            )}
             {(st.focus || st.opened) && <Ring x={from.x} y={from.y} r={1.4} focus={st.focus} />}
           </>
         );
@@ -293,6 +319,7 @@ function progressionMarks(actions: MapProgression[]): Mark[] {
 }
 
 function defenceMarks(actions: MapDefence[], type: string | null): Mark[] {
+  const anyEnd = actions.some((a) => a.end);
   return actions
     .map((a, i) => ({ a, i }))
     .filter(({ a }) => type === null || a.type === type)
@@ -300,31 +327,38 @@ function defenceMarks(actions: MapDefence[], type: string | null): Mark[] {
     .map(({ a, i }) => ({
       key: `def-${i}`,
       at: (o: Orientation) => project(o, a.x, a.y),
-      cats: [a.outcome],
+      cats: [a.outcome, ...endCats(a)],
       ink: "var(--color-team)",
       s: a.s ?? null,
-      size: 0,
+      size: endSize(a),
       title: a.player ? `${defensiveActionType(a.type)} · ${a.player}` : defensiveActionType(a.type),
-      line: copy.defenceLine(a.minute, a.outcome === "won"),
+      line: copy.defenceLine(a.minute, a.outcome === "won", endText(a)),
       draw: (o, st) => {
         const p = project(o, a.x, a.y);
         const won = a.outcome === "won";
-        const half = (DIAMOND / 2) * (st.active ? 1.5 : 1);
+        const half = (DIAMOND / 2) * (st.active ? 1.5 : a.end ? 1.15 : 1);
+        const goal = a.end === "goal";
+        const loud = st.active || st.opened || st.focus;
         return (
           <>
             <circle cx={p.x} cy={p.y} r={HIT} fill="transparent" />
+            {/* The play ended in a shot (a ring) or a goal (a solid disc). */}
+            {a.end && (
+              <circle cx={p.x} cy={p.y} r={2} fill={goal ? "var(--color-team)" : "none"} stroke="var(--color-team)" strokeWidth={0.35} />
+            )}
             <rect
+              opacity={a.end || loud || !anyEnd ? 1 : QUIET}
               x={p.x - half}
               y={p.y - half}
               width={half * 2}
               height={half * 2}
               transform={`rotate(45 ${p.x} ${p.y})`}
-              fill="var(--color-team)"
-              fillOpacity={won ? 0.8 : 0}
-              stroke="var(--color-team)"
+              fill={goal ? "white" : "var(--color-team)"}
+              fillOpacity={won ? (goal ? 1 : 0.8) : 0}
+              stroke={goal ? "white" : "var(--color-team)"}
               strokeWidth={0.28}
             />
-            {(st.focus || st.opened) && <Ring x={p.x} y={p.y} r={1.6} focus={st.focus} />}
+            {(st.focus || st.opened) && <Ring x={p.x} y={p.y} r={a.end ? 2.7 : 1.6} focus={st.focus} />}
           </>
         );
       },
@@ -398,7 +432,7 @@ export function MatchMap(props: MapProps) {
   const linePts = lineX != null ? [project(o, lineX, 0), project(o, lineX, 68)] : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       {props.mode === "defence" && (
         <div role="group" aria-label={copy.filterLabel} className="flex flex-wrap gap-1.5">
           {[[null, props.actions.length] as const, ...defenceCounts].map(([type, n]) => {
@@ -483,7 +517,7 @@ export function MatchMap(props: MapProps) {
       {hot && pointer && <MarkCard mark={hot} o={o} />}
       </div>
 
-      <div aria-live="polite" className="min-h-[76px] rounded-row bg-white px-4 py-3">
+      <div aria-live="polite" className="min-h-[76px] flex-1 rounded-row bg-white px-4 py-3">
         {hot ? (
           <>
             <p className="text-[15px] font-semibold">{hot.title}</p>
@@ -498,7 +532,6 @@ export function MatchMap(props: MapProps) {
       </div>
 
       <Legend {...props} cat={legendCat} onCat={(c) => setLegendCat((prev) => (prev === c ? null : c))} />
-      {props.mode === "progression" && <p className="text-[13px] text-slate">{copy.legend.chippedNote}</p>}
     </div>
   );
 }
@@ -539,6 +572,22 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
     </svg>
   );
 
+  // Only the endings the match has, each with its count.
+  const ended = props.mode === "shots" ? [] : props.actions.filter((a) => a.end);
+  const goals = ended.filter((a) => a.end === "goal").length;
+  const endMark = (goal: boolean) => (
+    <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" className="mr-2 inline-block shrink-0">
+      <circle cx="7" cy="7" r="5.6" fill={goal ? "var(--color-team)" : "none"} stroke="var(--color-team)" strokeWidth="1.3" />
+      {props.mode === "defence" && (
+        <rect x="5" y="5" width="4" height="4" transform="rotate(45 7 7)" fill={goal ? "white" : "var(--color-team)"} />
+      )}
+    </svg>
+  );
+  const endings = [
+    ...(ended.length ? [{ cat: "end_shot", name: L.endShot(ended.length), mark: endMark(false) }] : []),
+    ...(goals ? [{ cat: "end_goal", name: L.endGoal(goals), mark: endMark(true) }] : []),
+  ];
+
   const items: { cat: string | null; name: string; mark: ReactNode }[] =
     props.mode === "shots"
       ? [
@@ -567,6 +616,7 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
             ...(props.actions.some((a) => !a.completed)
               ? [{ cat: "failed", name: L.failed, mark: stroke(undefined, 0.32) }]
               : []),
+            ...endings,
           ]
         : [
             { cat: "won", name: L.won, mark: diamond(true) },
@@ -574,6 +624,7 @@ function Legend(props: MapProps & { cat: string | null; onCat: (cat: string) => 
             ...(props.lineX != null
               ? [{ cat: null, name: L.line(dec(props.lineX, 1)), mark: stroke("3 3", 1, "var(--color-slate)") }]
               : []),
+            ...endings,
           ];
 
   const on = items.find((it) => it.cat !== null && it.cat === props.cat);

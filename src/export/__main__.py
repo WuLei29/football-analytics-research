@@ -33,7 +33,7 @@ from . import (db, lab, league_table, manifest, match, overview, player, plays,
                season_filter, squad, vaep)
 from .player_percentiles import player_percentiles
 from .positions import player_positions
-from .config import DEFAULT_OUT, EXPORT_TEAMS
+from .config import DEFAULT_OUT, EXPORT_TEAMS, SEQUENCE_MIN_EVENTS
 from .io import Writer
 from .seasons import load_seasons
 
@@ -152,9 +152,13 @@ def main(argv: list[str] | None = None) -> int:
                             )
                     log.info("%s %s: %d match files", team_cfg.slug, season.slug,
                              len(match_ids))
+                    cs_id = season.competition_season_id
+                    ranks = db.fetch_danger_ranks(conn, cs_id, team_cfg.team_id,
+                                                  SEQUENCE_MIN_EVENTS)
+                    scale = db.fetch_danger_scale(conn, cs_id, SEQUENCE_MIN_EVENTS)
                     for match_id in match_ids:
                         match.build(conn, writer, team_cfg, season, match_id,
-                                    generated_at)
+                                    ranks, scale, generated_at)
 
         # Screen 03. The player files are one per squad.json row, so the
         # player step reads the squad even when only it was asked for; the

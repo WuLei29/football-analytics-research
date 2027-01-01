@@ -8,8 +8,9 @@
  * selected chain (`ChainCard`), on the right the list (`SequenceList`),
  * sorted by the chosen metric. Stacked on a phone, the chain first.
  * Props: `sequences` in FILE order (the export's, best xT first): a map
- *        row's `s` indexes this array.
- * Data:  `matches/{match_id}.json` -> `sequences[]` (md/WEB_DATA.md §7.3).
+ *        row's `s` indexes this array. `dangerScale`: what half of La Liga's
+ *        plays stay under, and where the top 10% and 1% start, in %.
+ * Data:  `matches/{match_id}.json` -> `sequences[]` (md/WEB_DATA.md §7.3), `danger_scale`.
  *
  * The layout is the handoff's block 6 (the big pitch, the list on the right),
  * redrawn in Pizarra on 24 Oct 2026; the halves are shared with the player
@@ -21,6 +22,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { pct } from "@/lib/format";
 import { DEFAULT_SEQUENCE_METRIC, matchExplorer as copy, metricDefinitions, type SequenceMetric } from "@/lib/labels";
 
 import { byMetric, ChainCard, MetricSwitch, SequenceList } from "@/components/sequences/SequenceParts";
@@ -28,7 +30,7 @@ import type { SequenceEntry } from "@/lib/data/sequences";
 
 import { useSequenceLink } from "./SequenceLink";
 
-export function MatchSequences({ sequences }: { sequences: SequenceEntry[] }) {
+export function MatchSequences({ sequences, dangerScale }: { sequences: SequenceEntry[]; dangerScale: [number, number, number] }) {
   const { opened } = useSequenceLink();
   const [selected, setSelected] = useState<string | null>(
     () => [...sequences].sort(byMetric(DEFAULT_SEQUENCE_METRIC))[0]?.sequence_id ?? null,
@@ -71,7 +73,11 @@ export function MatchSequences({ sequences }: { sequences: SequenceEntry[] }) {
           <h2 id="jugadas-titulo" className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {copy.sequencesHeading(metricDefinitions[metric].inText)}
           </h2>
-          <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">{copy.sequencesDek(sequences.length)} {metricDefinitions[metric].short}</p>
+          <p className="mt-2 max-w-[70ch] text-[15px] text-spot-text">{copy.sequencesDek(sequences.length)}</p>
+          <p className="mt-1.5 max-w-[70ch] text-[15px] text-spot-text">
+            {metricDefinitions[metric].short}
+            {metric === "danger" && ` ${copy.dangerScale(pct(dangerScale[0]), pct(dangerScale[1]), pct(dangerScale[2]))}`}
+          </p>
         </div>
         <MetricSwitch value={metric} onChange={setMetric} />
       </div>

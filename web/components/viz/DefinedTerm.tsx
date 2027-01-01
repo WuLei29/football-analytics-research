@@ -13,6 +13,9 @@
  *        card hangs from the caller's `relative` box, right edges flush.
  * Data:  none; the caller brings the text.
  *
+ * Also a block's heading (the match page, 1 Jan 2027): the caption that used to
+ * sit under it, so two panels side by side need no grey to end level.
+ *
  * Built in the lab (`LabParts.MetricName`, 13 Nov 2026) and lifted here when
  * the season's team profile needed it too (29 Dec 2026).
  */
@@ -40,7 +43,7 @@ export function DefinedTerm({ label, children, className = "", centred = false, 
       <span
         role="tooltip"
         id={id}
-        className={`pointer-events-none absolute top-full ${end ? "right-0" : centred ? "left-1/2 -translate-x-1/2" : "left-0"} z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex`}
+        className={`pointer-events-none absolute top-full ${end ? "right-0" : centred ? "left-1/2 -translate-x-1/2" : "left-0"} z-40 mt-2 hidden w-[min(300px,calc(100vw-64px))] flex-col items-start gap-1.5 rounded-row bg-white px-3.5 py-3 text-left text-[13px] leading-snug font-normal tracking-normal text-slate shadow-float ring-1 ring-ink/[0.07] group-hover/def:flex group-focus-within/def:flex`}
       >
         {children}
       </span>

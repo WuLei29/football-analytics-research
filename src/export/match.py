@@ -30,6 +30,7 @@ Two conventions carry most of the risk in this file, both from §3:
 from __future__ import annotations
 
 import logging
+import math
 from collections import Counter
 from datetime import datetime
 from typing import Any, Callable
@@ -62,6 +63,8 @@ SHOT_TYPES = {"Goal", "Attempt Saved", "Miss", "Post"}
 
 # An event row -> its chain's index in `sequences[]`, or None (`chain_index`).
 ChainOf = Callable[[dict[str, Any]], int | None]
+# An event row -> how its play ended after it (`play_endings`).
+EndOf = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def chain_index(sequences: list[dict[str, Any]]) -> ChainOf:
@@ -70,6 +73,37 @@ def chain_index(sequences: list[dict[str, Any]]) -> ChainOf:
     an opponent's event, or one in a chain too short to list, gets None."""
     index = {seq["sequence_id"]: i for i, seq in enumerate(sequences)}
     return lambda row: index.get(row["sequence_id"])
+
+
+def play_endings(plays: dict[str, Any], shots: list[dict[str, Any]]) -> EndOf:
+    """`end` for a recovery or a pass: `goal` or `shot` when its team shoots
+    LATER in the same play, else null. `end_later` is there, and true, when that
+    shot is in another chain of the play (a rebound, a second ball): the chain a
+    click opens does not show it. `plays` is {sequence_id: play_id} of the
+    team's own chains, so an action inside the rival's possession ends in null.
+    """
+    by_play: dict[Any, list[dict[str, Any]]] = {}
+    for shot in shots:
+        by_play.setdefault(shot["play_id"], []).append(shot)
+
+    def end(row: dict[str, Any]) -> dict[str, Any]:
+        at = (row["json_index"], row["event_id"])
+        after = [s for s in by_play.get(plays.get(row["sequence_id"]), [])
+                 if (s["json_index"], s["event_id"]) > at]
+        if not after:
+            return {"end": None}
+        goals = [s for s in after if s["goal"]]
+        out: dict[str, Any] = {"end": "goal" if goals else "shot"}
+        if all(s["sequence_id"] != row["sequence_id"] for s in goals or after):
+            out["end_later"] = True
+        return out
+    return end
+
+
+def danger_pct(value: float | None) -> float | None:
+    """The share of La Liga's plays with less danger, floored to 0.1 and never
+    100: "más peligro que el 100 %" would count the play itself."""
+    return None if value is None else min(99.9, math.floor(value * 10) / 10)
 
 
 # ---------------------------------------------------------------------------
@@ -471,7 +505,7 @@ def _xt_zones(rows: list[dict[str, Any]], side: str) -> dict[str, Any]:
     }
 
 
-def _progression(rows: list[dict[str, Any]], s: ChainOf) -> list[dict[str, Any]]:
+def _progression(rows: list[dict[str, Any]], s: ChainOf, end: EndOf) -> list[dict[str, Any]]:
     return [
         {
             # 'Carry' is the synthesised type_id = -1 of carries.py.
@@ -487,12 +521,13 @@ def _progression(rows: list[dict[str, Any]], s: ChainOf) -> list[dict[str, Any]]
             "minute": as_int(row["minute"]),
             "player": row["player_name"],
             "s": s(row),
+            **end(row),
         }
         for row in rows
     ]
 
 
-def _defence(rows: list[dict[str, Any]], line_x: Any, s: ChainOf) -> dict[str, Any]:
+def _defence(rows: list[dict[str, Any]], line_x: Any, s: ChainOf, end: EndOf) -> dict[str, Any]:
     return {
         # In the attacking frame of §3.1, so a low value is a deep line and
         # the value is drawn on a pitch attacking right, unchanged.
@@ -509,6 +544,7 @@ def _defence(rows: list[dict[str, Any]], line_x: Any, s: ChainOf) -> dict[str, A
                 "minute": as_int(row["minute"]),
                 "player": row["player_name"],
                 "s": s(row),
+                **end(row),
             }
             for row in rows
         ],
@@ -915,7 +951,10 @@ def _players(rows: list[dict[str, Any]], home_id: int) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
-          match_id: int, generated_at: datetime) -> None:
+          match_id: int, ranks: dict[str, float], danger_scale: list[float],
+          generated_at: datetime) -> None:
+    """`ranks` and `danger_scale` are season-wide (db.fetch_danger_ranks,
+    db.fetch_danger_scale): read once by the caller, not once per match."""
     match = db.fetch_match(conn, match_id)
     home_id = int(match["home_team_id"])
     away_id = int(match["away_team_id"])
@@ -940,6 +979,9 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
     # The chain list first: the map rows point into it (`s`).
     sequences = _sequences(sequence_rows, sequence_events)
     s = chain_index(sequences)
+    for seq in sequences:
+        seq["danger_pct"] = danger_pct(ranks.get(seq["sequence_id"]))
+    end = play_endings(*db.fetch_play_endings(conn, match_id, team_id))
     # The 1-2 action chains of the sequence lab's plays, in a list of their
     # own: `s` indexes `sequences` and must not move.
     short_rows = db.fetch_short_chains(conn, match_id, team_id, SEQUENCE_MIN_EVENTS)
@@ -997,13 +1039,15 @@ def build(conn, writer: Writer, team_cfg: TeamConfig, season: SeasonMeta,
             "xt_zones": _xt_zones(db.fetch_xt_zones(conn, match_id, rival_id), rival_side),
         },
         "progression": _progression(
-            db.fetch_progression(conn, match_id, team_id, PROGRESSION_ARROWS), s
+            db.fetch_progression(conn, match_id, team_id, PROGRESSION_ARROWS), s, end
         ),
         "defence": _defence(
             db.fetch_defensive_actions(conn, match_id, team_id),
             stats[team_id]["defensive_line_height"],
             s,
+            end,
         ),
+        "danger_scale": [r_rate(cut) for cut in danger_scale],
         "sequences": sequences,
         "short_chains": short_chains,
         "players": _players(db.fetch_match_players(conn, match_id), home_id),

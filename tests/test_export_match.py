@@ -1,9 +1,16 @@
 """Pure-function tests for src/export/match.py (no database)."""
 
-from src.export.match import _defence, _progression, _shots, _totals, chain_index, tie_rivals
+from src.export.match import _defence, _progression, _shots, _totals, chain_index, play_endings, tie_rivals
 from src.export.config import MATCH_TOTALS
 
 SEQUENCES = [{"sequence_id": "70_away_015"}, {"sequence_id": "70_away_002"}]
+
+# Two chains of play 1 (a shot saved, then the goal on the rebound) and one of play 2.
+END = play_endings(
+    {"70_away_015": 1, "70_away_016": 1, "70_away_002": 2},
+    [{"play_id": 1, "sequence_id": "70_away_015", "json_index": 50.0, "event_id": 50, "goal": False},
+     {"play_id": 1, "sequence_id": "70_away_016", "json_index": 60.0, "event_id": 60, "goal": True},
+     {"play_id": 2, "sequence_id": "70_away_002", "json_index": 90.0, "event_id": 90, "goal": False}])
 
 
 def _shot(team_id: int, sequence_id: str | None) -> dict:
@@ -35,16 +42,30 @@ def test_progression_and_defence_rows_carry_s():
     prog = _progression([{
         "event_type": "Carry", "x": 40.0, "y": 30.0, "end_x": 60.0, "end_y": 30.0,
         "xt": 0.02, "vaep_value": 0.0312, "chipped": False, "outcome": "success", "minute": 12, "player_name": "B",
-        "sequence_id": "70_away_002",
-    }], s)
+        "sequence_id": "70_away_002", "json_index": 40.0, "event_id": 40,
+    }], s, END)
     assert prog[0]["s"] == 1 and prog[0]["minute"] == 12 and prog[0]["player"] == "B"
     assert prog[0]["vaep"] == 0.031 and prog[0]["chipped"] is False
 
     defence = _defence([{
         "event_type": "Ball recovery", "x": 30.0, "y": 20.0, "outcome": "success",
         "minute": 3, "player_name": "C", "sequence_id": "70_home_001",
-    }], 35.0, s)
+        "json_index": 10.0, "event_id": 10,
+    }], 35.0, s, END)
     assert defence["actions"][0]["s"] is None
+    assert prog[0]["end"] == "shot" and defence["actions"][0]["end"] is None
+
+
+def test_a_play_ends_in_what_comes_after_the_action():
+    at = lambda chain, i: END({"sequence_id": chain, "json_index": float(i), "event_id": i})  # noqa: E731
+    # Saved at 50 in the chain, scored at 60 on the rebound: the play is a goal,
+    # and the chain a click opens does not show it.
+    assert at("70_away_015", 45) == {"end": "goal", "end_later": True}
+    # After the last shot, nothing: what it won led nowhere.
+    assert at("70_away_016", 61) == {"end": None}
+    # The goal's own chain, and one that is not the team's.
+    assert at("70_away_016", 55) == {"end": "goal"}
+    assert at("70_home_001", 1) == {"end": None} and at(None, 1) == {"end": None}
 
 
 def test_totals_ship_attempts_only_where_a_row_has_them():

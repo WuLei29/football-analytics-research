@@ -250,6 +250,8 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   faint.
 - Match map: a chipped pass (Q155) is a curve (`bentArrow`, `endGap: 0`); the
   straight ones are "Resto de pases", never "rasos" (Opta logs no height).
+- How the play ended (`end`, 1 Jan 2027; the defence map too): hollow circle =
+  shot, solid = goal, the rest faded. By play, not by chain (WEB_DATA §7.1).
 - Player carries (30 Dec 2026): every one from 5 m with a 5 / 10 / 20 m filter, progressive team, the rest slate. Progressive alone left a centre-back with 4 in a season.
 - Variants: origin heatmap of progressive passes (`ZoneHeatmap` on start
   zone); passes only; carries only.

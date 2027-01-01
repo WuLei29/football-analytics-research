@@ -54,7 +54,7 @@ export interface SequenceEntry {
   /** The highest chance of scoring before a shot, 0-1 (`gold.sequences.peak_p_score`). */
   danger: number | null;
   /** The share of La Liga's plays of the season with less danger, 0-99.9.
-      The player page only; the match file does not carry it. */
+      The match and player pages; the sequence lab does not pass it. */
   danger_pct?: number | null;
   actions: SequenceAction[];
   /**

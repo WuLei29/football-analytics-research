@@ -4,11 +4,10 @@
  * NetworkFlows — screen 02's passing block: the pass network or the passing
  * flows, on the same vertical pitch, behind one two-pill switch.
  *
- * Renders: the block heading and caption (they change with the mode), the
+ * Renders: the block heading and its definition (they change with the mode), the
  * switch, then `PassNetwork` (who combines with whom) or `PassFlows` (where
- * the ball goes between zones, whoever passes it). Flows add a note under the
- * pitch: how many open-play passes, how many stayed in their zone, what was
- * left out. An empty flow set still draws the pitch, with `flowsEmpty`.
+ * the ball goes between zones, whoever passes it). The flows' definition also
+ * says how many open-play passes there are and how many stayed in their zone. An empty flow set still draws the pitch, with `flowsEmpty`.
  * A second switch, Espanyol / rival (29 Dec 2026), holds for both modes, with
  * one scale for the two teams.
  * Props: `team`, `rival` (each side's `network` and `flows`), `names`,
@@ -26,6 +25,7 @@ import { useState } from "react";
 
 import type { MatchFlows, MatchNetwork } from "@/lib/data/types";
 import { matchPage as copy } from "@/lib/labels";
+import { DefinedTerm } from "@/components/viz/DefinedTerm";
 import { PassFlows } from "@/components/viz/PassFlows";
 import { PassNetwork } from "@/components/viz/PassNetwork";
 
@@ -62,11 +62,17 @@ export function NetworkFlows({
   return (
     <>
       <h2 id={headingId} className="text-[22px] font-semibold tracking-[-0.02em]">
-        {heading}
+        <DefinedTerm label={heading}>
+          {mode === "network" ? (
+            copy.networkCaption(network.min_combinations, name)
+          ) : (
+            <>
+              <span>{copy.flowsCaption(flows.min_passes, name)}</span>
+              <span>{copy.flowsNote(flows.open_play_passes, flows.same_zone)}</span>
+            </>
+          )}
+        </DefinedTerm>
       </h2>
-      <p className="mt-1 text-[14px] text-slate">
-        {mode === "network" ? copy.networkCaption(network.min_combinations, name) : copy.flowsCaption(flows.min_passes, name)}
-      </p>
       <div role="group" aria-label={copy.networkModesLabel} className="mt-4 flex flex-wrap gap-1.5">
         {(["network", "flows"] as const).map((m) => (
           <button
@@ -85,7 +91,7 @@ export function NetworkFlows({
       <div className="mt-2">
         <SideSwitch rival={showRival} onChange={setShowRival} names={names} label={heading} />
       </div>
-      <RivalInk on={showRival} className="mx-auto mt-5 max-w-[320px]">
+      <RivalInk on={showRival} className="mx-auto my-auto w-full max-w-[320px] pt-5">
         {mode === "network" ? (
           <PassNetwork
             key={String(showRival)}
@@ -107,12 +113,8 @@ export function NetworkFlows({
           />
         )}
       </RivalInk>
-      {mode === "flows" && (
-        <p className="mt-3 text-[13px] text-slate">
-          {flows.edges.length === 0
-            ? copy.flowsEmpty(flows.min_passes)
-            : copy.flowsNote(flows.open_play_passes, flows.same_zone)}
-        </p>
+      {mode === "flows" && flows.edges.length === 0 && (
+        <p className="mt-3 text-[13px] text-slate">{copy.flowsEmpty(flows.min_passes)}</p>
       )}
     </>
   );

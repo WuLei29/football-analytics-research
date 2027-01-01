@@ -532,15 +532,17 @@ MATCH_EXTRA_COLUMNS = ["defensive_line_height", "goals_for", "goals_against"]
 
 
 def fetch_match_team_stats(conn, match_id: int) -> list[dict[str, Any]]:
-    """Both rows of gold.team_match_stats for one match."""
+    """Both rows of gold.team_match_stats for one match, with the SITE_COLUMNS
+    among them counted as Temporada and the lab count them (xG by tipo de jugada)."""
     assert_columns_exist(conn, "gold.team_match_stats",
                          MATCH_TOTAL_COLUMNS + MATCH_EXTRA_COLUMNS)
-    cols = ", ".join(MATCH_TOTAL_COLUMNS + MATCH_EXTRA_COLUMNS)
+    cols = ", ".join(f"{SITE_COLUMNS.get(c, f'tms.{c}')} AS {c}"
+                     for c in MATCH_TOTAL_COLUMNS + MATCH_EXTRA_COLUMNS)
     rows = _rows(
         conn,
-        f"""SELECT team_id, is_home, {cols}
-            FROM gold.team_match_stats
-            WHERE match_id = %(match_id)s""",
+        f"""SELECT tms.team_id, tms.is_home, {cols}
+            FROM {SITE_MATCHES}
+            WHERE tms.match_id = %(match_id)s""",
         {"match_id": match_id},
     )
     if len(rows) != 2:
@@ -908,7 +910,7 @@ def fetch_pass_flows(conn, match_id: int, team_id: int) -> list[dict[str, Any]]:
 PROGRESSION_SQL = f"""
 SELECT e.event_type, e.x, e.y, e.end_x, e.end_y, e.xt, e.vaep_value, e.outcome,
        COALESCE(e.raw_data->'qualifier' @> '[{{"qualifierId": 155}}]', FALSE) AS chipped,
-       e.minute, e.sequence_id,
+       e.minute, e.sequence_id, e.json_index, e.event_id,
        COALESCE(p.match_name, e.player_name) AS player_name
 FROM silver.events e
 LEFT JOIN silver.players p ON p.player_id = e.player_id
@@ -947,6 +949,7 @@ def fetch_progression(conn, match_id: int, team_id: int, limit: int
 # here that is a genuine two-sided duel. Median per team-match 102 -> 128.
 DEFENCE_SQL = """
 SELECT e.event_type, e.x, e.y, e.outcome, e.minute, e.sequence_id,
+       e.json_index, e.event_id,
        COALESCE(p.match_name, e.player_name) AS player_name
 FROM silver.events e
 LEFT JOIN silver.players p ON p.player_id = e.player_id
@@ -962,6 +965,32 @@ ORDER BY e.minute, e.second, e.json_index, e.event_id
 def fetch_defensive_actions(conn, match_id: int, team_id: int
                             ) -> list[dict[str, Any]]:
     return _rows(conn, DEFENCE_SQL, {"match_id": match_id, "team_id": team_id})
+
+
+# Which play each of the team's chains belongs to, and the team's shots inside
+# those plays: what `match.play_ending` reads to say how the play of a recovery
+# or a pass ended, rebounds included.
+CHAIN_PLAYS_SQL = """
+SELECT sequence_id, play_id FROM gold.sequences
+WHERE match_id = %(match_id)s AND team_id = %(team_id)s
+"""
+
+PLAY_SHOTS_SQL = """
+SELECT s.play_id, e.sequence_id, e.json_index, e.event_id, e.event_type = 'Goal' AS goal
+FROM silver.events e
+JOIN gold.sequences s ON s.sequence_id = e.sequence_id AND s.team_id = e.team_id
+WHERE e.match_id = %(match_id)s AND e.team_id = %(team_id)s
+  AND gold.is_shot(e.event_type, e.raw_data)
+ORDER BY e.json_index, e.event_id
+"""
+
+
+def fetch_play_endings(conn, match_id: int, team_id: int
+                       ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """({sequence_id: play_id}, the team's shots with their play) of one match."""
+    params = {"match_id": match_id, "team_id": team_id}
+    return ({row["sequence_id"]: row["play_id"] for row in _rows(conn, CHAIN_PLAYS_SQL, params)},
+            _rows(conn, PLAY_SHOTS_SQL, params))
 
 
 # `play_type` is the tipo de jugada of the play the chain belongs to
@@ -1514,6 +1543,21 @@ SELECT count(*) AS sequences,
 FROM gold.sequences
 WHERE competition_season_id = %(cs_id)s AND event_count >= %(min_events)s
 """
+
+
+# What a danger figure is read against: half of La Liga's plays stay under the
+# first, the top 10% and the top 1% start at the others. In %.
+DANGER_SCALE_SQL = """
+SELECT percentile_cont(ARRAY[0.5, 0.9, 0.99]) WITHIN GROUP (ORDER BY 100 * peak_p_score) AS cuts
+FROM gold.sequences
+WHERE competition_season_id = %(cs_id)s AND event_count >= %(min_events)s
+  AND peak_p_score IS NOT NULL
+"""
+
+
+def fetch_danger_scale(conn, cs_id: int, min_events: int) -> list[float]:
+    """[median, start of the top 10%, start of the top 1%] of the season."""
+    return _rows(conn, DANGER_SCALE_SQL, {"cs_id": cs_id, "min_events": min_events})[0]["cuts"]
 
 
 def fetch_danger_ranks(conn, cs_id: int, team_id: int, min_events: int) -> dict[str, float]:

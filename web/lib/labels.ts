@@ -966,33 +966,31 @@ export const matchPage = {
   readingHeading: "La lectura",
   momentumHeading: "Momentum",
   momentumCaption: (window: number, team: string, rival: string) =>
-    `xT por minuto, media móvil de ${window} minutos: arriba el ${team}, abajo el ${rival}`,
+    `xT por minuto, media de ${window} minutos. Arriba, ${team}; abajo, ${rival}.`,
   totalsHeading: "Datos del partido",
   totalsCaption: (home: string, away: string) =>
-    `${home} a la izquierda, ${away} a la derecha; cada barra reparte la fila entre los dos`,
+    `${home} a la izquierda, ${away} a la derecha. Cada barra reparte la fila entre los dos.`,
   shotsHeading: "Mapa de tiros",
-  shotsCaption: "Los dos equipos, cada uno atacando hacia su portería",
+  shotsCaption: "Cada equipo ataca hacia un lado. Cuanto más grande el círculo, más xG.",
   progressionHeading: "Progresión",
-  progressionCaption: (n: number) => `Las ${n} acciones progresivas en juego abierto de más VAEP: pases y conducciones que acercan el balón a portería al menos un 25 %`,
+  progressionCaption: (n: number) => `Las ${n} acciones de más VAEP que acercan el balón a portería al menos un 25 %, en juego abierto. Curva, pase picado; una flecha recta también puede ir por alto.`,
   defenceHeading: "Acciones defensivas",
-  defenceCaption: (n: number) => `Las ${n} acciones defensivas del equipo, y la línea media`,
+  defenceCaption: (n: number) => `Las ${n} acciones defensivas del equipo. La línea discontinua es su altura media.`,
   networkHeading: "Red de pases",
   networkCaption: (min: number, team: string) =>
-    `${team}, atacando hacia arriba. Once inicial: posición media y combinaciones en juego abierto (${min} o más). ` +
-    `Círculo más grande, más toques; línea más gruesa, más pases; la misma escala para los dos equipos`,
+    `${team}, atacando hacia arriba. El once inicial en su posición media: más círculo, más toques; más línea, más pases entre los dos (desde ${min}, en juego abierto).`,
   /** The switch above the network: who passes to whom, or where the ball goes. */
   networkModes: { network: "Red de pases", flows: "Flujos" },
   networkModesLabel: "Ver la red de pases o los flujos entre zonas",
   flowsHeading: "Flujos de pase",
   flowsCaption: (min: number, team: string) =>
-    `${team}, atacando hacia arriba: pases completados en juego abierto entre zonas (${min} o más), sin importar quién los da. ` +
-    `Más gruesa y oscura, más pases; la misma escala para los dos equipos`,
+    `${team}, atacando hacia arriba. Pases completados de una zona a otra (desde ${min}): más gruesa la flecha, más pases. Fondo: desde dónde se pasa.`,
   flowsNote: (passes: number, sameZone: number) =>
-    `${passes} pases en juego abierto; ${sameZone} se quedan en su zona y no se dibujan. Sin saques de banda, córners, faltas, saques de puerta ni de centro. Fondo: desde dónde se pasa`,
+    `${passes} pases en juego abierto; ${sameZone} no salen de su zona y no se dibujan.`,
   flowsEmpty: (min: number) => `Ningún par de zonas llega a ${min} pases en juego abierto: el equipo apenas combinó`,
   xtHeading: "Superficie de xT",
   xtCaption: (team: string) =>
-    `${team}, atacando hacia arriba: amenaza generada en juego abierto desde cada zona. Más oscuro, más xT; la misma escala para los dos equipos`,
+    `${team}, atacando hacia arriba. Cuánto peligro crean sus pases y conducciones desde cada zona, en juego abierto: más oscuro, más xT.`,
   /** The Espanyol / rival switch over a one-team chart. */
   sideLabel: (chart: string) => `${chart}: elegir equipo`,
   playersHeading: "Destacados del partido",
@@ -1018,13 +1016,17 @@ export const matchExplorer = {
   open: "Clic o Intro: ver la jugada",
   opened: "Es la jugada abierta en el detalle",
   noChain: "Sin jugada dibujable: del rival, o de menos de tres acciones",
+  /** How the play of a recovery or a pass ended; `later`: on a rebound or a second ball. */
+  playEnd: (end: "shot" | "goal", later: boolean) =>
+    `${end === "goal" ? "acaba en gol" : "acaba en tiro"}${later ? ", en la segunda jugada" : ""}`,
   shotTitle: (name: string, abbr: string) => `${name} · ${abbr}`,
   shotLine: (minute: number, xg: string, outcome: string, body: string) => `${minute}' · ${xg} xG · ${outcome} · ${body}`,
   ownGoalLine: (abbr: string) => `Cuenta para ${abbr} · no es un tiro, sin xG`,
   progressionTitle: { pass: "Pase progresivo", chipped: "Pase progresivo picado", carry: "Conducción progresiva" },
-  progressionLine: (minute: number | null, vaep: string | null, failed: boolean) =>
-    [minute == null ? null : `${minute}'`, vaep ? `VAEP ${vaep}` : null, failed ? "fallado" : null].filter(Boolean).join(" · "),
-  defenceLine: (minute: number, won: boolean) => `${minute}' · ${won ? "balón ganado" : "duelo perdido"}`,
+  progressionLine: (minute: number | null, vaep: string | null, failed: boolean, end: string | null) =>
+    [minute == null ? null : `${minute}'`, vaep ? `VAEP ${vaep}` : null, failed ? "fallado" : null, end].filter(Boolean).join(" · "),
+  defenceLine: (minute: number, won: boolean, end: string | null) =>
+    [`${minute}'`, won ? "balón ganado" : "duelo perdido", end].filter(Boolean).join(" · "),
   /** A mark's accessible name: its readout in one sentence. */
   markLabel: (title: string, line: string, linked: boolean) => `${title}. ${line}.${linked ? " Abre la jugada." : ""}`,
   legend: {
@@ -1036,8 +1038,8 @@ export const matchExplorer = {
     pass: "Resto de pases",
     carry: "Conducción",
     failed: "Fallado (más claro)",
-    /** Straight must not read as "along the ground": Opta logs no height. */
-    chippedNote: "Opta marca qué pases van picados, pero no a qué altura va el balón: una flecha recta también puede ser un pase por alto.",
+    endShot: (n: number) => `Acaba en tiro · ${n}`,
+    endGoal: (n: number) => `Acaba en gol · ${n}`,
     won: "Ganada",
     lost: "Perdida",
     line: (m: string) => `Línea defensiva media, ${m} m`,
@@ -1058,6 +1060,10 @@ export const matchExplorer = {
   sequencesHeading: (metric: string) => `Jugadas por ${metric}`,
   sequencesDek: (n: number) =>
     `Las ${n} posesiones de tres o más acciones. Elige una en la lista, o abre la de cualquier marca de los mapas de arriba.`,
+  /** How to read a danger figure, over La Liga's plays of the season. */
+  dangerScale: (half: string, top10: string, top1: string) =>
+    (`Parece baja porque casi ninguna jugada acaba en gol: la mitad de las de La Liga no pasa del ${half}, ` +
+      `el 10 % con más peligro empieza en el ${top10} y el 1 %, en el ${top1}.`).replaceAll(" %", "\u00a0%"),
   listHeading: "Jugadas",
   sortLabel: "Ordenar por",
   rowValue: (metric: string, value: string) => `${value} ${metric}`,
@@ -1156,12 +1162,14 @@ export const matchTotalLabels: Record<string, string> = {
   xg_set_piece: "xG a balón parado",
 };
 
-/** What the two totals of the site's own count, for the card their name opens. */
+/** What the totals of the site's own count, for the card their name opens. */
 export const matchTotalDefs: Record<string, string> = {
   crosses_into_box:
-    "Completados / intentados. Centros en juego abierto que entran en el área desde fuera. No cuentan los córners, las faltas ni los centros que se cortan antes de llegar al área.",
+    "Completados / intentados. Centros en juego abierto que llegan al área desde fuera.",
   vaep_open_play:
-    "Cuánto mejoran las opciones de marcar, y cuánto empeoran las de encajar, los pases, centros, conducciones y regates del equipo, medido en goles. Sin tiros, y sin córners, faltas, saques de banda, de puerta ni de centro.",
+    "Lo que sus pases, centros, conducciones y regates acercan a marcar, menos lo que arriesgan, en goles. Sin tiros ni saques.",
+  xg_open_play: "Tiros de jugadas en movimiento, contraataques incluidos. Sin penaltis.",
+  xg_set_piece: "Tiros de jugadas de córner, falta o saque de banda. Sin penaltis.",
 };
 
 /** The four player boxes at the foot of screen 02. */
@@ -1715,13 +1723,13 @@ export const player = {
   sequencesHeading: (surname: string) => `Jugadas con ${surname}`,
   aggregates: {
     sequences: "Jugadas",
-    dangerous: "Muy peligrosas",
+    dangerous: "Entre las de más peligro",
     shots: "Acaban en tiro",
     /** Under a share: how many plays it is, and La Liga's share. */
     versus: (n: string, of: string, league: string) => [`${n} de ${of}`, `LaLiga ${league}`],
     note:
-      "Muy peligrosa: entre el 10 % de jugadas de LaLiga con más peligro. Cuentan todas en las que toca el balón, " +
-      "así que un delantero sale más alto que un central: compáralo con los de su posición.",
+      "De más peligro: las que superan al 90 % de las jugadas de La Liga. Cuentan todas en las que toca el balón, " +
+      "así que un delantero sale más alto que un central.",
     passes: "Pases por jugada (media)",
   },
   /** "Las 10 mejores de sus 1,107 jugadas de tres o más acciones, por xT. …" */
@@ -1729,7 +1737,7 @@ export const player = {
     `Las ${shown} mejores de sus ${total} jugadas de tres o más acciones, ` +
     `por ${metric}. Elige una para leerla; en azul claro, él.`,
   /** A play's danger against every La Liga play of the season (`danger_pct`). */
-  dangerVersus: (share: string) => `Más peligro que el ${share} de las jugadas de LaLiga`,
+  dangerVersus: (share: string) => `Más peligro que el ${share} de las jugadas de La Liga`.replace(" %", "\u00a0%"),
   sequencesEmpty: "No hay jugadas de tres o más acciones con él en estos partidos.",
   sequencesLoading: "Cargando las jugadas de estos partidos…",
   sequencesError: "No se pudieron cargar las jugadas de estos partidos.",

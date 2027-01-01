@@ -521,8 +521,15 @@ export interface MatchRival {
   xt_zones: MatchXtZones;
 }
 
+/** How the play of a recovery or a pass ended after it (WEB_DATA §7.1, 1 Jan 2027). */
+export interface PlayEnding {
+  end?: "shot" | "goal" | null;
+  /** The shot is in another chain of the play, which the linked one does not show. */
+  end_later?: true;
+}
+
 /** The team's 30 open-play progressive passes and carries of most VAEP. */
-export interface MatchProgression {
+export interface MatchProgression extends PlayEnding {
   kind: "pass" | "carry";
   x: number;
   y: number;
@@ -548,7 +555,7 @@ export interface MatchProgression {
 export interface MatchDefence {
   /** Average defensive line, in the attacking frame: low means deep. */
   line_x: number | null;
-  actions: {
+  actions: (PlayEnding & {
     type: string;
     x: number;
     y: number;
@@ -562,7 +569,7 @@ export interface MatchDefence {
      * 22 Oct 2026, which link nothing.
      */
     s?: number | null;
-  }[];
+  })[];
 }
 
 /** One action of a chain, for the detailed sequence view (§7.3). */
@@ -615,6 +622,8 @@ export interface MatchSequence {
   xg: number | null;
   /** The highest chance of scoring it reached before a shot, 0-1; null when a shot is all there was. */
   danger: number | null;
+  /** The share of La Liga's plays of the season with less danger, 0-99.9. `sequences[]` of a match file only. */
+  danger_pct?: number | null;
   /** Zone id of `gold.pitch_zones` (30-zone grid), not the 12 x 8 grid. */
   start_zone: number | null;
   start_trigger: string | null;
@@ -680,6 +689,8 @@ export interface MatchFile extends Envelope {
   progression: MatchProgression[];
   defence: MatchDefence;
   sequences: MatchSequence[];
+  /** Danger, in %: half of La Liga's plays of the season stay under the first; the top 10% and 1% start at the others. */
+  danger_scale: [number, number, number];
   /** Apart from `sequences`, whose order the maps' `s` indexes. */
   short_chains?: MatchShortChain[];
   players: MatchPlayerBox[];

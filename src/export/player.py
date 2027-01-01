@@ -45,7 +45,6 @@ percentile cards stay season-wide. So the file is per match underneath:
 
 from __future__ import annotations
 
-import math
 from datetime import date, datetime
 from typing import Any
 
@@ -72,7 +71,9 @@ from .config import (
 )
 from .io import Writer, as_int, r, r_coord, r_rate, r_value
 from .pass_groups import GroupSpec, group_passes
-from .match import _body_part, _sequences as match_sequences, _shot_outcome, with_rivals
+from .match import (
+    _body_part, _sequences as match_sequences, _shot_outcome, danger_pct, with_rivals,
+)
 from .seasons import SeasonMeta
 from .squad import display_name
 
@@ -529,12 +530,6 @@ def top_ids(rows: list[dict[str, Any]], metric: str, limit: int) -> list[str]:
                          int(row["start_event_id"])),
     )
     return [row["sequence_id"] for row in ranked[:limit]]
-
-
-def danger_pct(value: float | None) -> float | None:
-    """The share of La Liga's plays with less danger, floored to 0.1 and never
-    100: "mejor que el 100 %" would count the play itself."""
-    return None if value is None else min(99.9, math.floor(value * 10) / 10)
 
 
 def _sequences(conn, team_id: int, rows: list[dict[str, Any]],
