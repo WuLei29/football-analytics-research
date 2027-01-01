@@ -17,10 +17,15 @@ unranked NULLs -- and differs in ONE thing, the eligibility gate:
 25% of the club's minutes here, a flat 450 there. Passing
 `min_minutes=lambda row: 450` reproduces gold exactly; that is the parity
 check in GOLD_LAYER §9.5 G19.
+
+Beside the percentile goes how far the figure is from the peers' mean (`versus`,
+1 Jan 2027): the site's categories are a distance, not a place. What pulls a
+short sample toward the mean is the site's (web/lib/player/level.ts).
 """
 
 from __future__ import annotations
 
+from statistics import fmean, stdev
 from typing import Any, Callable
 
 from . import db
@@ -78,8 +83,11 @@ def rank_season(
     """Rank one season. Returns {(player_id, team_id): result}.
 
     A result is {eligible, role, peer_group, pooled_fb, pooled_am,
-    ranks: {metric: (percentile, peer_n)}}. A metric absent from `ranks` is
-    not ranked for that player: wrong role, under its attempt floor, or NULL.
+    ranks: {metric: (percentile, peer_n)}, versus: {metric: (z, mean, minutes)}}.
+    A metric absent from `ranks` is not ranked for that player: wrong role,
+    under its attempt floor, or NULL. `z` is the distance to the peers' mean in
+    standard deviations, positive = better; `mean` is as the metric reads, and
+    `minutes` the peers' mean minutes.
     """
     spec: dict[str, Row] = {}
     roles_of: dict[str, set[str]] = {}
@@ -113,16 +121,24 @@ def rank_season(
         return v if s["higher_is_better"] else -v
 
     ranks: dict[tuple[int, int], dict[str, tuple[float, int]]] = {}
+    versus: dict[tuple[int, int], dict[str, tuple[float, float, float]]] = {}
     for pg, members in peers.items():
         for metric in sorted(peer_metrics[pg]):
             scored = [(r, value_of(r, metric)) for r in members]
             scored = [(r, v) for r, v in scored if v is not None]
             values = [v for _, v in scored]
+            if not values:
+                continue
+            mean, spread = fmean(values), stdev(values) if len(values) > 1 else 0.0
+            sign = 1 if spec[metric]["higher_is_better"] else -1
+            minutes = fmean(float(r["minutes_played"]) for r, _ in scored)
             for r, v in scored:
                 if metric in roles_of.get(r["role_group"], set()):
                     key = (r["player_id"], r["team_id"])
                     ranks.setdefault(key, {})[metric] = (
                         _percent_rank(values, v), len(values))
+                    versus.setdefault(key, {})[metric] = (
+                        (v - mean) / spread if spread else 0.0, sign * mean, minutes)
 
     out: dict[tuple[int, int], dict[str, Any]] = {}
     eligible_keys = {(r["player_id"], r["team_id"]) for r in eligible}
@@ -136,12 +152,12 @@ def rank_season(
             "pooled_fb": role in ("RB", "LB") and pool_fb,
             "pooled_am": role == "AM" and pool_am,
             "ranks": ranks.get(key, {}),
+            "versus": versus.get(key, {}),
         }
     return out
 
 
-def _display(row: Row, m: SpineMetric) -> float | None:
-    v = row.get(m.key)
+def _display(v: Any, m: SpineMetric) -> float | None:
     if v is None:
         return None
     v = float(v) * 100 if m.scale == "pct" else float(v)
@@ -158,7 +174,7 @@ def spine_block(row: Row, result: dict[str, Any], min_minutes: float,
             rank = result["ranks"].get(m.key) if result["eligible"] else None
             entry: dict[str, Any] = {
                 "key": m.key,
-                "value": _display(row, m),
+                "value": _display(row.get(m.key), m),
                 "percentile": None if rank is None else round(rank[0]),
                 "higher_is_better": higher_is_better.get(m.key, True),
                 # How the site prints the value: "%" on a pct, and the
@@ -166,6 +182,10 @@ def spine_block(row: Row, result: dict[str, Any], min_minutes: float,
                 "scale": m.scale,
                 "decimals": m.decimals,
             }
+            if rank is not None:
+                z, mean, peer_minutes = result["versus"][m.key]
+                entry["versus"] = {"z": round(z, 3), "mean": _display(mean, m),
+                                   "minutes": round(peer_minutes)}
             if m.out_of:
                 entry["out_of"] = row.get(m.out_of)
             entries.append(entry)

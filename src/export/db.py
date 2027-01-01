@@ -1255,7 +1255,7 @@ def fetch_player_matches(conn, cs_id: int, team_id: int, player_id: int,
 # assists (football-metrics §3).
 #
 # Every pass of the season ships (16 Oct 2026): the page filters by match, so
-# the caps -- the 150 most recent, the 60 best progressive by xT -- are applied
+# the caps -- the 150 most recent, the 60 best progressive by VAEP -- are applied
 # on the site AFTER the filter, not here. Chronological, so "most recent" is
 # the tail of the list.
 PLAYER_PASSES_SQL = f"""
@@ -1264,6 +1264,7 @@ SELECT e.match_id, e.minute, e.sequence_id, e.x, e.y, e.end_x, e.end_y, e.xt,
        gold.is_progressive(e.x, e.y, e.end_x, e.end_y) AS progressive,
        e.value_assist IN ('13', '14', '15')        AS key_pass,
        e.value_assist = '16'                       AS assist,
+       e.vaep_value                                AS vaep,
        -- Kick-off, corner, throw-in, goal kick, free kick: the qualifiers
        -- gold.pass_receptions.restart reads. Pass groups use open play only.
        COALESCE(e.raw_data -> 'qualifier' @> ANY (ARRAY[

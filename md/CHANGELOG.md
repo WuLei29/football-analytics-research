@@ -10,6 +10,23 @@ The evergreen traps from these entries were also copied into `CLAUDE.md`
 
 ---
 
+## 1 Jan 2027 — Second review, stage 3, second half: Jugadores
+
+`WEB_REVIEW_VF.md` §5 (V16 to V25, D3). Gold and silver untouched; the 51 player files re-exported. Nothing in them
+changed but `versus`, the pass rows' VAEP and restart flag, and six pass groups that went.
+
+- **Levels instead of percentiles** (V22, `lib/player/level.ts`): Élite, Alto, En la media, Bajo, Muy bajo, by distance to
+  the mean of the position, pulled to the mean by few minutes and by metrics that swing by chance. All of La Liga, 2025/26
+  and 2026/27: 7 and 5% Élite, 17 and 16% Alto, 48 and 56% En la media, 25 and 21% Bajo, 3 and 2% Muy bajo. On the cards and the
+  four KPIs; the percentile is in each name's definition. "Muy variable" and the minutes gate stay.
+- **A definition on every metric** (V25): 73, in `spineMetricDefs`.
+- **Pass groups of 10 or more** (V18): Roberto Fernández lost a "type" of one pass; also Bauzà (3), Hinojo (4), Zaragoza (5), Santiago (6) and
+  Dolan (8). Under a match filter a group shows its % from five passes.
+- **Progresivos** (V20): the best 60 by VAEP, no longer xT, and without corners and other restarts, as on the match page.
+- **Maps**: shots on the attacking half at the width of the panel (V19); a boot where an assist starts (V21); pills in the order of
+  play, still opening on the passes (V23).
+- **Goal view**: smaller marks (V16), and the % over or under La Liga's mean from 30 shots on target (V17).
+
 ## 1 Jan 2027 — Second review, stage 3, first half: Partidos
 
 `WEB_REVIEW_VF.md` §5 (V12, V14, V15, V26). Gold and silver untouched; the 55 match files re-exported, and nothing

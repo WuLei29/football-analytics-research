@@ -135,7 +135,7 @@ Interactive maps and blocks (keyboard model of rule 8):
 | `landing/Thumbs`, `landing/XgStroke` | Small real drawings for index rows; `XgStrokeReader` adds a cursor to the wide one | landing, match list |
 
 Non-pitch blocks: `season/SeasonStandouts` (the six best and six worst), `season/TeamProfile` (the 24 metrics with zone labels; its `PercentileCard`
-/ `PercentileRow` also build screen 03's `PlayerPercentiles`), `KpiStrip`,
+also builds screen 03's `PlayerPercentiles`), `KpiStrip`,
 `PlayerLeaders`, `FormStrip`, `LeagueTable`, `SeasonBoard` (screen 01 for
 any choice of matches; the controls are `SeasonFilter`, the sums `lib/data/seasonFilter.ts`), `SeasonTrend` (interactive trend
 chart, replaced `RollingArea`); `match/MatchTotals` (two-ink split bars),
@@ -186,8 +186,9 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Marks: circle area ∝ xG; fill steps goal / on target / off-or-blocked; the
   readout names player, minute, xG, outcome, body part. (The handoff's goal
   frame inset went with its hover card; `goal_mouth_y/z` are still exported.)
-- Variants: filter by `shot_play_pattern` (open play / set piece / penalty),
-  vertical half pitch.
+- Player (1 Jan 2027): the attacking half only, upright at any width, as wide as
+  the panel; a shot from further back stretches the view box.
+- Variants: filter by `shot_play_pattern` (open play / set piece / penalty).
 - Own goals: from `own_goals[]`, never `shots[]`; drawn with `viz/OwnGoalMark`
   (ring and dot, fixed size, no xG) at the end the team that benefits attacks,
   in the colour of the scorer's team, with their own legend entry and filter
@@ -201,7 +202,7 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Data: `players/{id}.json → maps.shots` (`goal_mouth_y/z`, `third`), `maps.goal.faced`, `maps.goal.league` (WEB_DATA §9.y).
 - Marks: one size (xG says where the shot was taken from, not where it went); solid = goal, or save for a goalkeeper.
 - Traps: **high `goal_mouth_y` is the left post** as the shooter sees it. A player has ten on target in a third at most: count first, % from five, La Liga's beside it, no verdict colour, no high / low split. Penalties apart. `Attempt Saved` + Q82 never reached the goal.
-- PS-xG, when there is a model, replaces the line for the whole goal.
+- The line for the whole goal: % over or under La Liga's mean, from 30 shots on target. PS-xG, when there is a model, replaces it.
 
 **Key passes and assists** (screen 03 mode `Key passes`)
 - Q: where does he create chances from, and where do they arrive?
@@ -209,7 +210,8 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   origin and end ← `silver.events`. Optionally `xa` per pass (the xG of the
   created shot).
 - Use: `player/EventMap` mode `pases-clave`.
-- Marks: key passes team arrows; assists thicker team lines ending in a dot
+- Marks: key passes team arrows; assists thicker team lines starting at a
+  boot in a white badge, the same badge in the key
   (they were gold in the handoff; Pizarra has no gold).
 - Traps: key passes **exclude** assists (football-metrics §3). Second assists
   (Q218) aren't key passes.
@@ -235,7 +237,8 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 - Traps: arrowheads dominate at volume, so draw non-progressive passes without
   heads. Group arrows are mean start → mean end: k-means on end points made
   2 m stubs out of 12 m passes in every direction, hence the direction
-  weighting and the 0.75 coherence floor. Restarts are never grouped (a
+  weighting and the 0.75 coherence floor. Under 10 passes there is no group,
+  and under 5 in the selection no %. Restarts are never grouped (a
   full-back's throw-ins would be his top type).
 
 **Progressive passes / carries** (screen 02 block 5; screen 03 modes
@@ -252,6 +255,8 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
   straight ones are "Resto de pases", never "rasos" (Opta logs no height).
 - How the play ended (`end`, 1 Jan 2027; the defence map too): hollow circle =
   shot, solid = goal, the rest faded. By play, not by chain (WEB_DATA §7.1).
+- Player passes (1 Jan 2027): the best 60 in open play by VAEP, which the
+  readout prints; no restarts.
 - Player carries (30 Dec 2026): every one from 5 m with a 5 / 10 / 20 m filter, progressive team, the rest slate. Progressive alone left a centre-back with 4 in a season.
 - Variants: origin heatmap of progressive passes (`ZoneHeatmap` on start
   zone); passes only; carries only.
@@ -384,10 +389,11 @@ export field doesn't exist yet. Add it to the contract (WEB_DATA) first.
 
 ### Not on a pitch
 
-**Percentile cards** (screen 01 block 5; screen 03 block 4)
-- Use: `TeamProfile` / `PercentileCard` + `PercentileRow`. Tier ≥70 `good`,
-  ≥45 `fair-fill` (number in `fair`), else `bad`. Show `peer_n` and the peer
-  group.
+**Player comparison cards** (screen 03 block 4)
+- Use: `player/PlayerPercentiles`: `PercentileCard` with `ZonePill` + `ZoneBar`,
+  the level from `lib/player/level.ts` (distance to the mean of the position, not
+  a percentile, since 1 Jan 2027), the name a `player/MetricName`. Show `peer_n`
+  and the peer group.
 - Data: `players/{id}.json → percentiles` (export gate, 25% of club minutes).
 - Traps: groups are `GK CB RB LB MID W ST`, not the handoff's three. The
   metrics come from `gold.percentile_metrics` for that group. Surface the

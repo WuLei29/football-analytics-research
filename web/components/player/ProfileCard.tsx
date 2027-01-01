@@ -6,7 +6,8 @@
  * columns bottom-align), with a white name plate and a team shirt chip over
  * it; a 12-item bio grid; the role's four headline KPIs as white cards.
  * Props: `player`, `kpis`, `photo` (a URL under /players, or null), and
- *        `peerGroup`, who the percentiles compare with (null when unranked).
+ *        `peerGroup`, who the levels compare with (null when unranked);
+ *        `compared`, the season's metric by key, and `seasonMinutes`.
  * Data:  `players/{player_id}.json` -> `player`, `kpis` (README-PLAYER "Data
  *        contract"): `silver.players` bio fields and `gold.player_season_stats`
  *        counts; the KPI set per role is `PLAYER_KPIS` in src/export/config.py.
@@ -24,15 +25,10 @@
  *
  * KPIs (30 Dec 2026, WEB_REVIEW_VF J6): the figure is per 90, or a rate, in
  * ink, with what it is made of under it ("9 en total", "47 de 54"). The pill
- * above says its percentile among the role's league peers, the number the
- * percentile cards print, and carries the verdict: good from 70, bad under 45
- * (the cards' tiers), grey between, as the season's KPI chips. A percentile
- * ranks a season, so a filtered figure loses the pill and names the season's
- * figure and percentile instead. Squad ranks left the card with this change.
- *
- * The pill follows the cards' own rule (31 Dec 2026, `lib/player/trust.ts`):
- * "Muy variable" for a metric that is mostly luck in the role, a grey
- * percentile for one that is half luck; the name says why.
+ * above is the level the metric's own card prints (1 Jan 2027, a percentile
+ * before; `lib/player/level.ts`), or "Muy variable", and the name opens the
+ * definition. A level is a season's, so a filtered figure loses the pill and
+ * names the season's figure and level instead.
  */
 
 import { dec, EMPTY, num, numericDate } from "@/lib/format";
@@ -45,23 +41,15 @@ import {
   positionLabels,
 } from "@/lib/labels";
 import type { KpiView } from "@/lib/data/playerFilter";
-import type { PlayerBio } from "@/lib/data/types";
-import { trustOf } from "@/lib/player/trust";
+import type { PercentileMetric, PlayerBio } from "@/lib/data/types";
+import { levelLabel, levelOf } from "@/lib/player/level";
 
-import { DefinedTerm } from "../viz/DefinedTerm";
-
-/** The pill's verdict, at the percentile cards' tiers. */
-const GREY_PILL = "bg-panel text-slate";
-
-function pillClass(percentile: number): string {
-  if (percentile >= 70) return "bg-good/12 text-good";
-  if (percentile < 45) return "bg-bad/10 text-bad";
-  return GREY_PILL;
-}
+import { ZonePill } from "../viz/ZoneMarks";
+import { MetricName } from "./MetricName";
 
 /** A KPI value as the card prints it. */
 const printed = (kpi: KpiView, value: number | null) =>
-  value === null ? EMPTY : `${dec(value, kpi.decimals)}${kpi.scale === "pct" ? "%" : ""}`;
+  value === null ? EMPTY : `${dec(value, kpi.decimals)}${kpi.scale === "pct" ? "\u00a0%" : ""}`;
 
 /** What the figure is made of, over the same matches. */
 function kpiSub(kpi: KpiView): string | null {
@@ -76,11 +64,15 @@ export function ProfileCard({
   kpis,
   photo = null,
   peerGroup = null,
+  compared,
+  seasonMinutes,
 }: {
   player: PlayerBio;
   kpis: KpiView[];
   photo?: string | null;
   peerGroup?: string | null;
+  compared: Map<string, PercentileMetric>;
+  seasonMinutes: number;
 }) {
   const b = copy.bio;
   const bio: [string, string][] = [
@@ -130,7 +122,7 @@ export function ProfileCard({
       </div>
 
       {/* 2 · Bio grid: two columns of six. */}
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-2">
+      <dl className="grid grid-cols-[minmax(min-content,1fr)_auto] gap-x-3 gap-y-1.5 px-2">
         {bio.map(([key, value]) => (
           <div key={key} className="flex items-baseline justify-between gap-2">
             <dt className="text-[13px] text-slate">{key}</dt>
@@ -143,30 +135,23 @@ export function ProfileCard({
       <dl className="grid grid-cols-2 gap-2">
         {kpis.map((kpi, i) => {
           const sub = kpiSub(kpi);
-          const trust = trustOf(player.role, kpi.key);
-          const noisy = trust === "noisy";
-          const note = noisy ? copy.trust.noisyNote : trust === "loose" ? copy.trust.looseNote : null;
-          const pill = noisy ? copy.trust.noisy
-            : kpi.season === null && kpi.percentile !== null ? copy.kpiPercentile(kpi.percentile) : null;
-          const name = label(playerKpiLabels, kpi.key);
+          const m = compared.get(kpi.key);
+          const level = levelOf(player.role, kpi.key, m, seasonMinutes);
+          const noisy = level?.noisy ?? false;
           return (
             <div key={kpi.key} className="flex flex-col items-start rounded-row bg-white px-3.5 py-3.5 sm:px-4">
               <dt className="relative self-stretch text-[13px] leading-snug font-medium">
-                {note === null ? name : <DefinedTerm label={name} end={i % 2 === 1}>{note}</DefinedTerm>}
+                <MetricName name={label(playerKpiLabels, kpi.key)} metric={kpi.key} role={player.role} m={m} end={i % 2 === 1} />
               </dt>
-              {pill && (
-                <dd className={`mt-2 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap ${note === null && kpi.percentile !== null ? pillClass(kpi.percentile) : GREY_PILL}`}>
-                  {pill}
-                </dd>
-              )}
+              {level && (noisy || kpi.season === null) && <dd className="mt-2"><ZonePill r={level} label={levelLabel(level)} /></dd>}
               <dd className="mt-2 text-[34px] leading-[0.95] font-light tracking-[-0.04em] tabular-nums">
                 {kpi.value === null ? EMPTY : dec(kpi.value, kpi.decimals)}
                 {kpi.value !== null && kpi.scale === "pct" && <span className="ml-0.5 text-[0.5em] tracking-normal">%</span>}
               </dd>
               <dd className="mt-auto pt-2 text-[13px] leading-snug text-slate">
                 {sub && <span className="block">{sub}</span>}
-                {kpi.season !== null && <span className="block">{copy.kpiSeason(printed(kpi, kpi.season.value), noisy ? null : kpi.season.percentile)}</span>}
-                {!noisy && kpi.season === null && kpi.percentile === null && <span className="block">{copy.kpiUnranked}</span>}
+                {kpi.season !== null && <span className="block">{copy.kpiSeason(printed(kpi, kpi.season.value), level && !noisy ? levelLabel(level) : null)}</span>}
+                {level === null && kpi.season === null && <span className="block">{copy.kpiUnranked}</span>}
               </dd>
             </div>
           );

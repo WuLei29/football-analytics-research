@@ -292,6 +292,11 @@ sweeper actions, `gk_long_ball_pct`.
   dribbled_past, fouls_committed, errors and goals_conceded. Rates carry an
   attempt floor (`attempts_column`, `min_attempts`: 10, 20 for pass %).
   A typo in a metric name yields NULL, not an error (gate G12).
+- **Nivel** of a player's figure (site only, 1 Jan 2027): *Élite, Alto, En la
+  media, Bajo, Muy bajo* = distance to the mean of the role's peers in standard
+  deviations, pulled to the mean by few minutes and low reliability, cuts at 0.5
+  and 1.25 (`web/lib/player/level.ts`). Not a place. The percentile is only in
+  the metric's definition.
 - **Two eligibility gates. Know which one you're showing:**
   - gold `player_season_percentiles`: a flat **450 min**, empty for roughly
     the first 13 matchdays.

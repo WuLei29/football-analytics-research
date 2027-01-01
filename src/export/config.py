@@ -668,7 +668,7 @@ VERY_DANGEROUS_PCT = 90.0
 # per-player version of the "every pass" file §6 rules out; the note on the
 # map states the cap ("150 DE 1,284 PASES").
 PLAYER_PASS_MAP_MAX = 150          # the most recent passes
-PLAYER_PROGRESSIVE_MAX = 60        # progressive passes, top by xT
+PLAYER_PROGRESSIVE_MAX = 60        # open-play progressive passes, top by VAEP
 
 # Pass groups on the player map (pass_groups.py, WEB_DATA §9, 12 Nov 2026).
 # Tuned on Cabrera (CB), Urko (MID) and Dolan (W), 2025/26: with direction
@@ -677,6 +677,9 @@ PLAYER_PROGRESSIVE_MAX = 60        # progressive passes, top by xT
 PASS_GROUPS_TOP = 5
 PASS_GROUPS_DIRECTION_WEIGHT = 2.0
 PASS_GROUPS_MIN_COHERENCE = 0.75
+# A group under this is not a type of pass: Roberto Fernández's was one 74 m ball,
+# with "0 %" on it. Six groups of 2026/27 fall, none of 2025/26 (1 Jan 2027).
+PASS_GROUPS_MIN_SIZE = 10
 PASS_GROUPS_SEED = 20261112
 PASS_GROUPS_RESTARTS = 10
 # All open-play passes: ~1 group per 60 passes, 6-12 groups, from 100 passes.

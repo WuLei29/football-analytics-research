@@ -839,15 +839,15 @@ type Tail = [minute: number | null, s: number | null];
  * bits: 1 completed, 2 progressive, 4 key pass, 8 assist (`PASS_FLAG`). `m`
  * indexes `matches`. Chronological.
  */
-export type PassRow = [number, number, number, number, number, number, number | null, ...Tail];
-export const PASS_FLAG = { completed: 1, progressive: 2, keyPass: 4, assist: 8 } as const;
+export type PassRow = [...CarryRow, number | null];
+export const PASS_FLAG = { completed: 1, progressive: 2, keyPass: 4, assist: 8, restart: 16 } as const;
 
 /**
- * A carry of 5 m or more, a pass row's shape: `[x, y, end_x, end_y, flags, m,
+ * A carry of 5 m or more, a pass row without the VAEP: `[x, y, end_x, end_y, flags, m,
  * xt, minute, s]`. Flag bits: 1 completed, 2 progressive, 4 ten metres or
  * more, 8 twenty or more (`CARRY_FLAG`), measured before rounding.
  */
-export type CarryRow = PassRow;
+export type CarryRow = [number, number, number, number, number, number, number | null, ...Tail];
 export const CARRY_FLAG = { completed: 1, progressive: 2, ten: 4, twenty: 8 } as const;
 
 /**
@@ -955,7 +955,11 @@ export interface PercentileMetric {
   value: number | null;
   /** Null = shown without a bar: not ranked for this role, or under its floor. */
   percentile: number | null;
-  /** Direction is already applied to `percentile`; this only marks the row. */
+  /** Against the peers, when ranked (1 Jan 2027): `z`, the distance to their mean in
+      standard deviations, positive = better; `mean`, as `value` reads; and the
+      peers' mean minutes. */
+  versus?: { z: number; mean: number; minutes: number };
+  /** Direction is already applied to `percentile` and `versus.z`; this only marks the row. */
   higher_is_better: boolean;
   scale: "raw" | "pct";
   decimals: 0 | 1 | 2 | 3;

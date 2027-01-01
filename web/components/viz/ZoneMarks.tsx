@@ -6,7 +6,8 @@
  *          trait "Más que la media"; "Muy variable" with no reading or a metric
  *          that is mostly luck); `ZoneBar`, half full at the mean, with a tick,
  *          and full two deviations better; `ZoneKey`, the box that explains them.
- * Props:   a `ZoneReading` (lib/lab/zones.ts), or null.
+ * Props:   a `ZoneReading` (lib/lab/zones.ts), or null; `label` on the pill, for
+ *          a player's words ("Élite", lib/player/level.ts) instead of a club's.
  * Data:    none of its own.
  *
  * Green, amber and red say how good; blue, a style trait. Label and bar read
@@ -40,9 +41,9 @@ function Pill({ tone: t, children, className = "" }: { tone: keyof typeof INK | 
 }
 
 /** With no reading, the metric has no zone whatever the sample. */
-export function ZonePill({ r, className = "" }: { r: ZoneReading | null; className?: string }) {
+export function ZonePill({ r, className = "", label }: { r: ZoneReading | null; className?: string; label?: string }) {
   if (!r || r.noisy) return <Pill tone={null} className={className}>{NOISY_LABEL}</Pill>;
-  return <Pill tone={tone(r)} className={className}>{zoneLabel(r)}</Pill>;
+  return <Pill tone={tone(r)} className={className}>{label ?? zoneLabel(r)}</Pill>;
 }
 
 export function ZoneBar({ r }: { r: ZoneReading | null }) {

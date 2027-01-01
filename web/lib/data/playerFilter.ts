@@ -143,14 +143,13 @@ export interface KpiView extends PlayerKpi {
   /** The sums behind the value: "9 en total", "47 de 54". */
   num: number;
   den: number | null;
-  /** Under a filter, the season it belongs to; its percentile is the season's. */
-  season: { value: number | null; percentile: number | null } | null;
+  /** Under a filter, the season's own figure. */
+  season: { value: number | null } | null;
 }
 
 /**
- * The four KPIs over the selection. The percentile ranks a season, so a
- * filtered figure carries none: it keeps the season's figure and percentile
- * beside it instead.
+ * The four KPIs over the selection. The level is a season's, so a filtered
+ * figure keeps the season's own figure beside it, to carry it.
  */
 export function filteredKpis(kpis: PlayerKpi[], matches: PlayerMatch[], idx: Set<number> | null): KpiView[] {
   const sel = idx === null ? matches : matches.filter((_, i) => idx.has(i));
@@ -159,10 +158,9 @@ export function filteredKpis(kpis: PlayerKpi[], matches: PlayerMatch[], idx: Set
   return kpis.map((kpi) => ({
     ...kpi,
     value: idx === null ? kpi.value : kpiOver(kpi, sel),
-    percentile: idx === null ? kpi.percentile : null,
     num: sum(kpi.formula.num),
     den: kpi.formula.den ? sum(kpi.formula.den) : null,
-    season: idx === null ? null : { value: kpi.value, percentile: kpi.percentile },
+    season: idx === null ? null : { value: kpi.value },
   }));
 }
 
@@ -207,7 +205,7 @@ export interface GroupsView {
 export interface MapView {
   /** The `caps.passes` most recent passes. */
   passes: PassRow[];
-  /** Progressive passes, best `caps.progressive` by xT. */
+  /** Open-play progressive passes, best `caps.progressive` by VAEP. */
   progressive: PassRow[];
   keyPasses: PassRow[];
   /** Every carry of 5 m or more; the map filters by length. */
@@ -238,11 +236,11 @@ export interface MapView {
   };
 }
 
-/** Best `n` by xT (index 6), ties kept in time order. */
-function topByXt(rows: PassRow[], n: number): PassRow[] {
+/** Best `n` by VAEP (index 9), ties kept in time order. */
+function topByVaep(rows: PassRow[], n: number): PassRow[] {
   return rows
     .map((row, i) => ({ row, i }))
-    .sort((a, b) => (b.row[6] ?? -Infinity) - (a.row[6] ?? -Infinity) || a.i - b.i)
+    .sort((a, b) => (b.row[9] ?? -Infinity) - (a.row[9] ?? -Infinity) || a.i - b.i)
     .slice(0, n)
     .map((e) => e.row);
 }
@@ -290,14 +288,15 @@ export function mapView(file: PlayerFile, idx: Set<number> | null): MapView {
   const ids = idx === null ? null : new Set([...idx].map((i) => matches[i].match_id));
 
   const passes = maps.passes.filter((r) => keep(idx, r[5]));
-  const progressiveAll = passes.filter((r) => (r[4] & PASS_FLAG.progressive) !== 0);
+  // No restarts: a corner is progressive by rule, and a third of a taker's list.
+  const progressiveAll = passes.filter((r) => (r[4] & (PASS_FLAG.progressive | PASS_FLAG.restart)) === PASS_FLAG.progressive);
   const keyPasses = passes.filter((r) => (r[4] & (PASS_FLAG.keyPass | PASS_FLAG.assist)) !== 0);
   const touchZones = zoneSums(maps.touch_zones, idx);
   const receptionZones = zoneSums(maps.reception_zones, idx);
 
   return {
     passes: passes.slice(-maps.caps.passes),
-    progressive: topByXt(progressiveAll, maps.caps.progressive),
+    progressive: topByVaep(progressiveAll, maps.caps.progressive),
     keyPasses,
     carries: maps.carries.filter((r) => keep(idx, r[5])),
     touchZones,

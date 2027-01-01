@@ -62,6 +62,11 @@ export function PlayerBody({
   const idx = useMemo(() => selectedIndices(selection, file.matches), [selection, file.matches]);
   const view = useMemo(() => mapView(file, idx), [file, idx]);
   const p = file.player;
+  // The level of a KPI is its card's: the same row, the season's minutes.
+  const compared = useMemo(
+    () => new Map(file.percentiles?.cards.flatMap((c) => c.metrics.map((m) => [m.key, m] as const)) ?? []),
+    [file.percentiles],
+  );
 
   // The chain opened from the map: an index into `sequences.index`, kept
   // with the selection it was picked under (no effect needed to drop it).
@@ -89,6 +94,8 @@ export function PlayerBody({
           kpis={filteredKpis(file.kpis, file.matches, idx)}
           photo={photo}
           peerGroup={file.percentiles?.eligible ? file.percentiles.peer_group : null}
+          compared={compared}
+          seasonMinutes={p.minutes}
         />
         <EventMap
           view={view}

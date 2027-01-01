@@ -1,12 +1,12 @@
 /**
- * trust.ts — how much a player's percentile on a metric deserves to be read
+ * trust.ts — how much a player's figure on a metric deserves to be read
  * (md/ANALYTICS_REVIEW_2026.md §2, the author's rule of 31 Dec 2026).
  *
  *   noisy   under 0.3: luck separates the players more than skill does. The
- *           figure stays; the bar and the percentile go ("Muy variable").
- *   loose   0.3 to 0.5: still more luck than skill. The bar stays, with no
- *           green or red.
- *   solid   0.5 or more: as always.
+ *           figure stays, with no level and no bar ("Muy variable").
+ *   loose   0.3 to 0.5: still more luck than skill. It has a level, pulled harder
+ *           toward the mean (`level.ts`), and its name says "Orientativo".
+ *   solid   0.5 or more.
  *
  * The scores are `reliability.ts`, generated from a complete season and used
  * for every season.
@@ -20,7 +20,7 @@ const NOISY_UNDER = 0.3;
 const LOOSE_UNDER = 0.5;
 
 /** RB and LB share one sheet and one score. */
-const sheetOf = (role: string) => (role === "RB" || role === "LB" ? "FB" : role);
+export const sheetOf = (role: string) => (role === "RB" || role === "LB" ? "FB" : role);
 
 /** For a metric the role is ranked on; null for one it only shows. */
 export function trustOf(role: string, metric: string): Trust | null {

@@ -23,8 +23,7 @@
  * club's place, which made neighbours look far apart. A full bar is always the
  * better end; on a style trait (blue), the higher one.
  *
- * `PercentileCard` and `PercentileRow` below are screen 03's
- * (`components/player/PlayerPercentiles.tsx`): players keep their percentile.
+ * `PercentileCard` below is screen 03's (`components/player/PlayerPercentiles.tsx`).
  */
 
 import type { ReactNode } from "react";
@@ -35,18 +34,6 @@ import { dec } from "@/lib/format";
 import { label, metricDefs, metricLabels, metricUnits, profileCardLabels, season as copy } from "@/lib/labels";
 import type { ProfileCard, ProfileMetric } from "@/lib/data/types";
 import type { SeasonReadings } from "@/lib/season/readings";
-
-/** Pizarra tiers: the handoff's thresholds and its green / amber / red. */
-function tierColor(p: number): string {
-  if (p >= 70) return "var(--color-good)";
-  if (p >= 45) return "var(--color-fair-fill)";
-  return "var(--color-bad)";
-}
-
-/** The same tier as text: the amber fill is too light to read (`fair`). */
-function tierText(p: number): string {
-  return p >= 45 && p < 70 ? "var(--color-fair)" : tierColor(p);
-}
 
 const CARDS: ProfileCard[] = ["defensive", "possession", "progression", "finishing"];
 
@@ -102,81 +89,18 @@ export function TeamProfile({
   );
 }
 
-/** The chalk track, filled to the percentile; empty when there is none. */
-function Track({ percentile, color }: { percentile: number | null; color: string }) {
-  return (
-    <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="h-1.5 flex-1" aria-hidden="true">
-      <line x1="3" y1="3" x2="97" y2="3" stroke="var(--color-chalk)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      {percentile !== null && percentile > 0 && (
-        <line x1="3" y1="3" x2={3 + (94 * percentile) / 100} y2="3" stroke={color} strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      )}
-    </svg>
-  );
-}
-
-/**
- * One card of percentile rows: a panel, the 18px title and, on the player
- * page, the unit in slate beside it.
- */
+/** One card of the player page: a panel and its 18px title over the rows. */
 export function PercentileCard({
   title,
-  unit,
   children,
 }: {
   title: string;
-  unit?: string;
   children: ReactNode;
 }) {
   return (
     <article className="rounded-panel bg-panel p-6">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{title}</h3>
-        {unit && <span className="text-[13px] text-slate">{unit}</span>}
-      </div>
-      <dl className="mt-5 flex flex-col gap-4">{children}</dl>
+      <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{title}</h3>
+      <dl className="mt-5 flex flex-col gap-5">{children}</dl>
     </article>
-  );
-}
-
-/**
- * A label and value, then the chalk track filled to the percentile in its
- * tier (green ≥ 70, amber, red < 45), the number in the tier's text colour.
- * A null percentile keeps the track empty and prints "—": no confident bar
- * that describes nothing (a metric not ranked for this player).
- *
- * How far the metric can be trusted (31 Dec 2026, `lib/player/trust.ts`):
- * `verdict={false}` draws the bar in slate, with no tier; `instead` replaces the
- * bar and the percentile with words ("Muy variable"); `note` opens under the
- * metric's name and says why.
- */
-export function PercentileRow({ label: text, printed, percentile, verdict = true, note, instead }: {
-  label: string;
-  printed: string;
-  percentile: number | null;
-  verdict?: boolean;
-  note?: string;
-  instead?: string;
-}) {
-  const tiered = percentile !== null && verdict;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 text-[14px]">
-        <dt className="text-slate">{note ? <DefinedTerm label={text}>{note}</DefinedTerm> : text}</dt>
-        <dd className="shrink-0 font-medium text-ink tabular-nums">{printed}</dd>
-      </div>
-      {instead ? (
-        <p className="mt-1 text-[13px] leading-[18px] text-slate">{instead}</p>
-      ) : (
-        <div className="mt-1.5 flex items-center gap-3">
-          <Track percentile={percentile} color={tiered ? tierColor(percentile) : "var(--color-slate)"} />
-          <span
-            className="w-[3ch] text-right text-[13px] tabular-nums"
-            style={{ color: tiered ? tierText(percentile) : "var(--color-slate)" }}
-          >
-            {percentile === null ? copy.percentileEmpty : percentile}
-          </span>
-        </div>
-      )}
-    </div>
   );
 }

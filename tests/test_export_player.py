@@ -9,11 +9,12 @@ from src.export.match import simplify
 from src.export.config import KPI_FORMULAS, PLAYER_KPIS, PLAYER_SPINE, PlayerKpi
 from src.export.player import (
     FACED_KINDS, FLAG_ASSIST, FLAG_COMPLETED, FLAG_LONG, FLAG_MEDIUM,
-    FLAG_PROGRESSIVE, RX_IN_BOX, RX_PROGRESSIVE, TOUCH_KEYS, age_on, carry_row,
+    FLAG_PROGRESSIVE, FLAG_RESTART, RX_IN_BOX, RX_PROGRESSIVE, TOUCH_KEYS, age_on, carry_row,
     danger_pct, defence_outcome, faced_row, goal_third, kpi_percentiles,
     kpi_value, league_goal, pass_row, reception_row, shot_kind, top_ids,
     touch_key,
 )
+from src.export.player_percentiles import rank_season
 from src.export.squad import display_name, squad_order
 
 
@@ -65,13 +66,31 @@ def test_defence_outcome_follows_the_brief():
 def test_pass_row_flags():
     row = {"x": 10.04, "y": 5.0, "end_x": 40.0, "end_y": 6.0, "completed": True,
            "progressive": True, "key_pass": None, "assist": False, "xt": 0.01234,
-           "minute": 57}
+           "minute": 57, "restart": False, "vaep": -0.02149}
     assert pass_row(row, 3, 12) == [10.0, 5.0, 40.0, 6.0, FLAG_COMPLETED | FLAG_PROGRESSIVE,
-                                    3, 0.012, 57, 12]
+                                    3, 0.012, 57, 12, -0.021]
     assert pass_row({**row, "completed": False, "progressive": False, "assist": True},
                     0, None)[4] == FLAG_ASSIST
     # No drawable chain: the row ships `s` = null, never a made-up index.
-    assert pass_row(row, 0, None)[-1] is None
+    assert pass_row(row, 0, None)[8] is None
+    assert pass_row({**row, "restart": True}, 0, None)[4] & FLAG_RESTART
+
+
+def test_versus_is_the_distance_to_the_peers_mean():
+    metric = {"position_group": "CB", "attempts_column": None, "min_attempts": None}
+    rows = [{"player_id": i, "team_id": 1, "role_group": "CB", "minutes_played": 900 + i,
+             "won": won, "lost": lost}
+            for i, (won, lost) in enumerate([(1.0, 5.0), (2.0, 5.0), (3.0, 2.0)])]
+    out = rank_season(rows, [{**metric, "metric": "won", "higher_is_better": True},
+                             {**metric, "metric": "lost", "higher_is_better": False}],
+                      lambda row: 901)
+    # The first is under the gate: nobody is compared with him, nor he with them.
+    assert out[(0, 1)]["versus"] == {}
+    z, mean, minutes = out[(2, 1)]["versus"]["won"]
+    assert (round(z, 4), mean, minutes) == (0.7071, 2.5, 901.5)
+    # Losing less is better: positive, and the mean reads as the metric does.
+    z, mean, _ = out[(2, 1)]["versus"]["lost"]
+    assert z > 0 and mean == 3.5
 
 
 def test_reception_row_flags():

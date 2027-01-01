@@ -15,7 +15,8 @@ Method
 
   The groups shown are the TOP largest whose mean arrow keeps at least
   MIN_COHERENCE of the members' mean length (|mean vector| / mean |vector|).
-  A group under it is a cloud, not a pass type, and is skipped for the next.
+  A group under it is a cloud, not a pass type, and is skipped for the next;
+  so is one of fewer than MIN_SIZE passes.
 
 Output
   A group's arrow is its members' mean start -> mean end in metres. `of[i]`
@@ -83,7 +84,7 @@ def coherence(vectors: np.ndarray) -> float:
 
 def group_passes(points: Sequence[Sequence[float]], include: Sequence[bool],
                  spec: GroupSpec, *, top: int, direction_weight: float,
-                 min_coherence: float, seed: int, restarts: int
+                 min_coherence: float, min_size: int, seed: int, restarts: int
                  ) -> dict[str, Any] | None:
     """Group the passes with `include[i]` true. None when there are too few.
 
@@ -102,7 +103,7 @@ def group_passes(points: Sequence[Sequence[float]], include: Sequence[bool],
     sizes = np.bincount(labels, minlength=k)
     # Largest first; equal sizes keep the label order (stable), which is
     # itself deterministic given the seed.
-    ranked = [j for j in np.argsort(-sizes, kind="stable") if sizes[j] > 0]
+    ranked = [j for j in np.argsort(-sizes, kind="stable") if sizes[j] >= min_size]
     shown = [j for j in ranked if coherence(V[labels == j]) >= min_coherence][:top]
 
     groups = []
